@@ -2504,16 +2504,19 @@
         { t: 'tertiary', w: 10, _noWellAnchor: true, p: [-1820.0, 96.0, -1795.0, 166.0], n: 'Atlantic Avenue' },
         { t: 'secondary', w: 12, _noWellAnchor: true, p: [-2220.0, -601.7, -2108.5, -216.0, -2073.7, -113.0, -1988.9, 146.7, -1987.8, 173.0, -1970.0, 232.0, -2118.0, 232.0, -2205.0, 232.0, -2235.0, 268.0, -2235.0, 340.0, -2235.0, 385.0], n: 'Dufferin Street' },
 
-        // --- Elevated Gardiner Expressway Continuation (l=3, y=15.5m) ---
-        { t: 'motorway', l: 3, w: 14, _noWellAnchor: true, p: [-1247.5, 686.0, -1169.5, 689.5, -1118.2, 687.0, -1064.1, 679.0, -955.5, 656.5, -752.4, 609.5, -525.2, 554.6], n: 'Gardiner Expressway EB' },
-        { t: 'motorway', l: 3, w: 14, _noWellAnchor: true, p: [-1247.5, 671.2, -1350.0, 635.0, -1430.0, 565.0, -1495.0, 480.0, -1555.0, 430.0, -1625.0, 405.0, -1750.0, 404.0, -2020.0, 404.0, -2380.0, 404.0], n: 'Gardiner Expressway WB' },
-        { t: 'motorway', l: 3, w: 14, _noWellAnchor: true, p: [-2380.0, 418.0, -2020.0, 418.0, -1750.0, 418.0, -1630.0, 419.0, -1562.0, 442.0, -1505.0, 490.0, -1443.0, 573.0, -1362.0, 646.0, -1247.5, 686.0], n: 'Gardiner Expressway EB Ext' }
+        // --- Elevated Gardiner Expressway West of Spadina (l=3, y=15.5m) ---
+        // Routed strictly NORTH of Queens Quay W, Little Norway Park, Canada Malting & Billy Bishop Ferry Slip,
+        // running along the Lake Shore / Fort York / Exhibition Place corridor with zero water or ferry-slip overlap!
+        { t: 'motorway', l: 3, w: 14, _noWellAnchor: true, _realignedGardiner: true, p: [-345.8, 497.7, -460.0, 508.0, -600.0, 506.0, -760.0, 496.0, -920.0, 464.0, -1060.0, 438.0, -1185.0, 424.0, -1342.0, 412.0, -1515.0, 396.0, -1640.0, 386.0, -1900.0, 386.0, -2380.0, 386.0], n: 'Gardiner Expressway WB' },
+        { t: 'motorway', l: 3, w: 14, _noWellAnchor: true, _realignedGardiner: true, p: [-2380.0, 402.0, -1900.0, 402.0, -1640.0, 402.0, -1515.0, 412.0, -1342.0, 428.0, -1185.0, 440.0, -1060.0, 454.0, -920.0, 480.0, -760.0, 512.0, -600.0, 522.0, -455.0, 524.0, -318.6, 502.1], n: 'Gardiner Expressway EB' }
       );
     }
 
     MAP.roads.forEach((r, ri) => {
       const pts = toPairs(r.p);
       if (pts.length < 2) return;
+      // Skip legacy OSM Gardiner segments west of Spadina that drifted south into Bathurst Quay / Lake Ontario
+      if (!r._realignedGardiner && /Gardiner/i.test(r.n || '') && pts.some(pt => pt[0] < -350)) return;
       const elevated = r.l && LEVEL_Y[r.t];
       if (elevated) {
         const y = 5 + r.l * 3.5;
@@ -2857,7 +2860,8 @@
 
       // Overhead green MTO/City Gardiner Expressway exit gantries anchored atop deck barriers
       const gantryTargets = [
-        { x: -340, z: 440, label: ['SPADINA AVE  EXIT', 'DOWNTOWN WEST  1 KM'] },
+        { x: -1185, z: 432, label: ['BATHURST • FORT YORK', 'EXHIBITION PLACE  500 M'] },
+        { x: -340, z: 498, label: ['SPADINA AVE  EXIT', 'DOWNTOWN WEST  1 KM'] },
         { x: 185, z: 245, label: ['YORK ST • BAY ST', 'DOWNTOWN CORE  500 M'] },
         { x: 760, z: 60, label: ['JARVIS ST  EXIT', 'DON VALLEY PKWY  NORTH'] }
       ];
@@ -13635,8 +13639,8 @@
             addBoxH(px, py * 0.5, pz, 2.2, py, 2.2, concreteMat);
           }
         };
-        addRamp(-1492, 444, 15.1, -1418, 429, 0.18, 5.2);
-        addRamp(-2365, 408, 15.1, -2252, 386, 0.18, 5.2);
+        addRamp(-1515, 412, 15.1, -1420, 434, 0.18, 5.2);
+        addRamp(-2365, 402, 15.1, -2252, 385, 0.18, 5.2);
         const rampMesh = new THREE.Mesh(rampGB.build(), concreteMat);
         westHeritage.add(rampMesh);
 
@@ -16433,113 +16437,250 @@
         scene.add(ftg);
       }
 
-      // ---------- E. Authentic Toronto Harbour Fleet (Ferries, Tall Ship, Freighter, Fireboat, Sailboats, Water Taxis) ----------
-      const hullWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
-      const hullBlue = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45 });
-      const hullBlack = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
-      const hullRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 });
-      const hullYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4, emissive: 0xca8a04, emissiveIntensity: 0.2 });
-      const deckOrange = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.55 });
-      const cabinLit = new THREE.MeshBasicMaterial({ color: 0xfef08a, toneMapped: false });
+      // ---------- E. Authentic Toronto Harbour Fleet (Sculpted PBR Ferries, Tall Ship, Freighter, Fireboat, Sailboats, Water Taxis) ----------
+      const hullWhite = LITE_HW
+        ? new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.28, metalness: 0.08 })
+        : new THREE.MeshPhysicalMaterial({ color: 0xf4f6f8, roughness: 0.22, metalness: 0.06, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.0 });
+      const hullBlue = LITE_HW
+        ? new THREE.MeshStandardMaterial({ color: 0x162f6b, roughness: 0.34, metalness: 0.18 })
+        : new THREE.MeshPhysicalMaterial({ color: 0x162f6b, roughness: 0.28, metalness: 0.16, clearcoat: 0.75, clearcoatRoughness: 0.14, envMapIntensity: 0.95 });
+      const hullBlack = new THREE.MeshStandardMaterial({ color: 0x161c26, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.85 });
+      const hullRed = new THREE.MeshStandardMaterial({ color: 0x9e1b1b, roughness: 0.36, metalness: 0.18, envMapIntensity: 0.85 });
+      const hullYellow = LITE_HW
+        ? new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.30, metalness: 0.12 })
+        : new THREE.MeshPhysicalMaterial({ color: 0xeab308, roughness: 0.22, metalness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.08, envMapIntensity: 1.05 });
+      const deckOrange = new THREE.MeshStandardMaterial({ color: 0xd94e14, roughness: 0.42, metalness: 0.10, envMapIntensity: 0.75 });
+      const teakDeckMat = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.78, metalness: 0.04 });
+      const marineChromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.18, metalness: 0.90, envMapIntensity: 1.35 });
+      const lifebuoyRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+      const wakeFoamMat = new THREE.MeshBasicMaterial({ color: 0xe2f1fb, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide });
+      // Day/night realistic marine glazing: dark sky-reflective glass by day, warm incandescent glow by night!
+      const cabinLit = new THREE.MeshStandardMaterial({
+        color: 0x0a1622, emissive: 0xffcf7a, emissiveIntensity: 0.04,
+        roughness: 0.08, metalness: 0.82, envMapIntensity: 1.5
+      });
+      dayNightControllers.push((isDay) => {
+        cabinLit.emissiveIntensity = isDay ? 0.04 : 0.82;
+        cabinLit.envMapIntensity = isDay ? 1.55 : 0.75;
+      });
 
-      // 1. Classic Double-Ended Toronto Island Ferry builder (Sam McBride / Ongiara / Thomas Rennie)
+      // Sculpted ship-planform beveled hull geometry (local +Z bow, -Z stern, extruded vertically along +Y)
+      function makeShipHullGeo(beam, len, height, bowPoint = 0.26, sternPoint = 0.08, bevel = 0.16) {
+        const hb = beam * 0.5, hl = len * 0.5;
+        const sh = new THREE.Shape();
+        const bZ = hl * (1 - bowPoint), sZ = -hl * (1 - sternPoint);
+        sh.moveTo(0, hl);                                        // sharp/curved bow tip
+        sh.quadraticCurveTo(hb * 0.92, bZ + (hl - bZ) * 0.38, hb, bZ);
+        sh.lineTo(hb, sZ);
+        if (sternPoint > 0.14) {
+          sh.quadraticCurveTo(hb * 0.92, sZ - (hl + sZ) * 0.38, 0, -hl); // double-ended stern
+          sh.quadraticCurveTo(-hb * 0.92, sZ - (hl + sZ) * 0.38, -hb, sZ);
+        } else {
+          sh.quadraticCurveTo(hb * 0.82, -hl, hb * 0.62, -hl);           // transom stern
+          sh.lineTo(-hb * 0.62, -hl);
+          sh.quadraticCurveTo(-hb * 0.82, -hl, -hb, sZ);
+        }
+        sh.lineTo(-hb, bZ);
+        sh.quadraticCurveTo(-hb * 0.92, bZ + (hl - bZ) * 0.38, 0, hl);
+        const g = new THREE.ExtrudeGeometry(sh, {
+          depth: Math.max(0.2, height - bevel * 2),
+          bevelEnabled: bevel > 0,
+          bevelThickness: bevel,
+          bevelSize: bevel * 0.75,
+          bevelSegments: 2,
+          curveSegments: 10
+        });
+        // Rotate Shape(X=beam, Y=+hl bow) + extrude(Z=height) into World(X=beam, Y=0..height, Z=+hl bow!)
+        // rotateX(+PI/2): (x, y, z) -> (x, -z, y), so +Y bow maps to +Z bow!
+        g.rotateX(Math.PI / 2);
+        g.translate(0, Math.max(0.2, height - bevel * 2) + bevel, 0);
+        g.computeVertexNormals();
+        return g;
+      }
+
+      // Curved billowing triangular sail geometry (runs in YZ plane along local Z, bellied out gently in +X)
+      function makeBillowSailGeo(footLen, hoistH, belly = 0.42, segs = 6) {
+        const pos = [], uvs = [], idx = [];
+        for (let iy = 0; iy <= segs; iy++) {
+          const v = iy / segs;
+          const chord = footLen * (1 - v * 0.96);
+          const y = v * hoistH;
+          for (let ix = 0; ix <= segs; ix++) {
+            const u = ix / segs;
+            const z = -u * chord;
+            const camber = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * belly * (1 - v * 0.35);
+            pos.push(camber, y, z);
+            uvs.push(u, v);
+          }
+        }
+        const row = segs + 1;
+        for (let iy = 0; iy < segs; iy++) {
+          for (let ix = 0; ix < segs; ix++) {
+            const a = iy * row + ix, b = a + 1, c = a + row, d = c + 1;
+            idx.push(a, b, d, a, d, c);
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        return g;
+      }
+
+      // Shared high-craft marine geometries (zero duplication across fleet!)
+      const ferryHullGeo = makeShipHullGeo(11.6, 44.0, 2.5, 0.25, 0.25, 0.18);
+      const ferryWaterlineGeo = makeShipHullGeo(11.8, 44.4, 0.65, 0.25, 0.25, 0.06);
+      const ferryDeckGeo = makeShipHullGeo(11.0, 39.0, 0.55, 0.24, 0.24, 0.08);
+      const mbHullGeo = makeShipHullGeo(10.8, 32.0, 2.1, 0.18, 0.18, 0.14);
+      const yachtHullGeo = makeShipHullGeo(3.3, 11.4, 1.25, 0.36, 0.10, 0.12);
+      const yachtStripeGeo = makeShipHullGeo(3.54, 11.58, 0.22, 0.36, 0.10, 0.03);
+      const yachtDeckGeo = makeShipHullGeo(3.15, 10.9, 0.18, 0.35, 0.10, 0.04);
+      const yachtMainSailGeo = makeBillowSailGeo(4.4, 10.6, 0.55, 6);
+      const yachtJibSailGeo = makeBillowSailGeo(3.4, 9.4, 0.38, 5);
+      const taxiHullGeo = makeShipHullGeo(3.4, 9.8, 1.15, 0.34, 0.06, 0.12);
+      const taxiRubRailGeo = makeShipHullGeo(3.62, 10.02, 0.18, 0.34, 0.06, 0.03);
+      const lifebuoyGeo = new THREE.TorusGeometry(0.38, 0.11, 8, 16);
+
+      // 1. Classic Double-Ended Toronto Island Ferry builder (Sam McBride / Thomas Rennie)
       function makeIslandFerry(name) {
         const fg = new THREE.Group();
-        // Lower blue/black steel hull
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(11.5, 2.6, 38), hullBlue);
-        hull.position.y = 0.6;
+        // Curved double-ended steel hull + crimson antifouling boot-top + orange heritage sheer band
+        const bootTop = new THREE.Mesh(ferryWaterlineGeo, hullRed);
+        bootTop.position.y = -0.35;
+        fg.add(bootTop);
+        const hull = new THREE.Mesh(ferryHullGeo, hullBlue);
+        hull.position.y = -0.10;
         fg.add(hull);
-        // Tapered bows at both ends
-        [-21.5, 21.5].forEach((bz, idx) => {
-          const bow = new THREE.Mesh(new THREE.ConeGeometry(8.1, 6.5, 4), hullBlue);
-          bow.rotation.x = idx === 0 ? -Math.PI / 2 : Math.PI / 2;
-          bow.rotation.y = Math.PI / 4;
-          bow.scale.set(1, 1, 0.32);
-          bow.position.set(0, 0.6, bz);
-          fg.add(bow);
-        });
-        // Orange/white main passenger deck
-        const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(10.8, 3.0, 32), hullWhite);
-        mainDeck.position.y = 3.2;
-        fg.add(mainDeck);
-        const trimBand = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.65, 33), deckOrange);
-        trimBand.position.y = 2.0;
-        fg.add(trimBand);
-        // Warm illuminated cabin window strip
-        const winStrip = new THREE.Mesh(new THREE.BoxGeometry(10.95, 1.1, 28), cabinLit);
-        winStrip.position.y = 3.4;
-        fg.add(winStrip);
-        // Upper open promenade deck & twin wheelhouses
-        const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 2.2, 26), hullWhite);
-        upperDeck.position.y = 5.6;
-        fg.add(upperDeck);
-        const wheelhouse = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 6.5), hullWhite);
-        wheelhouse.position.y = 7.8;
-        fg.add(wheelhouse);
-        const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 3.2, 12), deckOrange);
-        funnel.position.y = 8.4;
-        fg.add(funnel);
-        const fSign = signMesh([name, 'TORONTO ISLAND FERRY'], 9.5, 1.1, { bg: '#1e3a8a', fg: '#fde047', borderColor: '#f97316', size: 58 });
-        fSign.position.set(5.6, 5.6, 0);
-        fSign.rotation.y = Math.PI / 2;
-        fg.add(fSign);
+        const sheerBand = new THREE.Mesh(ferryDeckGeo, deckOrange);
+        sheerBand.position.y = 2.15;
+        fg.add(sheerBand);
+        const mainTeak = new THREE.Mesh(makeShipHullGeo(10.7, 38.2, 0.18, 0.24, 0.24, 0.03), teakDeckMat);
+        mainTeak.position.y = 2.68;
+        fg.add(mainTeak);
 
-        // Upper sun deck railings & passenger benches
-        [-4.5, 4.5].forEach(rx => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 24), hullWhite);
-          rail.position.set(rx, 7.2, 0);
+        // Main enclosed passenger salon with glazed side windows & crisp vertical mullions
+        const mainCabin = new THREE.Mesh(new THREE.BoxGeometry(9.8, 2.85, 29.5), hullWhite);
+        mainCabin.position.y = 4.12;
+        fg.add(mainCabin);
+        const winStrip = new THREE.Mesh(new THREE.BoxGeometry(9.94, 1.25, 26.8), cabinLit);
+        winStrip.position.y = 4.25;
+        fg.add(winStrip);
+        for (let mz = -12.6; mz <= 12.7; mz += 2.8) {
+          const mullion = new THREE.Mesh(new THREE.BoxGeometry(10.02, 1.32, 0.24), hullWhite);
+          mullion.position.set(0, 4.25, mz);
+          fg.add(mullion);
+        }
+
+        // Upper open promenade deck with teak decking, stanchions, benches & red lifebuoys
+        const upperFloor = new THREE.Mesh(makeShipHullGeo(10.4, 34.5, 0.36, 0.22, 0.22, 0.06), hullWhite);
+        upperFloor.position.y = 5.48;
+        fg.add(upperFloor);
+        const upperCanopy = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.28, 20.5), hullWhite);
+        upperCanopy.position.y = 8.18;
+        fg.add(upperCanopy);
+        [-4.1, 4.1].forEach(rx => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.95, 24.5), hullWhite);
+          rail.position.set(rx, 6.32, 0);
           fg.add(rail);
+          const capRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 24.6), teakDeckMat);
+          capRail.position.set(rx, 6.82, 0);
+          fg.add(capRail);
+          for (let pz = -9.6; pz <= 9.7; pz += 4.8) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8), marineChromeMat);
+            post.position.set(rx * 0.97, 7.02, pz);
+            fg.add(post);
+          }
+          [-8.0, 0, 8.0].forEach(lz => {
+            const buoy = new THREE.Mesh(lifebuoyGeo, lifebuoyRedMat);
+            buoy.rotation.y = Math.PI / 2;
+            buoy.position.set(rx + (rx > 0 ? 0.14 : -0.14), 6.35, lz);
+            fg.add(buoy);
+          });
         });
-        [-10, 10].forEach(rz => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.0, 0.12), hullWhite);
-          rail.position.set(0, 7.2, rz);
-          fg.add(rail);
+        [-11.5, 11.5].forEach(rz => {
+          const endRail = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.95, 0.10), hullWhite);
+          endRail.position.set(0, 6.32, rz);
+          fg.add(endRail);
         });
-        // Benches on upper deck
-        [-6, 6].forEach(bz => {
-          const bench = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.5, 1.0), deckOrange);
-          bench.position.set(0, 6.95, bz);
+        [-6.5, 6.5].forEach(bz => {
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.48, 0.95), deckOrange);
+          bench.position.set(0, 6.08, bz);
           fg.add(bench);
         });
-        // Authentic 11-Point Maple Leaf Canadian Flags at bow & stern jackstaffs + wheelhouse mast
+
+        // Twin double-ended bridge wheelhouses + panoramic dark glass + heritage funnel + radar mast
+        [-6.2, 6.2].forEach(wz => {
+          const wh = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.15, 4.6), hullWhite);
+          wh.position.set(0, 9.25, wz);
+          fg.add(wh);
+          const whWin = new THREE.Mesh(new THREE.BoxGeometry(4.92, 0.88, 4.72), cabinLit);
+          whWin.position.set(0, 9.48, wz);
+          fg.add(whWin);
+          const whVisor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 5.1), hullWhite);
+          whVisor.position.set(0, 10.35, wz);
+          fg.add(whVisor);
+        });
+        const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.05, 3.6, 14), deckOrange);
+        funnel.position.set(0, 9.95, 0);
+        fg.add(funnel);
+        const funnelBand = new THREE.Mesh(new THREE.CylinderGeometry(0.91, 0.94, 0.65, 14), hullBlack);
+        funnelBand.position.set(0, 11.35, 0);
+        fg.add(funnelBand);
+        const radarMast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.8, 8), marineChromeMat);
+        radarMast.position.set(0, 11.75, 6.2);
+        fg.add(radarMast);
+        const radarBar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.18), hullWhite);
+        radarBar.position.set(0, 12.9, 6.2);
+        fg.add(radarBar);
+
+        [-1, 1].forEach(sd => {
+          const fSign = signMesh([name, 'TORONTO ISLAND FERRY'], 9.6, 1.15, { bg: '#162f6b', fg: '#fde047', borderColor: '#ea580c', size: 58 });
+          fSign.position.set(sd * 5.05, 5.65, 0);
+          fSign.rotation.y = sd * Math.PI / 2;
+          fg.add(fSign);
+        });
+
+        // Authentic 11-Point Maple Leaf Canadian Flags at bow & stern jackstaffs + bridge ensign
         const canFlagMat = makeCanadianFlag();
-        [12.2, -12.2].forEach(fz => {
-          const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 3.6, 8), hullWhite);
-          flagPole.position.set(0, 8.4, fz);
+        [15.8, -15.8].forEach(fz => {
+          const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 3.6, 8), marineChromeMat);
+          flagPole.position.set(0, 7.6, fz);
           fg.add(flagPole);
           const finial = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), hullYellow);
-          finial.position.set(0, 10.25, fz);
+          finial.position.set(0, 9.45, fz);
           fg.add(finial);
           const flag = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.04), canFlagMat);
-          flag.position.set(0.92, 9.6, fz);
+          flag.position.set(0.92, 8.8, fz);
           fg.add(flag);
         });
-        // Wheelhouse rooftop mast & trailing Canadian ensign (visible in side profile too)
-        const whMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 8), hullWhite);
-        whMast.position.set(0, 10.3, -1.8);
+        const whMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 8), marineChromeMat);
+        whMast.position.set(0, 11.6, -6.2);
         fg.add(whMast);
         const whFlag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), canFlagMat);
         whFlag.rotation.y = Math.PI / 2;
-        whFlag.position.set(0, 11.05, -2.72);
+        whFlag.position.set(0, 12.35, -7.12);
         fg.add(whFlag);
 
-        // Peaceful Torontonian citizen passengers on the upper deck (along side railings and benches)
+        // Sculpted Torontonian citizen passengers on the upper promenade deck
         const passSpots = [
-          [-3.4, 6.7, -4.5, 0x3b82f6],  // tourist in blue shirt
-          [3.4, 6.7, -3.2, 0xef4444],   // tourist in red jacket with camera
-          [-3.2, 6.7, 4.0, 0x10b981],   // cyclist in green
-          [3.2, 6.7, 5.2, 0xf59e0b],    // passenger in amber coat
-          [-3.2, 6.7, -7.5, 0x8b5cf6],  // sightseer at port rail in purple
-          [3.2, 6.7, 7.5, 0x06b6d4]     // passenger leaning on starboard rail in cyan
+          [-3.2, 5.84, -4.5, 0x2563eb],
+          [3.2, 5.84, -3.2, 0xdc2626],
+          [-3.1, 5.84, 4.0, 0x059669],
+          [3.1, 5.84, 5.2, 0xd97706],
+          [-3.1, 5.84, -8.5, 0x7c3aed],
+          [3.1, 5.84, 8.5, 0x0891b2]
         ];
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a07b, roughness: 0.72 });
+        const jeansMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
         passSpots.forEach(([px, py, pz, shirtCol]) => {
           const pass = new THREE.Group();
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0xe2a77f, fog: false }));
-          head.position.y = 1.55;
-          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.32), new THREE.MeshBasicMaterial({ color: shirtCol, fog: false }));
-          torso.position.y = 1.05;
-          const legs = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.72, 0.28), new THREE.MeshBasicMaterial({ color: 0x1e293b, fog: false }));
-          legs.position.y = 0.36;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 8), skinMat);
+          head.position.y = 1.56;
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.62, 8), new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.78 }));
+          torso.position.y = 1.08;
+          const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.74, 8), jeansMat);
+          legs.position.y = 0.37;
           pass.add(head, torso, legs);
           pass.position.set(px, py, pz);
           fg.add(pass);
@@ -16615,41 +16756,73 @@
 
         scene.add(bqGrp);
 
-        // Build "MARILYN BELL I" — Double-Ended Roll-On/Roll-Off Western Gap Airport Ferry
+        // Build "MARILYN BELL I" — Double-Ended Roll-On/Roll-Off Western Gap Airport Ferry (Sculpted PBR)
         const mb = new THREE.Group();
-        const mbHull = new THREE.Mesh(new THREE.BoxGeometry(10.5, 2.2, 28), hullBlue);
-        mbHull.position.y = 0.55;
+        const mbBoot = new THREE.Mesh(makeShipHullGeo(11.0, 32.3, 0.55, 0.18, 0.18, 0.05), hullRed);
+        mbBoot.position.y = -0.32;
+        mb.add(mbBoot);
+        const mbHull = new THREE.Mesh(mbHullGeo, hullBlue);
+        mbHull.position.y = -0.08;
         mb.add(mbHull);
-        const mbDeck = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.4, 29), hullBlack);
-        mbDeck.position.y = 1.75;
+        const mbDeck = new THREE.Mesh(makeShipHullGeo(10.4, 30.8, 0.26, 0.17, 0.17, 0.04), hullBlack);
+        mbDeck.position.y = 1.96;
         mb.add(mbDeck);
-        // Twin side passenger cabins & elevated central bridge spanning across the deck
-        [-4.1, 4.1].forEach(sx => {
-          const sideCab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.8, 20), hullWhite);
-          sideCab.position.set(sx, 3.2, 0);
-          mb.add(sideCab);
-          const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.0, 17), cabinLit);
-          sideWin.position.set(sx, 3.4, 0);
-          mb.add(sideWin);
+        // Yellow vehicle/pedestrian safety lane stripes & hinged loading ramps at both ends
+        [-1.8, 1.8].forEach(lx => {
+          const lane = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 26.5), hullYellow);
+          lane.position.set(lx, 2.24, 0);
+          mb.add(lane);
         });
-        const bridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.8, 7.5), hullWhite);
-        bridgeSpan.position.set(0, 5.0, 0);
+        [-15.8, 15.8].forEach(rz => {
+          const ramp = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 2.2), hullBlack);
+          ramp.position.set(0, 2.15, rz);
+          ramp.rotation.x = rz > 0 ? 0.14 : -0.14;
+          mb.add(ramp);
+        });
+        // Twin glazed side passenger lounges with mullions & elevated steel bridge
+        [-4.15, 4.15].forEach(sx => {
+          const sideCab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.85, 20.5), hullWhite);
+          sideCab.position.set(sx, 3.55, 0);
+          mb.add(sideCab);
+          const sideWin = new THREE.Mesh(new THREE.BoxGeometry(2.02, 1.15, 17.5), cabinLit);
+          sideWin.position.set(sx, 3.72, 0);
+          mb.add(sideWin);
+          for (let mz = -7.5; mz <= 7.6; mz += 3.0) {
+            const mul = new THREE.Mesh(new THREE.BoxGeometry(2.08, 1.2, 0.18), hullWhite);
+            mul.position.set(sx, 3.72, mz);
+            mb.add(mul);
+          }
+          const buoy = new THREE.Mesh(lifebuoyGeo, lifebuoyRedMat);
+          buoy.rotation.y = Math.PI / 2;
+          buoy.position.set(sx + (sx > 0 ? 1.05 : -1.05), 3.1, 6.2);
+          mb.add(buoy);
+        });
+        const bridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.72, 7.6), hullWhite);
+        bridgeSpan.position.set(0, 5.25, 0);
         mb.add(bridgeSpan);
-        const pilotHouse = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.2, 5.2), hullWhite);
-        pilotHouse.position.set(0, 6.4, 0);
+        const pilotHouse = new THREE.Mesh(new THREE.BoxGeometry(5.0, 2.2, 5.4), hullWhite);
+        pilotHouse.position.set(0, 6.65, 0);
         mb.add(pilotHouse);
-        const pilotWin = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.9, 5.4), cabinLit);
-        pilotWin.position.set(0, 6.5, 0);
+        const pilotWin = new THREE.Mesh(new THREE.BoxGeometry(5.16, 0.96, 5.56), cabinLit);
+        pilotWin.position.set(0, 6.82, 0);
         mb.add(pilotWin);
-        const mbSign = signMesh(['MARILYN BELL I', 'BILLY BISHOP AIRPORT FERRY'], 8.5, 1.0, { bg: '#0f172a', fg: '#38bdf8', borderColor: '#facc15', size: 54 });
-        mbSign.position.set(5.3, 5.0, 0);
-        mbSign.rotation.y = Math.PI / 2;
-        mb.add(mbSign);
-        const mbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 8), hullWhite);
-        mbPole.position.set(0, 8.9, 0);
+        const pilotVisor = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.18, 5.9), hullWhite);
+        pilotVisor.position.set(0, 7.78, 0);
+        mb.add(pilotVisor);
+        const mbRadar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 0.18), hullWhite);
+        mbRadar.position.set(0, 8.75, 1.2);
+        mb.add(mbRadar);
+        [-1, 1].forEach(sd => {
+          const mbSign = signMesh(['MARILYN BELL I', 'BILLY BISHOP AIRPORT FERRY'], 8.5, 1.0, { bg: '#0f172a', fg: '#38bdf8', borderColor: '#facc15', size: 54 });
+          mbSign.position.set(sd * 5.38, 5.28, 0);
+          mbSign.rotation.y = sd * Math.PI / 2;
+          mb.add(mbSign);
+        });
+        const mbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 8), marineChromeMat);
+        mbPole.position.set(0, 9.1, -1.2);
         mb.add(mbPole);
         const mbFlag = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 0.04), makeCanadianFlag());
-        mbFlag.position.set(0.82, 9.8, 0);
+        mbFlag.position.set(0.82, 10.0, -1.2);
         mb.add(mbFlag);
 
         airportFerryMesh = mb;
@@ -16661,34 +16834,53 @@
       // 2. Three-Masted Schooner Tall Ship "KAJAMA" moored at York Quay (x = 92, z = 636)
       {
         const tg = new THREE.Group();
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.8, 36), hullBlack);
-        hull.position.y = 0.8;
-        tg.add(hull);
-        const bowsprit = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.25, 11, 8), cedarWaveMat);
-        bowsprit.rotation.x = Math.PI / 2 - 0.25;
-        bowsprit.position.set(0, 2.6, 22);
+        const kHull = new THREE.Mesh(makeShipHullGeo(7.6, 40.0, 2.8, 0.30, 0.12, 0.22), hullBlack);
+        kHull.position.y = -0.15;
+        tg.add(kHull);
+        const kGoldLine = new THREE.Mesh(makeShipHullGeo(7.72, 40.1, 0.24, 0.30, 0.12, 0.04), hullYellow);
+        kGoldLine.position.y = 2.05;
+        tg.add(kGoldLine);
+        const kDeck = new THREE.Mesh(makeShipHullGeo(7.1, 38.2, 0.32, 0.29, 0.12, 0.06), teakDeckMat);
+        kDeck.position.y = 2.52;
+        tg.add(kDeck);
+        // Deckhouse & aft wheel cabin
+        const deckHouse = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.6, 7.2), teakDeckMat);
+        deckHouse.position.set(0, 3.55, -8.5);
+        tg.add(deckHouse);
+        const bowsprit = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.26, 12.5, 10), cedarWaveMat);
+        bowsprit.rotation.x = Math.PI / 2 - 0.22;
+        bowsprit.position.set(0, 3.6, 23.5);
         tg.add(bowsprit);
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.6, 34), cedarWaveMat);
-        deck.position.y = 2.3;
-        tg.add(deck);
-        [-11, 0, 11].forEach((mz, mi) => {
-          const mh = mi === 1 ? 26 : 23;
-          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, mh, 10), cedarWaveMat);
-          mast.position.set(0, 2.3 + mh / 2, mz);
+        // Sculpted billowing jib & 3 rigged gaff schooner masts
+        const kSailMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e3, roughness: 0.72, side: THREE.DoubleSide });
+        const kJib = new THREE.Mesh(makeBillowSailGeo(8.5, 14.5, 0.85, 6), kSailMat);
+        kJib.position.set(0, 4.4, 24.5);
+        tg.add(kJib);
+        const kGaffGeo = makeBillowSailGeo(7.2, 16.5, 0.95, 6);
+        [-11.5, 0, 11.0].forEach((mz, mi) => {
+          const mh = mi === 1 ? 26.5 : 23.5;
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, mh, 10), cedarWaveMat);
+          mast.position.set(0, 2.7 + mh / 2, mz);
           tg.add(mast);
-          // Yardarms & furled white sails
-          [8, 15].forEach(sy => {
-            const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 8.5, 8), cedarWaveMat);
+          [9.5, 17.0].forEach((sy, yi) => {
+            const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, yi === 0 ? 8.8 : 6.2, 8), cedarWaveMat);
             yard.rotation.z = Math.PI / 2;
             yard.position.set(0, sy, mz);
             tg.add(yard);
           });
-          const sail = new THREE.Mesh(new THREE.PlaneGeometry(0.4, mh * 0.65), whiteFabricMat);
-          sail.position.set(0, 2.3 + mh * 0.45, mz - 2.2);
-          tg.add(sail);
+          const gaffSail = new THREE.Mesh(kGaffGeo, kSailMat);
+          gaffSail.position.set(0, 4.6, mz - 0.3);
+          tg.add(gaffSail);
+          // Port & starboard shrouds
+          [-1, 1].forEach(sd => {
+            const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, mh * 0.78, 5), hullBlack);
+            shroud.position.set(sd * 1.85, 2.7 + mh * 0.38, mz);
+            shroud.rotation.z = sd * 0.18;
+            tg.add(shroud);
+          });
         });
         const kSign = signMesh(['TALL SHIP KAJAMA • 1930'], 8.5, 0.95, { bg: '#0f172a', fg: '#fde047', borderColor: '#d97706', size: 56 });
-        kSign.position.set(-3.8, 3.2, 0);
+        kSign.position.set(-3.95, 3.2, 0);
         kSign.rotation.y = -Math.PI / 2;
         tg.add(kSign);
         tg.position.set(92, WATER_Y, 636);
@@ -16700,30 +16892,45 @@
       // 3. Great Lakes Bulk Carrier Freighter ("Laker") unloading raw sugar at Redpath Sugar Wharf
       {
         const lg = new THREE.Group();
-        const lHull = new THREE.Mesh(new THREE.BoxGeometry(16, 6.5, 112), hullRed);
-        lHull.position.y = 2.2;
+        const lHull = new THREE.Mesh(makeShipHullGeo(16.4, 118.0, 6.4, 0.18, 0.12, 0.35), hullRed);
+        lHull.position.y = -0.3;
         lg.add(lHull);
-        const lDeck = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.8, 108), hullBlack);
-        lDeck.position.y = 5.6;
+        const lDeck = new THREE.Mesh(makeShipHullGeo(15.6, 112.0, 0.65, 0.17, 0.11, 0.08), hullBlack);
+        lDeck.position.y = 6.0;
         lg.add(lDeck);
+        // Raised forecastle bow + anchor hawse
+        const fcastle = new THREE.Mesh(makeShipHullGeo(14.2, 18.0, 2.4, 0.45, 0.04, 0.15), hullWhite);
+        fcastle.position.set(0, 6.5, 44.0);
+        lg.add(fcastle);
         // Cargo hatches along deck
-        for (let hz = -38; hz <= 26; hz += 13) {
-          const hatch = new THREE.Mesh(new THREE.BoxGeometry(11, 0.7, 8.5), smokestackBrickMat);
-          hatch.position.set(0, 6.2, hz);
+        for (let hz = -34; hz <= 28; hz += 12.5) {
+          const hatch = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.85, 8.8), smokestackBrickMat);
+          hatch.position.set(0, 6.85, hz);
           lg.add(hatch);
         }
-        // White stern superstructure & bridge
-        const sternBridge = new THREE.Mesh(new THREE.BoxGeometry(14, 11, 18), hullWhite);
-        sternBridge.position.set(0, 11.0, -44);
+        // Self-unloading Great Lakes conveyor boom angled forward over cargo deck
+        const boom = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.8, 52.0), hullWhite);
+        boom.position.set(0, 11.2, -8.0);
+        boom.rotation.x = -0.09;
+        lg.add(boom);
+        // Multi-tier white stern superstructure & bridge wings
+        const sternBridge = new THREE.Mesh(new THREE.BoxGeometry(14.0, 11.5, 18.0), hullWhite);
+        sternBridge.position.set(0, 11.8, -44);
         lg.add(sternBridge);
-        const sternWin = new THREE.Mesh(new THREE.BoxGeometry(14.3, 1.4, 18.2), cabinLit);
-        sternWin.position.set(0, 14.5, -44);
+        const bridgeWings = new THREE.Mesh(new THREE.BoxGeometry(18.8, 2.4, 4.2), hullWhite);
+        bridgeWings.position.set(0, 16.4, -38.5);
+        lg.add(bridgeWings);
+        const sternWin = new THREE.Mesh(new THREE.BoxGeometry(18.95, 1.15, 4.35), cabinLit);
+        sternWin.position.set(0, 16.6, -38.5);
         lg.add(sternWin);
-        const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.0, 7.5, 12), hullRed);
-        stack.position.set(0, 19.5, -46);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.15, 7.8, 14), hullRed);
+        stack.position.set(0, 20.5, -47);
         lg.add(stack);
+        const stackTop = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 1.4, 14), hullBlack);
+        stackTop.position.set(0, 23.8, -47);
+        lg.add(stackTop);
         const lSign = signMesh(['ALGOMA SUGAR CARRIER • PORT OF TORONTO'], 18, 1.8, { bg: '#7f1d1d', fg: '#ffffff', borderColor: '#fca5a5', size: 58 });
-        lSign.position.set(-8.2, 4.2, 0);
+        lSign.position.set(-8.4, 4.4, 0);
         lSign.rotation.y = -Math.PI / 2;
         lg.add(lSign);
         lg.position.set(1045, WATER_Y, 178);
@@ -16734,17 +16941,30 @@
       // 4. Toronto Fire Services Fireboat "William Lyon Mackenzie" at Fire Station 334 Pier (x = -295, z = 632)
       {
         const fbg = new THREE.Group();
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.2, 24), hullRed);
-        hull.position.y = 0.6;
+        const hull = new THREE.Mesh(makeShipHullGeo(6.4, 25.5, 2.2, 0.30, 0.10, 0.16), hullRed);
+        hull.position.y = -0.1;
         fbg.add(hull);
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.8, 11), hullWhite);
-        cabin.position.set(0, 2.8, 2);
+        const fDeck = new THREE.Mesh(makeShipHullGeo(5.9, 24.0, 0.25, 0.29, 0.10, 0.04), hullBlack);
+        fDeck.position.y = 2.02;
+        fbg.add(fDeck);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.75, 11.2), hullWhite);
+        cabin.position.set(0, 3.45, 1.6);
         fbg.add(cabin);
-        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 5.5, 8), hullRed);
-        tower.position.set(0, 5.8, -3);
+        const bridgeWin = new THREE.Mesh(new THREE.BoxGeometry(4.74, 1.0, 10.2), cabinLit);
+        bridgeWin.position.set(0, 4.05, 2.0);
+        fbg.add(bridgeWin);
+        // Brass/chrome deck water-cannon monitors & extendable fire tower
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 5.6, 10), hullRed);
+        tower.position.set(0, 6.2, -3.5);
         fbg.add(tower);
+        [[0, 9.1, -3.5], [0, 2.9, 9.6]].forEach(([mx, my, mz]) => {
+          const mon = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.5, 8), marineChromeMat);
+          mon.rotation.x = Math.PI / 2 - 0.35;
+          mon.position.set(mx, my, mz);
+          fbg.add(mon);
+        });
         const fbSign = signMesh(['WM. LYON MACKENZIE', 'TORONTO FIRE RESCUE • BOAT 334'], 7.5, 0.9, { bg: '#991b1b', fg: '#fef08a', borderColor: '#ef4444', size: 54 });
-        fbSign.position.set(0, 4.8, 2);
+        fbSign.position.set(0, 5.4, 1.6);
         fbg.add(fbSign);
         fbg.position.set(-295, WATER_Y, 632);
         fbg.rotation.y = 1.38;
@@ -16752,46 +16972,99 @@
         bobbingBoats.push({ mesh: fbg, baseY: WATER_Y, phase: 2.3, amp: 0.12 });
       }
 
-      // 5. Sailboats, Motor Yachts & Yellow Water Taxis moored in every slip and sailing across the harbour
+      // 5. Sleek PBR Sailboats, Yachts & Toronto Yellow Water Taxis
+      const sailMatCache = new Map();
+      function getSailMat(sailColor) {
+        const key = sailColor || 0xf8fafc;
+        if (!sailMatCache.has(key)) {
+          sailMatCache.set(key, new THREE.MeshStandardMaterial({ color: key, roughness: 0.58, metalness: 0.04, side: THREE.DoubleSide }));
+        }
+        return sailMatCache.get(key);
+      }
       function makeSailboat(sailColor, withOpenSail) {
         const sg = new THREE.Group();
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.3, 10.5), hullWhite);
-        hull.position.y = 0.35;
+        const hull = new THREE.Mesh(yachtHullGeo, hullWhite);
+        hull.position.y = -0.18;
         sg.add(hull);
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.28, 10.6), hullBlue);
-        stripe.position.y = 0.65;
+        const stripe = new THREE.Mesh(yachtStripeGeo, hullBlue);
+        stripe.position.y = 0.72;
         sg.add(stripe);
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.85, 4.2), hullWhite);
-        cabin.position.set(0, 1.2, -0.5);
+        const deck = new THREE.Mesh(yachtDeckGeo, teakDeckMat);
+        deck.position.y = 1.02;
+        sg.add(deck);
+        // Sculpted coachroof cabin with dark tinted portlight band
+        const cabin = new THREE.Mesh(makeShipHullGeo(2.25, 4.8, 0.72, 0.40, 0.08, 0.10), hullWhite);
+        cabin.position.set(0, 1.12, -0.35);
         sg.add(cabin);
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 13.5, 8), railSteelMat);
-        mast.position.set(0, 7.2, 0.8);
+        const portlight = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.24, 3.0), cabinLit);
+        portlight.position.set(0, 1.48, -0.45);
+        sg.add(portlight);
+        // Aluminum mast, spreaders, boom & standing rigging
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.095, 13.4, 8), marineChromeMat);
+        mast.position.set(0, 7.65, 0.75);
         sg.add(mast);
+        const spreader = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 6), marineChromeMat);
+        spreader.rotation.z = Math.PI / 2;
+        spreader.position.set(0, 8.8, 0.75);
+        sg.add(spreader);
+        const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 4.7, 6), marineChromeMat);
+        boom.rotation.x = Math.PI / 2;
+        boom.position.set(0, 2.55, -1.65);
+        sg.add(boom);
         if (withOpenSail) {
-          const sMat = sailColor ? new THREE.MeshStandardMaterial({ color: sailColor, roughness: 0.4, emissive: sailColor, emissiveIntensity: 0.2, side: THREE.DoubleSide }) : whiteFabricMat;
-          // Mainsail & Jib triangle planes
-          const mainSail = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 10.5), sMat);
-          mainSail.scale.set(1, 1, 28);
-          mainSail.position.set(0, 7.0, -1.5);
+          const sMat = getSailMat(sailColor);
+          // Genuine billowing triangular Mainsail + Headsail Jib!
+          const mainSail = new THREE.Mesh(yachtMainSailGeo, sMat);
+          mainSail.position.set(0, 2.65, 0.65);
           sg.add(mainSail);
-          const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.6, 6), railSteelMat);
-          boom.rotation.x = Math.PI / 2;
-          boom.position.set(0, 2.2, -1.5);
-          sg.add(boom);
+          const jibSail = new THREE.Mesh(yachtJibSailGeo, getSailMat(0xf8fafc));
+          jibSail.position.set(0, 2.15, 5.25);
+          sg.add(jibSail);
+        } else {
+          // Neatly furled canvas boom cover when moored in slip
+          const furled = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 4.4, 8), hullBlue);
+          furled.rotation.x = Math.PI / 2;
+          furled.position.set(0, 2.72, -1.55);
+          sg.add(furled);
         }
         return sg;
       }
       function makeWaterTaxi() {
         const wg = new THREE.Group();
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 9.2), hullYellow);
-        hull.position.y = 0.35;
+        const hull = new THREE.Mesh(taxiHullGeo, hullYellow);
+        hull.position.y = -0.12;
         wg.add(hull);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.25, 6.2), hullWhite);
-        roof.position.y = 2.15;
+        const rubRail = new THREE.Mesh(taxiRubRailGeo, hullBlack);
+        rubRail.position.y = 0.88;
+        wg.add(rubRail);
+        const deck = new THREE.Mesh(makeShipHullGeo(3.0, 9.0, 0.16, 0.34, 0.06, 0.03), hullWhite);
+        deck.position.y = 0.98;
+        wg.add(deck);
+        // Raked passenger cabin with dark tinted glass & yellow roof visor
+        const winBox = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.95, 5.0), cabinLit);
+        winBox.position.set(0, 1.55, -0.35);
+        wg.add(winBox);
+        [-1.8, 0, 1.8].forEach(mz => {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.98, 0.14), hullYellow);
+          pillar.position.set(0, 1.55, mz - 0.35);
+          wg.add(pillar);
+        });
+        const roof = new THREE.Mesh(makeShipHullGeo(2.9, 5.8, 0.22, 0.24, 0.08, 0.06), hullWhite);
+        roof.position.set(0, 2.02, -0.35);
         wg.add(roof);
-        const win = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 5.6), cabinLit);
-        win.position.y = 1.45;
-        wg.add(win);
+        const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.24, 8), hullYellow);
+        beacon.position.set(0, 2.34, 0.8);
+        wg.add(beacon);
+        // Twin black outboard motors on transom + soft white stern wake
+        [-0.55, 0.55].forEach(ox => {
+          const ob = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.85, 0.52), hullBlack);
+          ob.position.set(ox, 0.72, -5.05);
+          wg.add(ob);
+        });
+        const wake = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 8.5), wakeFoamMat);
+        wake.rotation.x = -Math.PI / 2;
+        wake.position.set(0, 0.08, -9.2);
+        wg.add(wake);
         return wg;
       }
 

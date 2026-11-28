@@ -114,33 +114,28 @@
     const zS = x => interp(SOUTH, x) + n1(x / 85 + 11) * 7;
     const EAST_TIP = 1335;
 
-    // Lagoons, channels and ponds (water carved out of the land under bridges)
+    // Authentic interconnected Toronto Islands navigable waterways (harbour-fed lagoons & canals, zero isolated lake blobs!)
     const CHANNELS = [
-      // North Lagoon Channel: flows between the North Arrival Island and Centreville/park mainland under North Arrival Bridge (x=28, z=Z(118..158))
-      { name: 'North Lagoon Channel', w: 26, pts: [[-120, Z(138)], [-40, Z(138)], [28, Z(138)], [100, Z(138)], [170, Z(145)]] },
-      // Manitou Lagoon / Long Pond: spans under Manitou Bridge (0, Z(230..280))
-      { name: 'Long Pond', w: 38, pts: [[-290, Z(255)], [-150, Z(255)], [0, Z(255)], [80, Z(255)], [180, Z(255)], [330, Z(260)]] },
-      // Blockhouse Bay: runs between Olympic Island and Gibraltar Point, passing under Olympic-Gibraltar bridge (x=-340, z=Z(318))
-      { name: 'Blockhouse Bay', w: 36, pts: [[-340, Z(220)], [-340, Z(280)], [-340, Z(318)], [-350, Z(380)], [-420, Z(430)]] },
-      // South Lagoon: winds behind Centre Island dunes flanking the formal gardens to the west and east
-      // Routed to strictly avoid cutting through the William Meany Hedge Maze (x: -105..-25) or the Formal Gardens (x: -45..45)
-      { name: 'South Lagoon West', w: 26, pts: [[-260, Z(370)], [-200, Z(360)], [-150, Z(355)], [-125, Z(330)], [-125, Z(300)]] },
-      { name: 'South Lagoon East', w: 26, pts: [[75, Z(300)], [100, Z(330)], [160, Z(360)], [240, Z(370)]] },
-      // Algonquin Canal: runs between Algonquin & Ward's Island, passing under Ward-Algonquin bridge (x=750, z=Z(60))
-      { name: 'Algonquin Canal', w: 28, pts: [[750, Z(-60)], [750, Z(0)], [750, Z(60)], [750, Z(100)], [750, Z(180)]] },
-      // Hanlan Canal: runs between Hanlan's Point and Gibraltar Point, passing under Gibraltar-Hanlan bridge (x=-590, z=Z(182))
-      { name: 'Hanlan Canal', w: 28, pts: [[-560, Z(210)], [-590, Z(182)], [-620, Z(150)], [-680, Z(90)]] },
-      // Algonquin Channel West: separating Centreville from Algonquin Island, passing under Algonquin Bridge (x=360, z=Z(80))
-      { name: 'Algonquin Channel West', w: 28, pts: [[360, Z(-50)], [360, Z(10)], [360, Z(80)], [360, Z(150)], [360, Z(220)]] }
+      // 1. Hanlan's Channel: opens into Toronto Harbour at (-645, Z(-110)), passes perpendicularly under Gibraltar-Hanlan Bridge (-590, Z(182)),
+      //    winds south of Gibraltar Point & feeds directly into Blockhouse Bay!
+      { name: "Hanlan's Channel", w: 28, pts: [[-645, Z(-110)], [-610, Z(10)], [-565, Z(115)], [-590, Z(182)], [-632, Z(238)], [-625, Z(315)], [-560, Z(385)], [-455, Z(402)], [-345, Z(365)]] },
+      // 2. Blockhouse Bay & Olympic Channel: opens into Toronto Harbour west of Olympic Island, joins Long Pond, passes under Olympic-Gibraltar Bridge (-340, Z(318))
+      { name: 'Blockhouse Bay', w: 36, pts: [[-345, Z(-20)], [-345, Z(70)], [-342, Z(165)], [-340, Z(255)], [-340, Z(318)], [-345, Z(365)], [-380, Z(405)]] },
+      // 3. Long Pond (Allan A. Lamport Regatta Course): flows continuously from Blockhouse Bay east under Manitou Bridge (0, Z(255)) into Algonquin Channel West
+      { name: 'Long Pond', w: 38, pts: [[-340, Z(255)], [-220, Z(255)], [-100, Z(255)], [0, Z(255)], [95, Z(255)], [195, Z(268)], [290, Z(268)], [360, Z(245)]] },
+      // 4. North Arrival Lagoon: opens into Toronto Harbour at (-210, Z(-5)), winds east under North Arrival Bridge (28, Z(138)) into Algonquin Channel West
+      { name: 'North Arrival Lagoon', w: 26, pts: [[-210, Z(-5)], [-175, Z(68)], [-115, Z(122)], [-40, Z(136)], [28, Z(138)], [100, Z(134)], [180, Z(126)], [275, Z(122)], [360, Z(120)]] },
+      // 5. Algonquin Channel West (Snake/Muggs Channel): opens into Toronto Harbour, passes under Algonquin Bridge (360, Z(80)), sweeps east into South-East Lagoon
+      { name: 'Algonquin Channel West', w: 28, pts: [[358, Z(-55)], [360, Z(15)], [360, Z(80)], [360, Z(150)], [360, Z(245)], [430, Z(285)], [535, Z(310)], [655, Z(292)], [750, Z(240)]] },
+      // 6. Algonquin Canal: opens into Toronto Harbour at (750, Z(-65)), passes under Ward-Algonquin Footbridge (750, Z(60)) and joins South-East Lagoon + Ward's arm
+      { name: 'Algonquin Canal', w: 28, pts: [[750, Z(-65)], [750, Z(0)], [750, Z(60)], [750, Z(145)], [750, Z(240)], [835, Z(238)], [920, Z(215)]] },
+      // 7. South Lagoon West & East: connected lagoon loops off Blockhouse Bay / Long Pond / Algonquin Channel (strictly avoiding Hedge Maze & Formal Gardens)
+      { name: 'South Lagoon West', w: 24, pts: [[-340, Z(355)], [-270, Z(372)], [-195, Z(370)], [-142, Z(345)], [-132, Z(295)], [-132, Z(255)]] },
+      { name: 'South Lagoon East', w: 24, pts: [[85, Z(255)], [95, Z(305)], [140, Z(355)], [215, Z(372)], [295, Z(355)], [355, Z(295)], [360, Z(245)]] }
     ];
 
-    const PONDS = [
-      { name: 'Trout Pond', x: -690, z: Z(300), r: 38 },
-      { name: 'Lighthouse Pond', x: -400, z: Z(195), r: 26 },
-      { name: 'Centreville Swan Pond', x: 210, z: Z(290), r: 24 },
-      { name: 'Algonquin Pond', x: 580, z: Z(140), r: 20 },
-      { name: 'Ward\'s Pond', x: 960, z: Z(160), r: 26 }
-    ];
+    // No isolated circular lake blobs — all island water flows through the continuous harbour-connected lagoon network above
+    const PONDS = [];
 
     function distSeg(px, pz, ax, az, bx, bz) {
       const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
@@ -230,7 +225,7 @@
       { name: 'West Garden Promenade', w: 4, kind: 'gravel', pts: [[-10, Z(330)], [-36, Z(330)], [-36, Z(425)], [-10, Z(425)]] },
       { name: 'East Garden Promenade', w: 4, kind: 'gravel', pts: [[10, Z(330)], [36, Z(330)], [36, Z(425)], [10, Z(425)]] },
       { name: 'Cibola Avenue', w: 6, kind: 'paved', pts: [[28, Z(60)], [80, Z(70)], [150, Z(60)], [338, Z(66)], [392, Z(94)], [520, Z(100)], [620, Z(70)], [729, Z(46)], [776, Z(74)], [880, Z(100)], [1100, Z(100)], [1150, Z(70)], [1150, Z(-12)]] },
-      { name: 'Manitou Road', w: 5, kind: 'paved', pts: [[0, Z(280)], [-60, Z(265)], [-170, Z(255)], [-260, Z(248)], [-335, Z(240)], [-420, Z(250)], [-520, Z(210)], [-568, Z(197)], [-612, Z(160)], [-690, Z(85)], [-720, Z(-95)]] },
+      { name: 'Manitou Road', w: 5, kind: 'paved', pts: [[0, Z(288)], [-70, Z(292)], [-180, Z(296)], [-295, Z(314)], [-375, Z(318)], [-455, Z(292)], [-515, Z(240)], [-566, Z(200)], [-614, Z(164)], [-690, Z(85)], [-720, Z(-95)]] },
       { name: 'Hanlan\'s Point Road', w: 6, kind: 'paved', pts: [[-720, Z(-95)], [-800, Z(-60)], [-960, Z(-130)]] },
       { name: 'Olympic Island Trail', w: 5, kind: 'gravel', pts: [[0, Z(280)], [-22, Z(290)], [-68, Z(310)], [-160, Z(320)], [-268, Z(322)], [-312, Z(322)], [-400, Z(330)], [-480, Z(308)]] },
       { name: 'Lighthouse Trail', w: 4, kind: 'gravel', pts: [[-420, Z(250)], [-470, Z(300)]] },
@@ -3368,80 +3363,117 @@
         apg.add(rSign);
       });
 
-      // Porter Airlines Tail Emblem Texture (shared across all 4 Q400s)
+      // Hi-Res 512x512 Porter Airlines Tail Emblem Texture ("Mr. Porter" Raccoon + Serif Logotype)
       function makePorterTailTexture() {
         const can = document.createElement('canvas');
-        can.width = 256;
-        can.height = 256;
+        can.width = 512;
+        can.height = 512;
         const g = can.getContext('2d');
         if (g) {
-          g.fillStyle = '#0f2557';
+          g.save();
+          g.scale(2, 2);
+          g.fillStyle = '#0d224f';
           g.fillRect(0, 0, 256, 256);
+          // Subtle diagonal tail stripe accent
+          g.fillStyle = '#14316b';
+          g.beginPath(); g.moveTo(0, 256); g.lineTo(256, 175); g.lineTo(256, 256); g.closePath(); g.fill();
+          // Crisp silver-trimmed medallion
+          g.fillStyle = '#f8fafc';
+          g.beginPath(); g.arc(128, 124, 88, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#cbd5e1'; g.lineWidth = 4; g.stroke();
+          // Mr. Porter Raccoon ears & sculpted head silhouette
+          g.fillStyle = '#0d224f';
+          g.beginPath(); g.arc(90, 74, 21, 0, Math.PI * 2); g.arc(166, 74, 21, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#e2e8f0';
+          g.beginPath(); g.arc(90, 74, 10, 0, Math.PI * 2); g.arc(166, 74, 10, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#0d224f';
+          g.beginPath(); g.ellipse(128, 120, 56, 46, 0, 0, Math.PI * 2); g.fill();
+          // Signature white raccoon eye-mask & bright eyes
           g.fillStyle = '#f8fafc';
           g.beginPath();
-          g.arc(128, 128, 86, 0, Math.PI * 2);
+          g.ellipse(104, 114, 20, 12, -0.14, 0, Math.PI * 2);
+          g.ellipse(152, 114, 20, 12, 0.14, 0, Math.PI * 2);
           g.fill();
-          g.strokeStyle = '#94a3b8';
-          g.lineWidth = 5;
-          g.stroke();
-          g.fillStyle = '#0f2557';
+          g.fillStyle = '#071128';
           g.beginPath();
-          g.arc(92, 78, 22, 0, Math.PI * 2);
-          g.arc(164, 78, 22, 0, Math.PI * 2);
-          g.fill();
-          g.beginPath();
-          g.arc(128, 126, 52, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = '#f8fafc';
-          g.beginPath();
-          g.ellipse(104, 118, 20, 12, -0.15, 0, Math.PI * 2);
-          g.ellipse(152, 118, 20, 12, 0.15, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = '#091533';
-          g.beginPath();
-          g.ellipse(104, 118, 13, 8, -0.15, 0, Math.PI * 2);
-          g.ellipse(152, 118, 13, 8, 0.15, 0, Math.PI * 2);
+          g.ellipse(104, 114, 12, 7.5, -0.14, 0, Math.PI * 2);
+          g.ellipse(152, 114, 12, 7.5, 0.14, 0, Math.PI * 2);
           g.fill();
           g.fillStyle = '#ffffff';
-          g.beginPath();
-          g.arc(106, 117, 3.5, 0, Math.PI * 2);
-          g.arc(150, 117, 3.5, 0, Math.PI * 2);
-          g.fill();
+          g.beginPath(); g.arc(107, 112, 3.2, 0, Math.PI * 2); g.arc(149, 112, 3.2, 0, Math.PI * 2); g.fill();
+          // Snout & nose
           g.fillStyle = '#f8fafc';
-          g.beginPath();
-          g.ellipse(128, 146, 22, 15, 0, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = '#0f2557';
-          g.beginPath();
-          g.arc(128, 142, 6, 0, Math.PI * 2);
-          g.fill();
-          g.font = 'bold 28px Georgia, serif';
-          g.fillStyle = '#0f2557';
+          g.beginPath(); g.ellipse(128, 142, 23, 15, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#0d224f';
+          g.beginPath(); g.ellipse(128, 138, 7, 5, 0, 0, Math.PI * 2); g.fill();
+          // Refined Georgia lowercase "porter" serif logotype
+          g.font = 'bold 30px Georgia, serif';
+          g.fillStyle = '#0d224f';
           g.textAlign = 'center';
-          g.fillText('porter', 128, 194);
+          g.fillText('porter', 128, 192);
+          g.restore();
+        }
+        const tex = new THREE.CanvasTexture(can);
+        if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      // Soft radial-gradient blurred spinning Dowty 6-blade propeller disc texture
+      function makePropDiscTexture() {
+        const can = document.createElement('canvas');
+        can.width = 256; can.height = 256;
+        const g = can.getContext('2d');
+        if (g) {
+          const grad = g.createRadialGradient(128, 128, 18, 128, 128, 124);
+          grad.addColorStop(0.0, 'rgba(30,41,59,0.0)');
+          grad.addColorStop(0.22, 'rgba(30,41,59,0.26)');
+          grad.addColorStop(0.76, 'rgba(51,65,85,0.22)');
+          grad.addColorStop(0.90, 'rgba(250,204,21,0.34)'); // yellow safety prop-tip blur ring!
+          grad.addColorStop(0.97, 'rgba(250,204,21,0.12)');
+          grad.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 256, 256);
         }
         return new THREE.CanvasTexture(can);
       }
 
       const porterTailTex = makePorterTailTexture();
-      const badgeMat = new THREE.MeshBasicMaterial({ map: porterTailTex, side: THREE.DoubleSide });
-      const porterBrandSample = makeSign(['porter', 'DE HAVILLAND Q400 • C-GLQP'], 7.2, 0.95, { bg: '#f8fafc', fg: '#0f2557', borderColor: '#f8fafc', subFg: '#64748b', titleSize: 56, subSize: 22 });
-      const porterBrandMat = porterBrandSample.material;
+      const propDiscTex = makePropDiscTexture();
+      const badgeMat = new THREE.MeshStandardMaterial({ map: porterTailTex, roughness: 0.28, metalness: 0.14, side: THREE.DoubleSide });
+      const porterBrandSample = makeSign(['porter', 'DE HAVILLAND Q400  •  C-GLQP'], 7.6, 0.96, { bg: '#f4f7fb', fg: '#0d224f', borderColor: '#f4f7fb', subFg: '#475569', titleSize: 60, subSize: 22 });
+      const porterBrandMat = new THREE.MeshStandardMaterial({ map: porterBrandSample.material.map, roughness: 0.24, metalness: 0.12, side: THREE.DoubleSide });
       const porterBrandGeo = porterBrandSample.geometry;
 
-      const porterWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.18, side: THREE.DoubleSide });
-      const porterNavyMat = new THREE.MeshStandardMaterial({ color: 0x0f2557, roughness: 0.32, metalness: 0.28, side: THREE.DoubleSide });
-      const porterGoldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.65 });
-      const radomeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, side: THREE.DoubleSide });
+      // Aviation clearcoat PBR fuselage materials (with sRGB->Linear deep Porter Midnight Navy + fast LITE_ISL fallback)
+      const pNavyCol = new THREE.Color(0x0b1d45);
+      if (pNavyCol.convertSRGBToLinear) pNavyCol.convertSRGBToLinear();
+      const pGoldCol = new THREE.Color(0xd49b27);
+      if (pGoldCol.convertSRGBToLinear) pGoldCol.convertSRGBToLinear();
+      const porterWhiteMat = LITE_ISL
+        ? new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.22, metalness: 0.14, side: THREE.DoubleSide })
+        : new THREE.MeshPhysicalMaterial({ color: 0xf4f7fb, roughness: 0.16, metalness: 0.10, clearcoat: 0.95, clearcoatRoughness: 0.08, envMapIntensity: 1.15, side: THREE.DoubleSide });
+      const porterNavyMat = LITE_ISL
+        ? new THREE.MeshStandardMaterial({ color: pNavyCol, roughness: 0.26, metalness: 0.22, side: THREE.DoubleSide })
+        : new THREE.MeshPhysicalMaterial({ color: pNavyCol, roughness: 0.20, metalness: 0.20, clearcoat: 0.92, clearcoatRoughness: 0.08, envMapIntensity: 1.15, side: THREE.DoubleSide });
+      const porterGoldMat = new THREE.MeshStandardMaterial({ color: pGoldCol, roughness: 0.26, metalness: 0.78, envMapIntensity: 1.25 });
+      const alumBootMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.24, metalness: 0.88, envMapIntensity: 1.3 });
+      const radomeMat = new THREE.MeshStandardMaterial({ color: 0x161d29, roughness: 0.30, metalness: 0.22, side: THREE.DoubleSide });
       const cockpitGlassMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8, roughness: 0.08, metalness: 0.25,
-        transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide
+        color: 0x0b192b, roughness: 0.05, metalness: 0.85, envMapIntensity: 1.75,
+        transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide
       });
-      const cabinWinGlassMat = new THREE.MeshBasicMaterial({
-        color: 0xbae6fd, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, fog: false
+      const cabinWinGlassMat = new THREE.MeshStandardMaterial({
+        color: 0x0c1e33, roughness: 0.08, metalness: 0.80, envMapIntensity: 1.5,
+        transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide
       });
-      const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88 });
-      const propBladeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.5 });
+      const cabinWinExtMat = new THREE.MeshStandardMaterial({
+        color: 0x091625, emissive: 0xffe2a8, emissiveIntensity: 0.16,
+        roughness: 0.08, metalness: 0.86, envMapIntensity: 1.55
+      });
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.88 });
+      const propBladeMat = new THREE.MeshStandardMaterial({ color: 0x181f2a, roughness: 0.28, metalness: 0.55 });
+      const propDiscMat = new THREE.MeshBasicMaterial({ map: propDiscTex, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false });
       const seatNavyCloth = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.85, side: THREE.DoubleSide });
       const seatGreyTrim = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide });
       const cabinCarpetMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, side: THREE.DoubleSide });
@@ -3450,38 +3482,61 @@
       const ndScreenMat = new THREE.MeshBasicMaterial({ color: 0x0369a1, toneMapped: false });
       const eicasScreenMat = new THREE.MeshBasicMaterial({ color: 0x10b981, toneMapped: false });
 
-      // Swept tapered high-wing & T-tail shared geometries for Q400
+      // Smooth airfoil-beveled swept high-wing, T-tail, and aerodynamic ogive nose geometries for Q400
       const q400WingGeo = (() => {
         const sh = new THREE.Shape();
-        sh.moveTo(0, -1.7);
-        sh.lineTo(13.8, -0.5);
-        sh.lineTo(13.8, 1.15);
-        sh.lineTo(0, 1.65);
+        sh.moveTo(0, -1.75);
+        sh.lineTo(13.8, -0.48);
+        sh.lineTo(13.8, 1.12);
+        sh.lineTo(0, 1.68);
         sh.closePath();
-        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.24, bevelEnabled: false });
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.20, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.10, bevelSegments: 2 });
         g.rotateX(Math.PI / 2);
         return g;
       })();
       const q400VFinGeo = (() => {
         const sh = new THREE.Shape();
-        sh.moveTo(-1.4, 0);
+        sh.moveTo(-1.5, 0);
         sh.lineTo(2.4, 0);
-        sh.lineTo(3.9, 6.2);
-        sh.lineTo(1.2, 6.2);
+        sh.lineTo(3.95, 6.25);
+        sh.lineTo(1.15, 6.25);
         sh.closePath();
-        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false });
-        g.translate(0, 0, -0.15);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.08, bevelSegments: 2 });
+        g.translate(0, 0, -0.12);
         g.rotateY(-Math.PI / 2);
         return g;
       })();
       const q400HTailGeo = (() => {
         const sh = new THREE.Shape();
-        sh.moveTo(0, -1.2);
-        sh.lineTo(4.4, -0.3);
-        sh.lineTo(4.4, 0.95);
-        sh.lineTo(0, 1.15);
+        sh.moveTo(0, -1.22);
+        sh.lineTo(4.45, -0.28);
+        sh.lineTo(4.45, 0.94);
+        sh.lineTo(0, 1.16);
         sh.closePath();
-        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: false });
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.07, bevelSegments: 2 });
+        g.rotateX(Math.PI / 2);
+        return g;
+      })();
+      // Smooth aerodynamic ogive nose cone (LatheGeometry for sleek Dash 8-400 nose fairing)
+      const q400NoseGeo = (() => {
+        const pts = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = i / 12;
+          const r = 1.62 * Math.pow(Math.sin((1 - t) * Math.PI * 0.5), 0.72);
+          pts.push(new THREE.Vector2(Math.max(0.02, r), t * 4.4));
+        }
+        const g = new THREE.LatheGeometry(pts, 24);
+        g.rotateX(-Math.PI / 2);
+        return g;
+      })();
+      // Sculpted aerodynamic PW150A turboprop engine cowling (LatheGeometry)
+      const q400NacelleGeo = (() => {
+        const pts = [
+          new THREE.Vector2(0.10, -3.5), new THREE.Vector2(0.46, -3.25), new THREE.Vector2(0.68, -2.1),
+          new THREE.Vector2(0.76, -0.3), new THREE.Vector2(0.72, 1.6), new THREE.Vector2(0.54, 3.0),
+          new THREE.Vector2(0.24, 3.7), new THREE.Vector2(0.02, 3.9)
+        ];
+        const g = new THREE.LatheGeometry(pts, 18);
         g.rotateX(Math.PI / 2);
         return g;
       })();
@@ -3510,90 +3565,110 @@
         upperCrown.rotation.x = Math.PI / 2;
         airframe.add(upperCrown);
 
-        // Flush curved Porter navy belly & gold pin-stripe cheatline hugging cylinder contour (zero protruding corners!)
+        // Flush curved Porter midnight-navy LOWER belly (theta centered at 0 -> -Y after rotateX(+PI/2)!) & gold cheatline
         const bellyArc = new THREE.Mesh(
-          new THREE.CylinderGeometry(fuseR + 0.015, fuseR + 0.015, fuseLen * 0.98, 20, 1, true, Math.PI * 0.65, Math.PI * 0.70),
+          new THREE.CylinderGeometry(fuseR + 0.015, fuseR + 0.015, fuseLen * 0.98, 22, 1, true, -Math.PI * 0.34, Math.PI * 0.68),
           porterNavyMat
         );
         bellyArc.rotation.x = Math.PI / 2;
         airframe.add(bellyArc);
         [-fuseR + 0.02, fuseR - 0.02].forEach(gx => {
           const cheat = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, fuseLen * 0.96), porterGoldMat);
-          cheat.position.set(gx, -0.18, 0);
+          cheat.position.set(gx, -0.32, 0);
           airframe.add(cheat);
         });
 
-        // Window Belt Pillars & Cabin Windows (instanced!)
+        // Window Belt Pillars & Glossy Airline Cabin Windows (instanced!)
         const winPillars = [], winPanes = [];
         for (let wi = -11.8; wi <= 11.8; wi += 0.95) {
           [-fuseR + 0.03, fuseR - 0.03].forEach(wx => {
             winPillars.push({ x: wx, y: 0.38, z: wi - 0.47, sx: 0.08, sy: 0.62, sz: 0.36 });
-            winPanes.push({ x: wx, y: 0.38, z: wi, sx: 0.03, sy: 0.48, sz: 0.56 });
+            winPanes.push({ x: wx, y: 0.38, z: wi, sx: 0.03, sy: 0.46, sz: 0.52 });
           });
         }
         addInstMesh(pl, unitBoxGeo, porterWhiteMat, winPillars);
-        addInstMesh(pl, unitBoxGeo, isHero ? cabinWinGlassMat : cabinWinMat, winPanes);
+        addInstMesh(pl, unitBoxGeo, isHero ? cabinWinGlassMat : cabinWinExtMat, winPanes);
 
-        // Aerodynamic Sloped Lower Nose & Weather Radar Radome (-Z forward, tucked strictly below cockpit glareshield)
-        const lowerNose = new THREE.Mesh(new THREE.CylinderGeometry(0.58, fuseR * 0.88, 3.6, 20, 1, false), porterWhiteMat);
-        lowerNose.rotation.x = -Math.PI / 2 - 0.12;
-        lowerNose.scale.set(0.95, 1.0, 0.34);
-        lowerNose.position.set(0, -0.56, -fuseLen / 2 - 1.55);
-        airframe.add(lowerNose);
+        // Sleek Aerodynamic Ogive Nose Cone & Flush Radome (Hero & Fleet share clean Q400 silhouette; Hero keeps clear cockpit glazing!)
+        if (isHero) {
+          // Smooth tapered lower nose fairing below cockpit glareshield (no protruding duckbill!)
+          const lowerNose = new THREE.Mesh(q400NoseGeo, porterWhiteMat);
+          lowerNose.scale.set(0.98, 0.64, 0.92);
+          lowerNose.position.set(0, -0.58, -fuseLen / 2);
+          airframe.add(lowerNose);
 
-        const radome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), radomeMat);
-        radome.scale.set(0.92, 0.42, 1.45);
-        radome.position.set(0, -0.52, -fuseLen / 2 - 3.65);
-        airframe.add(radome);
+          const radome = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 12), radomeMat);
+          radome.scale.set(0.95, 0.72, 1.30);
+          radome.position.set(0, -0.60, -fuseLen / 2 - 3.72);
+          airframe.add(radome);
 
-        // Flight Deck Cockpit Canopy Roof, Pillars & Transparent Wraparound Windshields
-        const cockpitRoof = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.14, 2.45), porterWhiteMat);
-        cockpitRoof.position.set(0, 1.08, -13.35);
-        cockpitRoof.rotation.x = 0.10;
-        airframe.add(cockpitRoof);
-
-        const cockpitCrown = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.16, 1.95), porterWhiteMat);
-        cockpitCrown.position.set(0, 1.20, -13.10);
-        airframe.add(cockpitCrown);
+          // Sleek sloped aerodynamic cockpit brow tapering DOWNWARD from fuselage crown to windshield top
+          const browGeo = new THREE.CylinderGeometry(fuseR * 0.99, 1.10, 2.25, 20, 1, false, Math.PI * 0.62, Math.PI * 0.76);
+          browGeo.rotateX(Math.PI / 2);
+          const cockpitBrow = new THREE.Mesh(browGeo, porterWhiteMat);
+          cockpitBrow.position.set(0, -0.02, -fuseLen / 2 - 1.05);
+          cockpitBrow.rotation.x = -0.16;
+          airframe.add(cockpitBrow);
+        } else {
+          const smoothNose = new THREE.Mesh(q400NoseGeo, porterWhiteMat);
+          smoothNose.position.set(0, -0.05, -fuseLen / 2);
+          airframe.add(smoothNose);
+          const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), radomeMat);
+          noseTip.scale.set(0.96, 0.84, 1.35);
+          noseTip.position.set(0, -0.16, -fuseLen / 2 - 4.1);
+          airframe.add(noseTip);
+          // Flush dark reflective aviation wrap-around cockpit visor hugging the ogive nose contour
+          const visorGeo = new THREE.CylinderGeometry(1.16, 1.48, 1.35, 18, 1, true, Math.PI * 0.64, Math.PI * 0.72);
+          visorGeo.rotateX(Math.PI / 2);
+          const fleetVisor = new THREE.Mesh(visorGeo, cabinWinExtMat);
+          fleetVisor.position.set(0, -0.06, -fuseLen / 2 - 1.35);
+          airframe.add(fleetVisor);
+        }
 
         [-0.48, 0.48].forEach(wx => {
-          const fPane = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.84, 0.04), cockpitGlassMat);
-          fPane.position.set(wx, 0.62, -14.12);
-          fPane.rotation.x = 0.36;
-          fPane.rotation.y = wx < 0 ? 0.14 : -0.14;
+          const fPane = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.80, 0.04), isHero ? cockpitGlassMat : cabinWinExtMat);
+          fPane.position.set(wx, 0.60, -14.10);
+          fPane.rotation.x = 0.38;
+          fPane.rotation.y = wx < 0 ? 0.16 : -0.16;
           airframe.add(fPane);
         });
 
         [-1.08, 1.08].forEach(sx => {
-          const sPane = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.78, 1.65), cockpitGlassMat);
-          sPane.position.set(sx, 0.60, -13.30);
-          sPane.rotation.z = sx < 0 ? -0.12 : 0.12;
+          const sPane = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.74, 1.65), isHero ? cockpitGlassMat : cabinWinExtMat);
+          sPane.position.set(sx, 0.58, -13.30);
+          sPane.rotation.z = sx < 0 ? -0.14 : 0.14;
           airframe.add(sPane);
-          const sWall = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.75, 2.15), porterWhiteMat);
-          sWall.position.set(sx * 1.04, -0.15, -13.35);
-          airframe.add(sWall);
+          if (isHero) {
+            const sWall = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.75, 2.15), porterWhiteMat);
+            sWall.position.set(sx * 1.04, -0.15, -13.35);
+            airframe.add(sWall);
+          }
         });
 
-        const centerPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.86, 0.06), radomeMat);
-        centerPost.position.set(0, 0.62, -14.18);
-        centerPost.rotation.x = 0.36;
+        const centerPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.82, 0.06), radomeMat);
+        centerPost.position.set(0, 0.60, -14.16);
+        centerPost.rotation.x = 0.38;
         airframe.add(centerPost);
 
         [-0.96, 0.96].forEach(pxOff => {
-          const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.86, 0.06), radomeMat);
-          aPillar.position.set(pxOff, 0.62, -14.02);
-          aPillar.rotation.x = 0.36;
+          const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.82, 0.06), radomeMat);
+          aPillar.position.set(pxOff, 0.60, -14.00);
+          aPillar.rotation.x = 0.38;
           airframe.add(aPillar);
-          const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.84, 0.08), radomeMat);
-          bPillar.position.set(pxOff * 1.12, 0.62, -12.55);
+          const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.80, 0.08), radomeMat);
+          bPillar.position.set(pxOff * 1.12, 0.60, -12.55);
           airframe.add(bPillar);
         });
 
-        // Tapered Rear Tail Cone (+Z aft)
-        const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(0.45, fuseR, 5.4, 20), porterNavyMat);
+        // Tapered Rear Tail Cone (+Z aft) + APU Exhaust
+        const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(0.38, fuseR, 5.8, 22), porterNavyMat);
         tailCone.rotation.x = Math.PI / 2;
-        tailCone.position.set(0, 0.22, fuseLen / 2 + 2.7);
+        tailCone.position.set(0, 0.24, fuseLen / 2 + 2.85);
         airframe.add(tailCone);
+        const apuExhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.6, 12), alumBootMat);
+        apuExhaust.rotation.x = Math.PI / 2;
+        apuExhaust.position.set(0, 0.28, fuseLen / 2 + 5.85);
+        airframe.add(apuExhaust);
 
         // --- Full Interior Cabin & Flight Deck ONLY on interactive Hero Q400 (#1) ---
         if (isHero) {
@@ -3698,11 +3773,11 @@
 
         const porterBrandL = new THREE.Mesh(porterBrandGeo, porterBrandMat);
         porterBrandL.rotation.y = -Math.PI / 2;
-        porterBrandL.position.set(-fuseR - 0.04, 0.85, -3.5);
+        porterBrandL.position.set(-fuseR - 0.04, 0.90, -7.2);
         pl.add(porterBrandL);
         const porterBrandR = new THREE.Mesh(porterBrandGeo, porterBrandMat);
         porterBrandR.rotation.y = Math.PI / 2;
-        porterBrandR.position.set(fuseR + 0.04, 0.85, -3.5);
+        porterBrandR.position.set(fuseR + 0.04, 0.90, -7.2);
         pl.add(porterBrandR);
 
         // 2. High-Mounted Swept Tapered High Wing & Wingbox Fairing
@@ -3724,57 +3799,68 @@
             airframe.add(ft);
           });
 
-          const tip = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.26, 1.75), porterNavyMat);
-          tip.position.set(side * 14.3, fuseR + 0.56, 0.35);
+          // Leading-edge de-icing boot & sculpted aerodynamic wingtip
+          const deice = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.14, 0.22), radomeMat);
+          deice.position.set(side * 7.2, fuseR + 0.34, -1.55);
+          deice.rotation.y = side * -0.09;
+          deice.rotation.z = side * 0.03;
+          airframe.add(deice);
+
+          const tip = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.18, 1.55), porterNavyMat);
+          tip.position.set(side * 14.15, fuseR + 0.56, 0.32);
+          tip.rotation.z = side * 0.12;
           airframe.add(tip);
           const strobe = new THREE.Mesh(
-            new THREE.SphereGeometry(0.18, 8, 8),
+            new THREE.SphereGeometry(0.16, 8, 8),
             new THREE.MeshBasicMaterial({ color: side < 0 ? 0xef4444 : 0x22c55e, fog: false })
           );
-          strobe.position.set(side * 14.95, fuseR + 0.60, 0.35);
+          strobe.position.set(side * 14.68, fuseR + 0.60, 0.32);
           airframe.add(strobe);
         });
 
-        // 3. Twin PW150A Turboprop Engine Nacelles & Animated 6-Blade Dowty Propellers
+        // 3. Sculpted PW150A Turboprop Engine Nacelles, Chrome Intakes, Exhausts & 6-Blade Dowty Propellers
         [-5.2, 5.2].forEach(ex => {
-          const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.58, 6.4, 16), porterNavyMat);
-          nacelle.rotation.x = Math.PI / 2;
-          nacelle.position.set(ex, fuseR - 0.45, -1.6);
+          const nacelle = new THREE.Mesh(q400NacelleGeo, porterNavyMat);
+          nacelle.position.set(ex, fuseR - 0.42, -1.55);
           airframe.add(nacelle);
-
-          const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.68, 0.8, 16), metalMat);
-          intake.rotation.x = Math.PI / 2;
-          intake.position.set(ex, fuseR - 0.45, -4.9);
-          airframe.add(intake);
+          // Chin air-scoop intake + brushed aluminum turbine exhaust pipe
+          const chinScoop = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 1.35), radomeMat);
+          chinScoop.position.set(ex, fuseR - 1.02, -3.95);
+          airframe.add(chinScoop);
+          const intakeLip = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 8, 16), alumBootMat);
+          intakeLip.position.set(ex, fuseR - 0.42, -4.85);
+          airframe.add(intakeLip);
+          const exhaustPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.85, 10), alumBootMat);
+          exhaustPipe.rotation.x = Math.PI / 2 + 0.12;
+          exhaustPipe.position.set(ex, fuseR - 0.52, 2.05);
+          airframe.add(exhaustPipe);
 
           const propHub = new THREE.Group();
           propHub.userData.noMerge = true;
-          propHub.position.set(ex, fuseR - 0.45, -5.45);
-          const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.15, 14), metalMat);
+          propHub.position.set(ex, fuseR - 0.42, -5.20);
+          const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.18, 16), alumBootMat);
           spinner.rotation.x = -Math.PI / 2;
-          spinner.position.z = -0.35;
+          spinner.position.z = -0.38;
           propHub.add(spinner);
 
           for (let bi = 0; bi < 6; bi++) {
             const ang = (bi / 6) * Math.PI * 2;
             const bladeGrp = new THREE.Group();
             bladeGrp.rotation.z = ang;
-            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.05, 0.05), propBladeMat);
-            blade.position.y = 1.1;
-            blade.rotation.y = 0.35;
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.05, 0.045), propBladeMat);
+            blade.position.y = 1.08;
+            blade.rotation.y = 0.36;
             bladeGrp.add(blade);
-            const tipStripe = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, 0.06), yellowMarkMat);
-            tipStripe.position.y = 2.0;
-            tipStripe.rotation.y = 0.35;
+            const tipStripe = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.22, 0.055), yellowMarkMat);
+            tipStripe.position.y = 1.98;
+            tipStripe.rotation.y = 0.36;
             bladeGrp.add(tipStripe);
             propHub.add(bladeGrp);
           }
 
           if (o.spinSpeed && o.spinSpeed > 4) {
-            const disc = new THREE.Mesh(
-              new THREE.CircleGeometry(2.1, 20),
-              new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
-            );
+            const disc = new THREE.Mesh(new THREE.CircleGeometry(2.12, 24), propDiscMat);
+            disc.position.z = -0.02;
             propHub.add(disc);
           }
 
@@ -3782,26 +3868,40 @@
           pl.add(propHub);
           q400Propellers.push({ hub: propHub, speed: o.spinSpeed !== undefined ? o.spinSpeed : 6.0 });
 
-          const gearStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.55, 8), metalMat);
+          // Contoured main landing gear oleo strut, gear bay doors & alloy wheel hubs
+          const gearStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 2.55, 10), alumBootMat);
           gearStrut.position.set(ex, -0.15, -0.8);
           airframe.add(gearStrut);
+          [-0.44, 0.44].forEach(dx => {
+            const gDoor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 1.75), porterNavyMat);
+            gDoor.position.set(ex + dx, fuseR - 1.25, -0.8);
+            airframe.add(gDoor);
+          });
           [-0.28, 0.28].forEach(wo => {
-            const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.24, 14), tireMat);
+            const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.24, 16), tireMat);
             wheel.rotation.z = Math.PI / 2;
             wheel.position.set(ex + wo, -1.42, -0.8);
             airframe.add(wheel);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.26, 12), alumBootMat);
+            hub.rotation.z = Math.PI / 2;
+            hub.position.set(ex + wo, -1.42, -0.8);
+            airframe.add(hub);
           });
         });
 
-        // 4. Nose Landing Gear + Taxi/Takeoff LED Headlight
-        const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.85, 8), metalMat);
+        // 4. Nose Landing Gear + Alloy Hubs + Taxi/Takeoff LED Headlight
+        const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.085, 1.85, 10), alumBootMat);
         noseStrut.position.set(0, -0.95, -fuseLen / 2 - 0.8);
         airframe.add(noseStrut);
         [-0.20, 0.20].forEach(wo => {
-          const nWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 12), tireMat);
+          const nWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 14), tireMat);
           nWheel.rotation.z = Math.PI / 2;
           nWheel.position.set(wo, -1.54, -fuseLen / 2 - 0.8);
           airframe.add(nWheel);
+          const nHub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.20, 10), alumBootMat);
+          nHub.rotation.z = Math.PI / 2;
+          nHub.position.set(wo, -1.54, -fuseLen / 2 - 0.8);
+          airframe.add(nHub);
         });
         if (o.headlight) {
           const beamLight = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));

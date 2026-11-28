@@ -3915,102 +3915,93 @@ const missionState = {
   state: 'ready' // 'ready', 'active', 'completed', 'cooldown'
 };
 
-function createMissionCrateMesh(color) {
-  const group = new THREE.Group();
+// Single persistent reusable Mission Crate + PointLight (NEVER added/removed at runtime!)
+// Prevents Three.js WebGLRenderer from recompiling all 100+ PBR/city shaders on box collection or next mission!
+let _persistentMissionBox = null;
+function ensureMissionCrateMesh(color) {
+  if (!_persistentMissionBox) {
+    const group = new THREE.Group();
 
-  // 1. Outer high-tech carbon crate frame
-  const frameGeo = new THREE.BoxGeometry(1.6, 1.6, 1.6);
-  const frameMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
-    metalness: 0.85,
-    roughness: 0.35
-  });
-  const frameMesh = new THREE.Mesh(frameGeo, frameMat);
-  frameMesh.castShadow = true;
-  group.add(frameMesh);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.35 });
+    const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), frameMat);
+    frameMesh.castShadow = true;
+    group.add(frameMesh);
 
-  // 2. Glowing inner core crystal
-  const coreGeo = new THREE.BoxGeometry(1.22, 1.22, 1.22);
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: color.threeHex,
-    emissive: color.threeHex,
-    emissiveIntensity: 1.8,
-    metalness: 0.2,
-    roughness: 0.2
-  });
-  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-  group.add(coreMesh);
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: color.threeHex, emissive: color.threeHex, emissiveIntensity: 1.8, metalness: 0.2, roughness: 0.2
+    });
+    const coreMesh = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.22, 1.22), coreMat);
+    group.add(coreMesh);
 
-  // 3. Neon trim bands
-  const bandMat = new THREE.MeshBasicMaterial({ color: color.threeHex });
-  const band1 = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.22, 1.64), bandMat);
-  const band2 = new THREE.Mesh(new THREE.BoxGeometry(1.64, 1.64, 0.22), bandMat);
-  group.add(band1);
-  group.add(band2);
+    const bandMat = new THREE.MeshBasicMaterial({ color: color.threeHex });
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.22, 1.64), bandMat));
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(1.64, 1.64, 0.22), bandMat));
 
-  // 4. Ground Pulse Ring
-  const ringGeo = new THREE.RingGeometry(0.8, 2.4, 32);
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: color.threeHex,
-    transparent: true,
-    opacity: 0.55,
-    side: THREE.DoubleSide
-  });
-  const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-  ringMesh.rotation.x = -Math.PI / 2;
-  ringMesh.position.y = -0.78;
-  group.add(ringMesh);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: color.threeHex, transparent: true, opacity: 0.55, side: THREE.DoubleSide
+    });
+    const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.8, 2.4, 32), ringMat);
+    ringMesh.rotation.x = -Math.PI / 2;
+    ringMesh.position.y = -0.78;
+    group.add(ringMesh);
 
-  // 5. Sky Beacon Beam (180m high light beam visible across downtown!)
-  const beamGeo = new THREE.CylinderGeometry(0.4, 3.5, 180, 16, 1, true);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: color.threeHex,
-    transparent: true,
-    opacity: 0.35,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    depthWrite: false
-  });
-  const beamMesh = new THREE.Mesh(beamGeo, beamMat);
-  beamMesh.position.y = 90;
-  group.add(beamMesh);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: color.threeHex, transparent: true, opacity: 0.35,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    });
+    const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 3.5, 180, 16, 1, true), beamMat);
+    beamMesh.position.y = 90;
+    group.add(beamMesh);
 
-  // 6. Point light casting dynamic colored illumination
-  const light = new THREE.PointLight(color.threeHex, 2.8, 24);
-  light.position.y = 1.0;
-  group.add(light);
+    scene.add(group);
+    // Attach PointLight directly to scene (NEVER hidden/removed!) so NUM_POINT_LIGHTS never changes
+    // and Three.js NEVER triggers a 6-second full-city WebGL shader recompile on box collection!
+    const light = new THREE.PointLight(color.threeHex, 2.8, 24);
+    light.visible = true;
+    scene.add(light);
+    _persistentMissionBox = { group, coreMesh, ringMesh, beamMesh, light, coreMat, bandMat, ringMat, beamMat };
+  }
 
-  return {
-    group,
-    coreMesh,
-    ringMesh,
-    beamMesh,
-    light
-  };
+  // Update colors & re-enable in place (zero allocations, zero shader recompiles!)
+  const b = _persistentMissionBox;
+  b.coreMat.color.setHex(color.threeHex);
+  b.coreMat.emissive.setHex(color.threeHex);
+  b.bandMat.color.setHex(color.threeHex);
+  b.ringMat.color.setHex(color.threeHex);
+  b.beamMat.color.setHex(color.threeHex);
+  b.light.color.setHex(color.threeHex);
+  b.light.intensity = 2.8;
+  b.light.visible = true;
+  b.group.visible = true;
+  return b;
 }
 
-function spawnMissionGuards(targetPos, color) {
+function spawnMissionGuards(targetPos, color, missionToken) {
   const guards = [];
   const guardCount = 3;
 
+  // Stagger guard creation across separate ticks so spawning 3 PBR rigs never hitches a frame!
   for (let i = 0; i < guardCount; i++) {
-    const angle = (i / guardCount) * Math.PI * 2 + Math.random() * 0.3;
-    const dist = 5.5 + Math.random() * 3.5; // 5.5m to 9m around box
-    let gx = targetPos.x + Math.cos(angle) * dist;
-    let gz = targetPos.z + Math.sin(angle) * dist;
+    const spawnOne = () => {
+      if (missionToken !== undefined && missionState._token !== missionToken) return;
+      const angle = (i / guardCount) * Math.PI * 2 + Math.random() * 0.3;
+      const dist = 5.5 + Math.random() * 3.5;
+      let gx = targetPos.x + Math.cos(angle) * dist;
+      let gz = targetPos.z + Math.sin(angle) * dist;
 
-    if (city) {
-      const open = city.findOpenSpot(gx, gz, 0, 8, 1.8);
-      gx = open.x;
-      gz = open.z;
-    }
+      if (city) {
+        const open = city.findOpenSpot(gx, gz, 0, 8, 1.8);
+        gx = open.x;
+        gz = open.z;
+      }
 
-    const archIdx = 1 + (i % 3);
-    const guardTitle = `[SENTRY] ${color.name.toUpperCase()} GUARD`;
-    const guard = spawnEnemy(gx, gz, archIdx, true, guardTitle);
-    if (guard) {
-      guards.push(guard);
-    }
+      const archIdx = 1 + (i % 3);
+      const guardTitle = `[SENTRY] ${color.name.toUpperCase()} GUARD`;
+      const guard = spawnEnemy(gx, gz, archIdx, true, guardTitle);
+      if (guard) guards.push(guard);
+    };
+    if (i === 0) spawnOne();
+    else setTimeout(spawnOne, i * 65);
   }
 
   return guards;
@@ -4018,12 +4009,6 @@ function spawnMissionGuards(targetPos, color) {
 
 function startNextMission() {
   if (!city) return;
-
-  // Clean up any existing mission visuals
-  if (missionState.boxObj && missionState.boxObj.group) {
-    scene.remove(missionState.boxObj.group);
-    missionState.boxObj = null;
-  }
 
   // Filter out the most recent landmark to avoid consecutive repeats
   const availableLandmarks = MISSION_LANDMARKS.filter(lm => !missionState.landmark || lm.id !== missionState.landmark.id);
@@ -4044,12 +4029,12 @@ function startNextMission() {
   }
 
   const boxPos = { x: spot.x, y: 0.9, z: spot.z };
-  const boxObj = createMissionCrateMesh(nextColor);
+  const boxObj = ensureMissionCrateMesh(nextColor);
   boxObj.group.position.set(boxPos.x, boxPos.y, boxPos.z);
-  scene.add(boxObj.group);
+  if (boxObj.light) boxObj.light.position.set(boxPos.x, boxPos.y + 1.0, boxPos.z);
 
-  // Spawn sentry squad guarding the box
-  const guards = spawnMissionGuards(boxPos, nextColor);
+  missionState._token = (missionState._token || 0) + 1;
+  const guards = spawnMissionGuards(boxPos, nextColor, missionState._token);
 
   missionState.active = true;
   missionState.landmark = nextLm;
@@ -4080,9 +4065,9 @@ function completeMission() {
   const mPos = { x: missionState.pos.x, y: missionState.pos.y, z: missionState.pos.z };
 
   try {
-    // Visual celebrations: colored fireworks & debris
-    spawnDebris(mPos.x, 1.2, mPos.z, colHex, 50, 14);
-    spawnDebris(mPos.x, 1.8, mPos.z, 0xffffff, 30, 9);
+    // Snappy pooled debris burst (zero shader recompiles, zero frame stall!)
+    spawnDebris(mPos.x, 1.2, mPos.z, colHex, 24, 12);
+    spawnDebris(mPos.x, 1.8, mPos.z, 0xffffff, 14, 8);
     triggerScreenShake(20);
 
     // Audio fanfare
@@ -4104,10 +4089,10 @@ function completeMission() {
     console.error('Error during mission celebration:', err);
   }
 
-  // Remove box mesh from scene
+  // Hide persistent box & dim its light to 0 WITHOUT removing from scene (eliminates WebGL shader recompile freeze!)
   if (missionState.boxObj && missionState.boxObj.group) {
-    scene.remove(missionState.boxObj.group);
-    missionState.boxObj = null;
+    missionState.boxObj.group.visible = false;
+    if (missionState.boxObj.light) missionState.boxObj.light.intensity = 0;
   }
 
   // Release surviving guards so they become standard roamers

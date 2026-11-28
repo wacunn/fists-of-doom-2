@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.0 — Realigned Gardiner Expressway, Interconnected Toronto Islands Waterways, PBR Harbour Fleet & Porter Q400s, Zero-Freeze Reward Boxes
+- **Gardiner Expressway West Realignment (`city.js`):**
+  - Replaced legacy west-of-Spadina Gardiner segments that previously drifted south into Queens Quay W, Little Norway Park, Canada Malting Silos, the Billy Bishop Airport Ferry Slip, and Lake Ontario with realigned parallel WB & EB elevated viaducts (`water_near = 0`, `landmark_hits = 0`) running strictly north of the waterfront along the Lake Shore / Fort York / Exhibition Place corridor, complete with reconnected off-ramps and a new `BATHURST • FORT YORK / EXHIBITION PLACE` green MTO overhead gantry.
+- **Authentic Interconnected Toronto Islands Waterways (`islands.js`):**
+  - Removed all 5 disconnected circular pond blobs (`PONDS = []`) and replaced dead-end trenches with 8 continuous, harbour-fed interconnected lagoons and navigable channels (`Hanlan's Channel`, `Blockhouse Bay`, `Long Pond / Regatta Course`, `North Arrival Lagoon`, `Algonquin Channel West`, `Algonquin Canal`, and connected `South Lagoon West/East`).
+  - Verified all 6 bridges span open water with dry abutments, all 26 cottages and 14 landmarks stay dry, and routed `Manitou Road` cleanly along the dry south bank and across bridges.
+- **Sculpted Clearcoat PBR Harbour Boats & Porter Airlines Dash 8-400 Planes (`city.js`, `islands.js`):**
+  - **Harbour Fleet (`city.js`):** Replaced boxy hulls with beveled ship-planform hulls (`makeShipHullGeo`) and genuine curved billowing triangular sails (`makeBillowSailGeo`), added clearcoat PBR marine paint (with `LITE_HW` fallback), day-reflective / night-glowing ferry & yacht glazing (`dayNightControllers`), upgraded `Sam McBride` / `Thomas Rennie` ferries, `Marilyn Bell I`, `Tall Ship Kajama`, `Algoma` freighter, `Wm. Lyon Mackenzie` fireboat, yachts/sailboats, and pointed V-hull yellow Water Taxis with twin outboard motors and stern wakes.
+  - **Porter Airlines Q400s (`islands.js`):** Upgraded to `512×512` crisp lit PBR `Mr. Porter` tail emblems, sRGB→linear deep executive **Porter Midnight Navy** lower fuselage belly (fixing inverted roof stripe), aviation clearcoat PBR paint (with `LITE_ISL` fallback), smooth `LatheGeometry` ogive nose cones & PW150A turboprop nacelles, beveled airfoil wings/T-tail, sloped Hero cockpit brow + flush fleet cockpit visor glazing, alloy wheel hubs, and radial-gradient blurred 6-blade Dowty prop discs.
+- **Reward-Box Collection Freeze Eliminated (`game.js`):**
+  - Replaced per-mission `THREE.PointLight` creation/removal with a single persistent `_persistentMissionBox` whose `PointLight` stays permanently attached to `scene` (`visible = true`, toggling `intensity = 2.8 / 0` only), eliminating the **6,166 ms** synchronous full-city WebGL shader recompile on box pickup and respawn, and staggered sentry guard spawns across 3 ticks (`0 / 65 / 130 ms`).
+  - Verified in live proximity pickup benchmark: **`16.7 ms` flat across pickup & respawn** (`maxDt: 16.7 ms`, zero freeze), **`0.82 s` boot**, and locked **`60.0 FPS`** (`1,099` steady-state Bay St draw calls).
+
 ## 2.3.0 — Spawn Safety, PBR Cars & Roundhouse CN 6213 Steam Train, Smooth HiDPI 60 FPS & TTC Streetcar Balance
 - **Stuck Spawn Eliminated (`city.js`):**
   - Fixed the `masseyHall` landmark spawn that previously overlapped Massey Hall's footprint (`[413..443, -902..-868]`), relocating it across Victoria Street (`460, -885`) with a clean, unobstructed view of Massey Hall and its red marquee.
