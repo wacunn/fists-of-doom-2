@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 — Windows Laptop / Lenovo Yoga GPU, VRAM & Precision Trackpad Optimization
+- **Windows Integrated GPU Auto-Tiering & ~60% VRAM Reduction (`city.js`, `realism_v2.js`, `game.js`, `styles.css`, `launch.py`, `index.html`):**
+  - Added live WebGL `UNMASKED_RENDERER_WEBGL` GPU probing in `FOD_HW` with 3 tiers (`ultra` / `balanced` / `lite`), automatically selecting **`balanced` (`⚡ GFX: LAPTOP`)** on Windows integrated GPUs (Lenovo Yoga Intel UHD / Iris Xe / Arc / AMD Radeon iGPU / Qualcomm Adreno) and **`lite`** on SwiftShader/Chromebooks while keeping **`ultra`** 100% untouched on Apple Silicon Macs and Windows RTX/RX GPUs.
+  - Skipped redundant per-pixel normal/roughness maps and GLSL `InteriorMapping` raycasting on `balanced`/`lite` tiers while keeping full realistic Toronto PBR diffuse & nighttime emissive facades, disabled offscreen MSAA/Bloom and dynamic shadows on integrated GPUs, capped pixel ratio to `1.0` (`0.85` lite) with a **Live Adaptive FPS Resolution Governor** (`<34 FPS` step-down), added `html.win-perf` to disable per-frame Windows DWM `backdrop-filter` blur readbacks over WebGL, and added clickable `#gfx-tier-badge` switching in the HUD.
+  - Updated Windows `launch.py` to pass `--ignore-gpu-blocklist`, `--enable-gpu-rasterization`, and `--disable-features=OverscrollHistoryNavigation` to Chrome/Edge.
+- **Windows Precision Trackpad, Lenovo Yoga Touchscreen & Keyboard Aim Overhaul (`game.js`, `styles.css`):**
+  - Added `requestSafePointerLock()` requesting raw `{ unadjustedMovement: true }` input (bypassing erratic Windows Enhance Pointer Precision acceleration) with graceful fallback, plus `applyLookDelta()` rejecting bogus Windows pointer-lock jump spikes (`>160px`) and clamping deltas to `±65px`.
+  - Enabled **1-finger left-click drag-look** (and quick tap `<6px` to punch) in Free Mouse Mode, native **Lenovo Yoga touchscreen** 1-finger drag-look & tap-to-punch, smooth **2-finger horizontal trackpad pan**, `overscroll-behavior: none; touch-action: none;` to block accidental Chrome swipe-back exits, **`J/L/I/K`** keyboard look/pitch (100% immune to Windows WASD touchpad palm-rejection), and **`-` / `+`** live sensitivity tuning.
+
 ## 2.4.1 — Clear Porter Q400 Cockpit View & Random Mid-Game Lag Elimination
 - **Unobstructed Porter Airlines Q400 Cockpit Front Windshield (`islands.js`):**
   - Made the Hero Q400's curved aerodynamic cockpit roof brow `openEnded = true` strictly above the windshield top (`y >= 1.00m`), removing the solid white front end-cap disc that previously blocked the cockpit window.

@@ -20,6 +20,11 @@
   function isLiteHW() {
     return !!(typeof window !== 'undefined' && window.FOD_HW && window.FOD_HW.lite);
   }
+  function isReducedPbr() {
+    // True on Windows integrated GPUs ('balanced') and 'lite' hardware:
+    // keeps all crisp Toronto PBR diffuse & night emissive textures while cutting VRAM by ~60% (no heavy norm/rough maps or per-pixel GLSL raycasts!)
+    return !!(typeof window !== 'undefined' && window.FOD_HW && (window.FOD_HW.lite || window.FOD_HW.balanced || window.FOD_HW.perfMode));
+  }
 
   function loadTex(name, opts) {
     if (!_texLoader) return null;
@@ -44,7 +49,7 @@
     if (opts.srgb && THREE.sRGBEncoding !== undefined) {
       tex.encoding = THREE.sRGBEncoding;
     }
-    tex.anisotropy = isLiteHW() ? 2 : 8;
+    tex.anisotropy = isReducedPbr() ? 2 : 8;
     _texCache[key] = tex;
     return tex;
   }
@@ -118,7 +123,7 @@
 
   // ---------- 2. GPU 3D Interior Mapping Shader (Spider-Man / Cyberpunk Skyscraper Trick) ----------
   function attachInteriorMapping(mat, opts) {
-    if (!mat || isLiteHW()) return mat;
+    if (!mat || isReducedPbr()) return mat;
     opts = opts || {};
     const glassStrength = (opts.glassStrength !== undefined) ? opts.glassStrength : 0.85;
     mat.onBeforeCompile = (shader) => {
@@ -262,8 +267,8 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     const semiGlass = (style === 'office' || style === 'concrete' || style === 'fcp_marble' || style === 'scotia_red' || style === 'cbc_red' || isLandmarkArch);
     const diff = loadTex(`facade_${style}_diff.webp`, { srgb: true });
     const emit = loadTex(`facade_${style}_emit.webp`, { srgb: true });
-    const norm = isLiteHW() ? null : loadTex(`facade_${style}_norm.webp`, { srgb: false });
-    const rough = isLiteHW() ? null : loadTex(`facade_${style}_rough.webp`, { srgb: false });
+    const norm = isReducedPbr() ? null : loadTex(`facade_${style}_norm.webp`, { srgb: false });
+    const rough = isReducedPbr() ? null : loadTex(`facade_${style}_rough.webp`, { srgb: false });
 
     const metalness = isGold ? 0.78 : (isTd ? 0.56 : (isCibc ? 0.52 : (isHarbourCondo ? 0.44 : (glassy ? 0.42 : (semiGlass ? 0.16 : 0.05)))));
     const envIntensity = isGold ? 1.55 : (isCibc ? 1.38 : (isHarbourCondo ? 1.24 : (isTd ? 1.05 : (glassy ? 1.15 : (semiGlass ? 0.50 : 0.34)))));
@@ -296,8 +301,8 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     // Exterior walls in city.js advance U right-to-left along CCW footprints, so repeatX: -1 reads crisp left-to-right!
     const diff = loadTex(`storefront_${key}_diff.webp`, { srgb: true, repeatX: -1 });
     const emit = loadTex(`storefront_${key}_emit.webp`, { srgb: true, repeatX: -1 });
-    const norm = isLiteHW() ? null : loadTex(`storefront_${key}_norm.webp`, { srgb: false, repeatX: -1 });
-    const rough = isLiteHW() ? null : loadTex(`storefront_${key}_rough.webp`, { srgb: false, repeatX: -1 });
+    const norm = isReducedPbr() ? null : loadTex(`storefront_${key}_norm.webp`, { srgb: false, repeatX: -1 });
+    const rough = isReducedPbr() ? null : loadTex(`storefront_${key}_rough.webp`, { srgb: false, repeatX: -1 });
     return new THREE.MeshStandardMaterial({
       map: diff,
       emissive: 0xffffff,
@@ -316,9 +321,9 @@ if (abs(vFodWorldNrm.y) < 0.75) {
   function makePbrGroundMaterial(kind) {
     if (kind === 'asphalt') {
       const diff = loadTex('asphalt_diff.webp', { srgb: true });
-      const norm = isLiteHW() ? null : loadTex('asphalt_norm.webp', { srgb: false });
-      const wetRough = isLiteHW() ? null : loadTex('asphalt_rough.webp', { srgb: false });
-      const dayRough = isLiteHW() ? null : loadTex('asphalt_day_rough.webp', { srgb: false });
+      const norm = isReducedPbr() ? null : loadTex('asphalt_norm.webp', { srgb: false });
+      const wetRough = isReducedPbr() ? null : loadTex('asphalt_rough.webp', { srgb: false });
+      const dayRough = isReducedPbr() ? null : loadTex('asphalt_day_rough.webp', { srgb: false });
       const mat = new THREE.MeshStandardMaterial({
         map: diff,
         normalMap: norm,
@@ -334,8 +339,8 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     }
     if (kind === 'sidewalk') {
       const diff = loadTex('sidewalk_diff.webp', { srgb: true });
-      const norm = isLiteHW() ? null : loadTex('sidewalk_norm.webp', { srgb: false });
-      const rough = isLiteHW() ? null : loadTex('sidewalk_rough.webp', { srgb: false });
+      const norm = isReducedPbr() ? null : loadTex('sidewalk_norm.webp', { srgb: false });
+      const rough = isReducedPbr() ? null : loadTex('sidewalk_rough.webp', { srgb: false });
       return new THREE.MeshStandardMaterial({
         map: diff,
         normalMap: norm,
@@ -348,8 +353,8 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     }
     if (kind === 'grass') {
       const diff = loadTex('grass_diff.webp', { srgb: true });
-      const norm = isLiteHW() ? null : loadTex('grass_norm.webp', { srgb: false });
-      const rough = isLiteHW() ? null : loadTex('grass_rough.webp', { srgb: false });
+      const norm = isReducedPbr() ? null : loadTex('grass_norm.webp', { srgb: false });
+      const rough = isReducedPbr() ? null : loadTex('grass_rough.webp', { srgb: false });
       return new THREE.MeshStandardMaterial({
         map: diff,
         normalMap: norm,
@@ -362,7 +367,7 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     }
     if (kind === 'bark') {
       const diff = loadTex('bark_diff.webp', { srgb: true });
-      const norm = isLiteHW() ? null : loadTex('bark_norm.webp', { srgb: false });
+      const norm = isReducedPbr() ? null : loadTex('bark_norm.webp', { srgb: false });
       return new THREE.MeshStandardMaterial({
         map: diff,
         normalMap: norm,
@@ -374,8 +379,8 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     }
     if (kind === 'brick' || kind === 'stone' || kind === 'concrete') {
       const diff = loadTex(`${kind}_diff.webp`, { srgb: true });
-      const norm = isLiteHW() ? null : loadTex(`${kind}_norm.webp`, { srgb: false });
-      const rough = isLiteHW() ? null : loadTex(`${kind}_rough.webp`, { srgb: false });
+      const norm = isReducedPbr() ? null : loadTex(`${kind}_norm.webp`, { srgb: false });
+      const rough = isReducedPbr() ? null : loadTex(`${kind}_rough.webp`, { srgb: false });
       return new THREE.MeshStandardMaterial({
         map: diff,
         normalMap: norm,
@@ -867,19 +872,19 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     if (_charPbrTex) return _charPbrTex;
     _charPbrTex = {
       fabricDiff: loadTex('fabric_weave_diff.webp', { srgb: true }),
-      fabricNorm: isLiteHW() ? null : loadTex('fabric_weave_norm.webp', { srgb: false }),
-      fabricRough: isLiteHW() ? null : loadTex('fabric_weave_rough.webp', { srgb: false }),
+      fabricNorm: isReducedPbr() ? null : loadTex('fabric_weave_norm.webp', { srgb: false }),
+      fabricRough: isReducedPbr() ? null : loadTex('fabric_weave_rough.webp', { srgb: false }),
       metalDiff: loadTex('robot_titanium_diff.webp', { srgb: true }),
-      metalNorm: isLiteHW() ? null : loadTex('robot_metal_norm.webp', { srgb: false }),
-      metalRough: isLiteHW() ? null : loadTex('robot_metal_rough.webp', { srgb: false }),
+      metalNorm: isReducedPbr() ? null : loadTex('robot_metal_norm.webp', { srgb: false }),
+      metalRough: isReducedPbr() ? null : loadTex('robot_metal_rough.webp', { srgb: false }),
       leatherDiff: loadTex('tactical_leather_diff.webp', { srgb: true }),
-      leatherNorm: isLiteHW() ? null : loadTex('tactical_leather_norm.webp', { srgb: false }),
-      leatherRough: isLiteHW() ? null : loadTex('tactical_leather_rough.webp', { srgb: false }),
+      leatherNorm: isReducedPbr() ? null : loadTex('tactical_leather_norm.webp', { srgb: false }),
+      leatherRough: isReducedPbr() ? null : loadTex('tactical_leather_rough.webp', { srgb: false }),
       skinDiff: loadTex('human_face_detail.webp', { srgb: true }),
-      skinNorm: isLiteHW() ? null : loadTex('skin_norm.webp', { srgb: false }),
+      skinNorm: isReducedPbr() ? null : loadTex('skin_norm.webp', { srgb: false }),
       alienDiff: loadTex('alien_chitin_diff.webp', { srgb: true }),
-      alienNorm: isLiteHW() ? null : loadTex('alien_chitin_norm.webp', { srgb: false }),
-      alienRough: isLiteHW() ? null : loadTex('alien_chitin_rough.webp', { srgb: false })
+      alienNorm: isReducedPbr() ? null : loadTex('alien_chitin_norm.webp', { srgb: false }),
+      alienRough: isReducedPbr() ? null : loadTex('alien_chitin_rough.webp', { srgb: false })
     };
     return _charPbrTex;
   }

@@ -74,22 +74,64 @@
     return g;
   };
 
-  // ---------- Hardware profile (Chromebook / ARM / low-RAM adaptive scaling) ----------
+  // ---------- Hardware profile (Windows Yoga / Intel iGPU / Chromebook / Apple Silicon auto-tiering) ----------
   const FOD_HW = (function () {
     const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
     const mem = (typeof navigator !== 'undefined' && navigator.deviceMemory) ? navigator.deviceMemory : 8;
     const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 8;
+    const isWindows = /Windows/i.test(ua);
     const qp = (typeof window !== 'undefined' && window.location && window.location.search)
       ? new URLSearchParams(window.location.search).get('quality')
       : null;
-    const lite = qp === 'low' || (qp !== 'ultra' && (
-      /\bCrOS\b|Linux aarch64|Linux arm|Android|Mobile/i.test(ua) || mem <= 4 || cores <= 4
-    ));
-    const hw = { lite, texScale: lite ? 0.25 : 0.5 };
+    let saved = null;
+    try { saved = (typeof localStorage !== 'undefined') ? localStorage.getItem('fod_quality') : null; } catch (_) {}
+    const reqTier = (qp || saved || '').toLowerCase();
+
+    // Probe real WebGL GPU renderer string (<2ms) so Windows integrated GPUs & SwiftShader are detected reliably!
+    let gpu = '';
+    try {
+      if (typeof document !== 'undefined') {
+        const cv = document.createElement('canvas');
+        cv.width = 1; cv.height = 1;
+        const gl = cv.getContext('webgl2') || cv.getContext('webgl') || cv.getContext('experimental-webgl');
+        if (gl) {
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          if (dbg) gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+          const lc = gl.getExtension('WEBGL_lose_context');
+          if (lc) lc.loseContext();
+        }
+      }
+    } catch (_) {}
+
+    const isSoftwareGpu = /SwiftShader|Microsoft Basic Render|llvmpipe|Software Adapter/i.test(gpu);
+    const isDedicatedWinGpu = /RTX|GTX|Radeon RX|Radeon Pro|Quadro|GeForce/i.test(gpu);
+    const isWinIntegrated = isWindows && !isDedicatedWinGpu;
+
+    let tier = 'ultra';
+    if (reqTier === 'low' || reqTier === 'lite') {
+      tier = 'lite';
+    } else if (reqTier === 'balanced' || reqTier === 'med' || reqTier === 'medium') {
+      tier = 'balanced';
+    } else if (reqTier === 'ultra' || reqTier === 'high') {
+      tier = 'ultra';
+    } else if (isSoftwareGpu || /\bCrOS\b|Linux aarch64|Linux arm|Android|Mobile/i.test(ua) || mem <= 4 || cores <= 4) {
+      tier = 'lite';
+    } else if (isWinIntegrated) {
+      tier = 'balanced'; // Windows Lenovo Yoga / Intel UHD / Iris Xe / Adreno / Radeon iGPU turbo profile!
+    }
+
+    const lite = (tier === 'lite');
+    const balanced = (tier === 'balanced');
+    const perfMode = (tier !== 'ultra');
+    const hw = { tier, lite, balanced, perfMode, isWindows, isSoftwareGpu, gpu, texScale: lite ? 0.25 : 0.5 };
     if (typeof window !== 'undefined') window.FOD_HW = hw;
+    if (typeof document !== 'undefined' && document.documentElement && (isWindows || perfMode)) {
+      document.documentElement.classList.add('win-perf');
+    }
     return hw;
   })();
   const LITE_HW = FOD_HW.lite;
+  const PERF_HW = FOD_HW.perfMode;
 
   // ---------- Procedural facade textures (night city) ----------
   // One tile = 8 window columns x 8 floors -> 32 m wide x 28 m tall.
@@ -227,7 +269,7 @@
     const fScale = FOD_HW.texScale;
     const [c, ctx] = canvas2(SZ, SZ, fScale);   // albedo
     const [e, ectx] = canvas2(SZ, SZ, fScale);  // emissive (lit interiors)
-    const [r, rctx] = LITE_HW ? [null, { fillStyle: '', fillRect: function () {} }] : canvas2(SZ, SZ, fScale);
+    const [r, rctx] = PERF_HW ? [null, { fillStyle: '', fillRect: function () {} }] : canvas2(SZ, SZ, fScale);
     ectx.fillStyle = '#000'; ectx.fillRect(0, 0, SZ, SZ);
 
     const S = {
@@ -378,8 +420,8 @@
     const tex = new THREE.CanvasTexture(c);
     const etex = new THREE.CanvasTexture(e);
     const rtex = r ? new THREE.CanvasTexture(r) : null;
-    const btex = LITE_HW ? null : getFacadeBumpTex(bumpKind, 512);
-    [tex, etex, rtex].forEach(t => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LITE_HW ? 1 : 4; });
+    const btex = PERF_HW ? null : getFacadeBumpTex(bumpKind, 512);
+    [tex, etex, rtex].forEach(t => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = PERF_HW ? 1 : 4; });
     return new THREE.MeshStandardMaterial({
       map: tex,
       emissive: 0xffffff,
@@ -1888,7 +1930,7 @@
     const MOON_DIR = new THREE.Vector3(-0.45, 0.8, -0.38).normalize();
     const ACTIVE_LIGHT_DIR = MOON_DIR.clone();
     const moon = new THREE.DirectionalLight(0xbcd0f0, 0.70);
-    moon.castShadow = !LITE_HW;
+    moon.castShadow = !PERF_HW;
     moon.shadow.mapSize.set(LITE_HW ? 512 : 1024, LITE_HW ? 512 : 1024);
     moon.shadow.camera.left = -52; moon.shadow.camera.right = 52;
     moon.shadow.camera.top = 52; moon.shadow.camera.bottom = -52;
@@ -5287,7 +5329,7 @@
         if (!gb.pos.length) return;
         const m = new THREE.Mesh(gb.build(), facadeMats[s]);
         const chx = (gx + 0.5) * FACADE_CHUNK, chz = (gz + 0.5) * FACADE_CHUNK;
-        m.castShadow = Math.hypot(chx, chz) < 340;
+        m.castShadow = !PERF_HW && Math.hypot(chx, chz) < 340;
         m.receiveShadow = false;
         scene.add(m);
       });
@@ -7114,7 +7156,7 @@
           ctx.fillStyle = '#000'; ctx.fillRect(x - 3, 192, 6, 280); ctx.fillRect(x - 52, 350, 104, 6);
         });
       });
-      const rhBrickNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('brick_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
+      const rhBrickNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('brick_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
       const doorMat = new THREE.MeshStandardMaterial({ map: doorTex.t, normalMap: rhBrickNorm, normalScale: new THREE.Vector2(0.85, 0.85), emissive: 0xffffff, emissiveMap: doorTex.e, emissiveIntensity: 0.9, roughness: 0.82, envMapIntensity: 0.35, side: THREE.DoubleSide });
       const winMat = new THREE.MeshStandardMaterial({ map: winTex.t, normalMap: rhBrickNorm, normalScale: new THREE.Vector2(0.85, 0.85), emissive: 0xffffff, emissiveMap: winTex.e, emissiveIntensity: 0.9, roughness: 0.82, envMapIntensity: 0.35, side: THREE.DoubleSide });
       dayNightControllers.push((isDay) => {
@@ -7209,7 +7251,7 @@
 
         // ----- Museum-Grade PBR CN 6213 Northern 4-8-4 Steam Locomotive, Coal Tender & Heritage Caboose (Roundhouse Park) -----
         const locoMetalDiff = _hasPbrV2 ? window.FOD2_PBR.loadTex('robot_titanium_diff.webp', { srgb: true, repeatX: 2, repeatY: 2 }) : null;
-        const locoMetalNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('robot_metal_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
+        const locoMetalNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('robot_metal_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
         const locoIronMat = new THREE.MeshStandardMaterial({ color: 0x262b33, map: locoMetalDiff, normalMap: locoMetalNorm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.34, metalness: 0.78, envMapIntensity: 1.15 });
         const smokeIronMat = new THREE.MeshStandardMaterial({ color: 0x3a404a, map: locoMetalDiff, normalMap: locoMetalNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.42, metalness: 0.72, envMapIntensity: 1.0 });
         const steelRodMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.20, metalness: 0.92, envMapIntensity: 1.35 });
@@ -7484,7 +7526,7 @@
 
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -7548,7 +7590,7 @@
         }
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.5, 0.5),
@@ -7799,7 +7841,7 @@
 
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -7871,7 +7913,7 @@
         }
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -14299,7 +14341,7 @@
     }
 
     // ---------- Street trees (instanced, realistic multi-leaf Toronto urban canopy + bark + tree grates) ----------
-    const trees = treeSpots.filter(t => canMoveTo(t.x, t.z, 1.4) && !onRoad(t.x, t.z, -1.2, -1) && !nearStreetcarTrack(t.x, t.z, 3.2) && !nearPlannedSubwayKiosk(t.x, t.z)).slice(0, LITE_HW ? 360 : 900);
+    const trees = treeSpots.filter(t => canMoveTo(t.x, t.z, 1.4) && !onRoad(t.x, t.z, -1.2, -1) && !nearStreetcarTrack(t.x, t.z, 3.2) && !nearPlannedSubwayKiosk(t.x, t.z)).slice(0, LITE_HW ? 320 : (PERF_HW ? 450 : 900));
     {
       if (trees.length) {
         let trunkGeo, trunkMat, canopyGeo, canopyMat;
