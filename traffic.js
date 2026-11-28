@@ -63,6 +63,18 @@
     return g;
   }
 
+  // Oriented +Z circular disc with explicit UVs (for round alloy wheels without square corners)
+  function uvDisc(radius, u0, v0, u1, v1, segs = 16) {
+    const g = new THREE.CircleGeometry(radius, segs);
+    const uv = g.attributes.uv;
+    const du = u1 - u0, dv = v1 - v0;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, u0 + uv.getX(i) * du, v0 + uv.getY(i) * dv);
+    }
+    uv.needsUpdate = true;
+    return g;
+  }
+
   // Merge parts (each {geo, color}) into one non-indexed geometry with vertex colours (and optional UVs)
   function merge(parts, withUV = false) {
     const pos = [], nrm = [], col = [], uv = withUV ? [] : null;
@@ -93,27 +105,34 @@
     return out;
   }
 
-  const C = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+  const C = hex => {
+    const c = new THREE.Color(hex);
+    if (c.convertSRGBToLinear) c.convertSRGBToLinear();
+    return [c.r, c.g, c.b];
+  };
   const TIRE = C(0x111113), RIM = C(0x9aa0a8), TRIM = C(0x16171a), GRILLE = C(0x0b0c0e), PLATE = C(0xe8e8e0), CHROME = C(0xc8ccd2);
 
-  // Shared 512x512 Toronto Vehicle Graphics Atlas (Ontario plates, Beck Taxi, TPS Police, TTC Bus)
+  // Shared 1024x1024 Hi-Res Toronto Vehicle Graphics & Alloy Wheel Atlas (Ontario plates, Beck Taxi, TPS Police, TTC Bus, 5-Spoke Alloy Rim)
   const ATLAS_UV = {
-    plate:   [0.01, 0.76, 0.49, 0.99],   // top-left: Ontario plate
-    beckTop: [0.51, 0.76, 0.99, 0.99],   // top-right: BECK TAXI topper
-    beckDoor:[0.01, 0.51, 0.49, 0.74],   // mid-upper-left: BECK 416-751-5555 door
-    tpsDoor: [0.51, 0.51, 0.99, 0.74],   // mid-upper-right: POLICE TORONTO door
-    ttcLed:  [0.01, 0.32, 0.99, 0.49],   // wide amber LED bus destination header
-    ttcCrest:[0.01, 0.02, 0.49, 0.30],   // bottom-left: TTC winged emblem
-    tpsRear: [0.51, 0.16, 0.99, 0.30]    // bottom-right upper: 911 POLICE rear badge
+    plate:     [0.01, 0.76, 0.49, 0.99],   // top-left: Ontario plate
+    beckTop:   [0.51, 0.76, 0.99, 0.99],   // top-right: BECK TAXI topper
+    beckDoor:  [0.01, 0.51, 0.49, 0.74],   // mid-upper-left: BECK 416-751-5555 door
+    tpsDoor:   [0.51, 0.51, 0.99, 0.74],   // mid-upper-right: POLICE TORONTO door
+    ttcLed:    [0.01, 0.32, 0.99, 0.49],   // wide amber LED bus destination header
+    ttcCrest:  [0.01, 0.02, 0.49, 0.30],   // bottom-left: TTC winged emblem
+    tpsRear:   [0.51, 0.16, 0.99, 0.30],   // bottom-right upper: 911 POLICE rear badge
+    alloyWheel:[0.562, 0.012, 0.695, 0.145]    // bottom-right lower-left: crisp 1:1 square 5-twin-spoke alloy rim + disc brake
   };
 
   function createVehicleAtlas() {
-    const W = 512, H = 512, c = document.createElement('canvas');
+    const W = 1024, H = 1024, c = document.createElement('canvas');
     c.width = W; c.height = H;
     const g = c.getContext('2d');
     if (g) {
+      g.save();
+      g.scale(2, 2); // Render crisp 2x vector detail into 1024x1024 hi-res atlas
       g.fillStyle = '#ffffff';
-      g.fillRect(0, 0, W, H);
+      g.fillRect(0, 0, 512, 512);
 
       // 1. Ontario Licence Plate (0, 0, 256, 128)
       g.fillStyle = '#f8fafc';
@@ -168,7 +187,6 @@
       g.fillRect(256, 224, 256, 7);
       g.fillStyle = '#1d4ed8';
       g.fillRect(256, 231, 256, 9);
-      // TPS Shield Crest on left
       g.fillStyle = '#1e3a8a';
       g.beginPath();
       g.moveTo(276, 154); g.lineTo(312, 154); g.lineTo(312, 186); g.lineTo(294, 206); g.lineTo(276, 186);
@@ -216,14 +234,50 @@
       g.font = 'bold 16px sans-serif';
       g.fillText('TORONTO TRANSIT', 128, 488);
 
-      // 7. TPS Rear 911 Badge (256, 352, 256, 80) — bottom-right corner remains solid white!
+      // 7. TPS Rear 911 Badge (256, 352, 256, 80)
       g.fillStyle = '#1e293b';
       g.fillRect(256, 352, 256, 80);
       g.fillStyle = '#f8fafc';
       g.font = 'bold 32px sans-serif';
       g.fillText('POLICE  911', 384, 394);
+
+      // 8. Realistic 5-Twin-Spoke Brushed Alloy Wheel + Disc Brake Rotor (284..360, 434..510)
+      const wx = 322, wy = 472, wr = 34;
+      g.fillStyle = '#111113';
+      g.fillRect(wx - 38, wy - 38, 76, 76); // Dark rubber surround so circular disc edges never bleed white
+      g.fillStyle = '#121418';
+      g.beginPath(); g.arc(wx, wy, wr, 0, Math.PI * 2); g.fill();
+      // Ventilated steel brake disc behind spokes
+      g.fillStyle = '#525864';
+      g.beginPath(); g.arc(wx, wy, wr * 0.72, 0, Math.PI * 2); g.fill();
+      // Brake caliper accent
+      g.fillStyle = '#991b1b';
+      g.fillRect(wx + wr * 0.34, wy - 7, 10, 14);
+      // Outer machined alloy barrel rim
+      g.strokeStyle = '#d1d5db';
+      g.lineWidth = 4.5;
+      g.beginPath(); g.arc(wx, wy, wr - 3, 0, Math.PI * 2); g.stroke();
+      // 5 sculpted twin alloy spokes
+      g.strokeStyle = '#e5e7eb';
+      g.lineWidth = 3.2;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        [-0.14, 0.14].forEach(da => {
+          g.beginPath();
+          g.moveTo(wx + Math.cos(a + da) * 7, wy + Math.sin(a + da) * 7);
+          g.lineTo(wx + Math.cos(a + da) * (wr - 4), wy + Math.sin(a + da) * (wr - 4));
+          g.stroke();
+        });
+      }
+      // Center hub & 5 lug nuts
+      g.fillStyle = '#1f2937';
+      g.beginPath(); g.arc(wx, wy, 8, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#cbd5e1';
+      g.beginPath(); g.arc(wx, wy, 3.2, 0, Math.PI * 2); g.fill();
+      g.restore();
     }
     const tex = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
     tex.anisotropy = 4;
     return tex;
   }
@@ -243,6 +297,11 @@
       const g = uvQuad(w, h, uvRect[0], uvRect[1], uvRect[2], uvRect[3]);
       add(group, g, color, x, y, z, ry, rx, 0);
     };
+    const addDisc = (group, radius, uvRect, color, x, y, z, ry = 0, rx = 0) => {
+      const g = uvDisc(radius, uvRect[0], uvRect[1], uvRect[2], uvRect[3], 16);
+      add(group, g, color, x, y, z, ry, rx, 0);
+    };
+    const untextured = geo => { if (geo.attributes && geo.attributes.uv) geo.deleteAttribute('uv'); return geo; };
     let L, W, wheelR, wheelX, rideH, frontY = 0.78, roofH = 1.45;
     let isBus = false, isPolice = false;
 
@@ -255,9 +314,9 @@
       // A / B / C roof pillars + window sill trim to break up solid-black glass helmet
       [-1, 1].forEach(s => {
         const pz = s * (W * 0.42);
-        add('paint', roundedBoxGeo(0.08, 0.76, 0.08, 0.02, 1), [1, 1, 1], 0.65, 1.15, pz, 0, 0, 0.98);   // A-pillar
+        add('paint', roundedBoxGeo(0.07, 0.62, 0.07, 0.02, 1), [1, 1, 1], 0.64, 1.15, pz, 0, 0, 0.96);   // A-pillar (flush w/ windshield)
         add('trim', roundedBoxGeo(0.11, 0.50, 0.06, 0.015, 1), TRIM, -0.18, 1.15, pz);                    // B-pillar
-        add('paint', roundedBoxGeo(0.14, 0.66, 0.08, 0.02, 1), [1, 1, 1], -1.24, 1.16, pz, 0, 0, -0.82); // C-pillar
+        add('paint', roundedBoxGeo(0.12, 0.58, 0.07, 0.02, 1), [1, 1, 1], -1.24, 1.16, pz, 0, 0, -0.80); // C-pillar
       });
     } else if (kind === 'hatch') {
       L = 4.1; W = 1.78; wheelR = 0.32; wheelX = 1.28; rideH = 0.3; roofH = 1.48;
@@ -344,17 +403,17 @@
       });
     }
 
-    // Wheels: tyre + rim + hub + arch trim (lean segment counts for faster shadow/vertex throughput)
+    // Wheels: 16-segment sculpted rubber tyre + recessed alloy barrel + 5-twin-spoke alloy rim face + wheel arch trim
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
       const x = sx * wheelX, z = sz * (W / 2 - (isBus ? 0.16 : 0.12));
-      const tyreW = isBus ? 0.30 : 0.24;
-      const tyre = new THREE.CylinderGeometry(wheelR, wheelR, tyreW, 12); tyre.rotateX(Math.PI / 2);
+      const tyreW = isBus ? 0.30 : 0.25;
+      const tyre = new THREE.CylinderGeometry(wheelR, wheelR, tyreW, 16); tyre.rotateX(Math.PI / 2);
       add('trim', tyre, TIRE, x, wheelR, z);
-      const rim = new THREE.CylinderGeometry(wheelR * 0.62, wheelR * 0.62, tyreW + 0.01, 10); rim.rotateX(Math.PI / 2);
+      const rim = new THREE.CylinderGeometry(wheelR * 0.66, wheelR * 0.66, tyreW + 0.01, 14); rim.rotateX(Math.PI / 2);
       add('trim', rim, RIM, x, wheelR, z);
-      const hub = new THREE.CylinderGeometry(wheelR * 0.2, wheelR * 0.2, tyreW + 0.02, 8); hub.rotateX(Math.PI / 2);
-      add('trim', hub, TRIM, x, wheelR, z);
-      add('trim', roundedBoxGeo(wheelR * 2.25, 0.16, 0.06, 0.02, 1), GRILLE, x, wheelR * 2 + 0.02, sz * (W / 2 - 0.02));
+      // Crisp circular 5-twin-spoke alloy rim + disc-brake face on exterior wheel face (zero square corners)
+      addDisc('decal', wheelR * 0.69, ATLAS_UV.alloyWheel, [1, 1, 1], x, wheelR, z + sz * (tyreW * 0.5 + 0.012), sz > 0 ? 0 : Math.PI);
+      add('trim', roundedBoxGeo(wheelR * 2.28, 0.16, 0.07, 0.02, 1), GRILLE, x, wheelR * 2 + 0.02, sz * (W / 2 - 0.01));
     }));
 
     // Bumpers, grille, side skirts, mirrors, Ontario front/rear plates, door handles, multi-element lights
@@ -404,10 +463,10 @@
         add('trim', roundedBoxGeo(L * 0.70, 0.10, 0.02, 0.01, 1), C(0x0d9488), 0, rideH + 0.34, s * (W / 2 + 0.008));
         addQuad('decal', 1.12, 0.42, ATLAS_UV.beckDoor, [1, 1, 1], 0.10, rideH + 0.34, s * (W / 2 + 0.022), s > 0 ? 0 : Math.PI);
       });
-      // Angled wedge backlit "BECK TAXI" roof topper
-      add('sign', profileGeo([[-0.18, 0], [0.18, 0], [0.10, 0.24], [-0.10, 0.24]], 0.56, 0.02), C(0xffd34d), -0.32, 1.45, 0, Math.PI / 2);
-      addQuad('sign', 0.48, 0.20, ATLAS_UV.beckTop, [1.3, 1.3, 1.3], -0.17, 1.57, 0, Math.PI / 2);
-      addQuad('sign', 0.48, 0.20, ATLAS_UV.beckTop, [1.3, 1.3, 1.3], -0.47, 1.57, 0, -Math.PI / 2);
+      // Angled wedge backlit "BECK TAXI" roof topper (housing on solid trim; front/back signs textured)
+      add('trim', profileGeo([[-0.16, 0], [0.16, 0], [0.13, 0.23], [-0.13, 0.23]], 0.56, 0.02), C(0xfacc15), -0.32, 1.45, 0, Math.PI / 2);
+      addQuad('sign', 0.48, 0.19, ATLAS_UV.beckTop, [1.2, 1.2, 1.2], -0.158, 1.565, 0, Math.PI / 2);
+      addQuad('sign', 0.48, 0.19, ATLAS_UV.beckTop, [1.2, 1.2, 1.2], -0.482, 1.565, 0, -Math.PI / 2);
     }
 
     if (isPolice) {
@@ -423,11 +482,11 @@
         add('trim', roundedBoxGeo(0.12, 0.12, 0.10, 0.03, 1), TRIM, 0.96, 1.24, s * (W * 0.47));
       });
       addQuad('decal', 0.86, 0.24, ATLAS_UV.tpsRear, [1, 1, 1], -L / 2 - 0.03, 0.92, 0, -Math.PI / 2);
-      // Red/White/Blue LED Lightbar on roof
+      // Red/White/Blue LED Lightbar on roof (untextured so pure vertex color glows through white atlas corner)
       add('trim', roundedBoxGeo(0.28, 0.06, 1.26, 0.02, 1), TRIM, -0.05, 1.78, 0);
-      add('sign', roundedBoxGeo(0.24, 0.09, 0.46, 0.02, 1), C(0xff2020), -0.05, 1.84, 0.38);  // Red half (right/curb)
-      add('sign', roundedBoxGeo(0.24, 0.09, 0.32, 0.02, 1), C(0xffffff), -0.05, 1.84, 0);     // Center white strobe
-      add('sign', roundedBoxGeo(0.24, 0.09, 0.46, 0.02, 1), C(0x1d7bff), -0.05, 1.84, -0.38); // Blue half (left)
+      add('sign', untextured(roundedBoxGeo(0.24, 0.09, 0.46, 0.02, 1)), C(0xff2020), -0.05, 1.84, 0.38);  // Red half (right/curb)
+      add('sign', untextured(roundedBoxGeo(0.24, 0.09, 0.32, 0.02, 1)), C(0xffffff), -0.05, 1.84, 0);     // Center white strobe
+      add('sign', untextured(roundedBoxGeo(0.24, 0.09, 0.46, 0.02, 1)), C(0x1d7bff), -0.05, 1.84, -0.38); // Blue half (left)
     }
 
     return { P, L, W, H: roofH, kind };
@@ -444,7 +503,8 @@
     for (const [c, w] of PAINTS) { if ((r -= w) <= 0) return new THREE.Color(c); }
     return new THREE.Color(PAINTS[0][0]);
   }
-  const KINDS = [['sedan', 28], ['hatch', 16], ['suv', 22], ['pickup', 7], ['van', 7], ['taxi', 9], ['ttc_bus', 6], ['police', 5]];
+  // Balanced Toronto vehicle mix: keeps TTC buses realistic (1-2 downtown) so the 12 TTC Flexity Streetcars shine!
+  const KINDS = [['sedan', 31], ['hatch', 17], ['suv', 23], ['pickup', 7], ['van', 6], ['taxi', 10], ['ttc_bus', 2], ['police', 4]];
 
   function glowTexture(stretch) {
     // stretch: a headlight beam (bright at the car end, fading forward, soft sides)
@@ -930,12 +990,16 @@
     const vehicleAtlasTex = createVehicleAtlas();
     const designs = {};
     const meshes = {};
-    const paintMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.3, roughness: 0.4, clearcoat: 1.0, clearcoatRoughness: 0.1, envMapIntensity: 0.7 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x07090c, metalness: 0.5, roughness: 0.08, envMapIntensity: 0.55 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.35, roughness: 0.5, envMapIntensity: 0.8 });
+    // True automotive clearcoat PBR on desktop/Yoga; fast single-lobe Standard fallback on IS_LITE_HW Chromebooks
+    const isLiteHw = !!(typeof window !== 'undefined' && window.FOD_HW && window.FOD_HW.lite);
+    const paintMat = isLiteHw
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.28, roughness: 0.22, envMapIntensity: 0.95 })
+      : new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.28, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.05 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x080f18, metalness: 0.82, roughness: 0.05, envMapIntensity: 1.65 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.42, roughness: 0.36, envMapIntensity: 1.0 });
     const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false });
     const tailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false });
-    const decalMat = new THREE.MeshStandardMaterial({ map: vehicleAtlasTex, color: 0xffffff, roughness: 0.45, metalness: 0.12 });
+    const decalMat = new THREE.MeshStandardMaterial({ map: vehicleAtlasTex, color: 0xffffff, roughness: 0.35, metalness: 0.22, envMapIntensity: 0.9 });
     const signMat = new THREE.MeshBasicMaterial({ map: vehicleAtlasTex, color: 0xffffff, vertexColors: true, toneMapped: false });
 
     const perKind = {};
@@ -944,7 +1008,7 @@
       let kind = 'sedan';
       if (i === 0) {
         kind = 'sedan';
-      } else if (COUNT >= 20 && (i === 2 || i === 14)) {
+      } else if (COUNT >= 20 && i === 14) {
         kind = 'ttc_bus';
       } else if (COUNT >= 20 && (i === 5 || i === 19)) {
         kind = 'police';
@@ -989,6 +1053,7 @@
       else if (c.kind === 'ttc_bus') c.paint = new THREE.Color(0xf4f5f7);
       else if (c.kind === 'police') c.paint = new THREE.Color(0x27272a);
       else c.paint = pickPaint();
+      if (c.paint.convertSRGBToLinear) c.paint.convertSRGBToLinear();
       meshes[c.kind].paint.setColorAt(c.slot, c.paint);
       if (meshes[c.kind].tail) meshes[c.kind].tail.setColorAt(c.slot, new THREE.Color(0.55, 0.55, 0.55));
       if (c.kind === 'police' && meshes[c.kind].sign) meshes[c.kind].sign.setColorAt(c.slot, new THREE.Color(1.35, 0.75, 0.90));

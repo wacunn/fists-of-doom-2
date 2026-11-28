@@ -1889,11 +1889,11 @@
     const ACTIVE_LIGHT_DIR = MOON_DIR.clone();
     const moon = new THREE.DirectionalLight(0xbcd0f0, 0.70);
     moon.castShadow = !LITE_HW;
-    moon.shadow.mapSize.set(LITE_HW ? 512 : 2048, LITE_HW ? 512 : 2048);
-    moon.shadow.camera.left = -75; moon.shadow.camera.right = 75;
-    moon.shadow.camera.top = 75; moon.shadow.camera.bottom = -75;
-    moon.shadow.camera.near = 25; moon.shadow.camera.far = 1350;
-    moon.shadow.bias = -0.00018;
+    moon.shadow.mapSize.set(LITE_HW ? 512 : 1024, LITE_HW ? 512 : 1024);
+    moon.shadow.camera.left = -52; moon.shadow.camera.right = 52;
+    moon.shadow.camera.top = 52; moon.shadow.camera.bottom = -52;
+    moon.shadow.camera.near = 40; moon.shadow.camera.far = 980;
+    moon.shadow.bias = -0.00022;
     moon.shadow.normalBias = 0.25;
     moon.position.copy(ACTIVE_LIGHT_DIR).multiplyScalar(850);
     scene.add(moon);
@@ -5283,7 +5283,7 @@
         if (!gb.pos.length) return;
         const m = new THREE.Mesh(gb.build(), facadeMats[s]);
         const chx = (gx + 0.5) * FACADE_CHUNK, chz = (gz + 0.5) * FACADE_CHUNK;
-        m.castShadow = Math.hypot(chx, chz) < 950;
+        m.castShadow = Math.hypot(chx, chz) < 520;
         m.receiveShadow = false;
         scene.add(m);
       });
@@ -7077,35 +7077,46 @@
       const TT = Math.min(18, rIn - 3);
       const H = 9;
 
-      // Facade textures: stall doors on the turntable side, arched windows elsewhere
-      const doorTex = canvasTex(256, 320, ctx => {
-        brickBase(ctx, 256, 320, '#7a3324');
-        ctx.fillStyle = '#5e2619'; ctx.fillRect(0, 0, 18, 320); ctx.fillRect(238, 0, 18, 320); // pilasters
-        ctx.fillStyle = '#2a1d15'; ctx.fillRect(40, 70, 176, 250);                             // timber doors
-        ctx.beginPath(); ctx.arc(128, 70, 88, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; for (let x = 44; x < 216; x += 11) ctx.fillRect(x, 70, 2, 250);
-        ctx.fillStyle = '#3a2a1c'; ctx.fillRect(126, 70, 4, 250);
-        ctx.fillStyle = '#c9a36a'; ctx.beginPath(); ctx.arc(128, 70, 74, Math.PI, 0); ctx.fill();          // fanlight
-        ctx.strokeStyle = '#2a1d15'; ctx.lineWidth = 4; for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(128, 70); ctx.lineTo(128 + Math.cos(Math.PI + k * Math.PI / 6) * 74, 70 + Math.sin(Math.PI + k * Math.PI / 6) * 74); ctx.stroke(); }
+      // Facade textures: stall doors on the turntable side, arched windows elsewhere (dark reflective fanlights in day, warm glow at night!)
+      const doorTex = canvasTex(512, 640, ctx => {
+        brickBase(ctx, 512, 640, '#6e2e20');
+        ctx.fillStyle = '#522116'; ctx.fillRect(0, 0, 34, 640); ctx.fillRect(478, 0, 34, 640); // brick pilasters
+        ctx.fillStyle = '#241812'; ctx.fillRect(80, 140, 352, 500);                           // heavy heritage timber doors
+        ctx.beginPath(); ctx.arc(256, 140, 176, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; for (let x = 88; x < 432; x += 22) ctx.fillRect(x, 140, 4, 500);
+        ctx.fillStyle = '#38261a'; ctx.fillRect(252, 140, 8, 500);
+        // Dark reflective multi-pane arched fanlight glass in daytime
+        ctx.fillStyle = '#18222e'; ctx.beginPath(); ctx.arc(256, 140, 148, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = '#d6cfc2'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(256, 140, 148, Math.PI, 0); ctx.stroke();
+        for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(256, 140); ctx.lineTo(256 + Math.cos(Math.PI + k * Math.PI / 6) * 148, 140 + Math.sin(Math.PI + k * Math.PI / 6) * 148); ctx.stroke(); }
       }, ctx => {
-        ctx.fillStyle = '#ffb55a'; ctx.beginPath(); ctx.arc(128, 70, 72, Math.PI, 0); ctx.fill();
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 5; for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(128, 70); ctx.lineTo(128 + Math.cos(Math.PI + k * Math.PI / 6) * 74, 70 + Math.sin(Math.PI + k * Math.PI / 6) * 74); ctx.stroke(); }
+        ctx.fillStyle = '#ffb55a'; ctx.beginPath(); ctx.arc(256, 140, 144, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 8;
+        for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(256, 140); ctx.lineTo(256 + Math.cos(Math.PI + k * Math.PI / 6) * 148, 140 + Math.sin(Math.PI + k * Math.PI / 6) * 148); ctx.stroke(); }
       });
-      const winTex = canvasTex(256, 320, ctx => {
-        brickBase(ctx, 256, 320, '#7a3324');
-        ctx.fillStyle = '#5e2619'; ctx.fillRect(0, 0, 18, 320); ctx.fillRect(238, 0, 18, 320);
-        [[64, 1], [192, 2]].forEach(([x, s]) => {
-          ctx.fillStyle = '#1a1512'; ctx.fillRect(x - 30, 120, 60, 120); ctx.beginPath(); ctx.arc(x, 120, 30, Math.PI, 0); ctx.fill();
-          ctx.fillStyle = '#d8c9a8'; ctx.fillRect(x - 36, 240, 72, 8);
+      const winTex = canvasTex(512, 640, ctx => {
+        brickBase(ctx, 512, 640, '#6e2e20');
+        ctx.fillStyle = '#522116'; ctx.fillRect(0, 0, 34, 640); ctx.fillRect(478, 0, 34, 640);
+        [[128, 1], [384, 2]].forEach(([x]) => {
+          ctx.fillStyle = '#16202a'; ctx.fillRect(x - 60, 240, 120, 240); ctx.beginPath(); ctx.arc(x, 240, 60, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = '#cfc6b8'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(x, 182); ctx.lineTo(x, 480); ctx.moveTo(x - 60, 355); ctx.lineTo(x + 60, 355); ctx.stroke();
+          ctx.fillStyle = '#c8bca6'; ctx.fillRect(x - 72, 480, 144, 16);
         });
       }, ctx => {
-        [[64, 1], [192, 2]].forEach(([x], k) => {
-          if (hash(k * 9.1) > 0.4) { ctx.fillStyle = 'rgba(255,190,110,0.85)'; ctx.fillRect(x - 26, 124, 52, 112); ctx.beginPath(); ctx.arc(x, 124, 26, Math.PI, 0); ctx.fill(); }
-          ctx.fillStyle = '#000'; ctx.fillRect(x - 1, 96, 2, 140); ctx.fillRect(x - 26, 175, 52, 2);
+        [[128, 1], [384, 2]].forEach(([x], k) => {
+          if (hash(k * 9.1) > 0.4) { ctx.fillStyle = 'rgba(255,190,110,0.85)'; ctx.fillRect(x - 52, 248, 104, 224); ctx.beginPath(); ctx.arc(x, 248, 52, Math.PI, 0); ctx.fill(); }
+          ctx.fillStyle = '#000'; ctx.fillRect(x - 3, 192, 6, 280); ctx.fillRect(x - 52, 350, 104, 6);
         });
       });
-      const doorMat = new THREE.MeshStandardMaterial({ map: doorTex.t, emissive: 0xffffff, emissiveMap: doorTex.e, roughness: 0.85, envMapIntensity: 0.15, side: THREE.DoubleSide });
-      const winMat = new THREE.MeshStandardMaterial({ map: winTex.t, emissive: 0xffffff, emissiveMap: winTex.e, roughness: 0.85, envMapIntensity: 0.15, side: THREE.DoubleSide });
+      const rhBrickNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('brick_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
+      const doorMat = new THREE.MeshStandardMaterial({ map: doorTex.t, normalMap: rhBrickNorm, normalScale: new THREE.Vector2(0.85, 0.85), emissive: 0xffffff, emissiveMap: doorTex.e, emissiveIntensity: 0.9, roughness: 0.82, envMapIntensity: 0.35, side: THREE.DoubleSide });
+      const winMat = new THREE.MeshStandardMaterial({ map: winTex.t, normalMap: rhBrickNorm, normalScale: new THREE.Vector2(0.85, 0.85), emissive: 0xffffff, emissiveMap: winTex.e, emissiveIntensity: 0.9, roughness: 0.82, envMapIntensity: 0.35, side: THREE.DoubleSide });
+      dayNightControllers.push((isDay) => {
+        doorMat.emissiveIntensity = isDay ? 0.02 : 0.95;
+        winMat.emissiveIntensity = isDay ? 0.02 : 0.95;
+      });
       // Split walls by which way they face; doors are spaced exactly one stall (7.3 m) apart
       const doorGB = new GeoBuilder(), winGB = new GeoBuilder();
       const doorSpots = [];
@@ -7192,31 +7203,132 @@
         rails.count = ri;
         scene.add(rails);
 
-        // ----- CN 6213 steam locomotive + caboose on the lead track (the user's models, re-sited) -----
-        const steelBlack = steel, brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 });
+        // ----- Museum-Grade PBR CN 6213 Northern 4-8-4 Steam Locomotive, Coal Tender & Heritage Caboose (Roundhouse Park) -----
+        const locoMetalDiff = _hasPbrV2 ? window.FOD2_PBR.loadTex('robot_titanium_diff.webp', { srgb: true, repeatX: 2, repeatY: 2 }) : null;
+        const locoMetalNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('robot_metal_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
+        const locoIronMat = new THREE.MeshStandardMaterial({ color: 0x262b33, map: locoMetalDiff, normalMap: locoMetalNorm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.34, metalness: 0.78, envMapIntensity: 1.15 });
+        const smokeIronMat = new THREE.MeshStandardMaterial({ color: 0x3a404a, map: locoMetalDiff, normalMap: locoMetalNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.42, metalness: 0.72, envMapIntensity: 1.0 });
+        const steelRodMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.20, metalness: 0.92, envMapIntensity: 1.35 });
+        const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a838, roughness: 0.24, metalness: 0.90, envMapIntensity: 1.35 });
+        const wheelRedMat = new THREE.MeshStandardMaterial({ color: 0x8b1e1e, roughness: 0.38, metalness: 0.45, envMapIntensity: 0.8 });
+        const locoGlassMat = new THREE.MeshStandardMaterial({ color: 0x0c1520, emissive: 0xffb85c, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.85, envMapIntensity: 1.6 });
+        const coalMat = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.92, metalness: 0.08 });
+        dayNightControllers.push((isDay) => { locoGlassMat.emissiveIntensity = isDay ? 0.03 : 0.65; });
+
         const loco = new THREE.Group();
-        const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 10.5, 20), steelBlack); boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 2.7, 0); loco.add(boiler);
-        const smokebox = new THREE.Mesh(new THREE.CylinderGeometry(1.27, 1.27, 2.8, 20), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.5 })); smokebox.rotation.x = Math.PI / 2; smokebox.position.set(0, 2.7, 5.8); loco.add(smokebox);
-        const numPlate = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), brassMat); numPlate.position.set(0, 2.7, 7.22); loco.add(numPlate);
-        const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.7, 14), brassMat); hl.rotation.x = Math.PI / 2; hl.position.set(0, 4.2, 6.2); loco.add(hl);
-        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16), new THREE.MeshBasicMaterial({ color: 0xffe899, toneMapped: false })); lens.position.set(0, 4.2, 6.56); loco.add(lens);
-        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 1.3, 12), steelBlack); stack.position.set(0, 4.4, 5.2); loco.add(stack);
-        [2.8, -0.6].forEach(z => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), steelBlack); d.scale.set(1, 0.7, 1); d.position.set(0, 4.2, z); loco.add(d); });
-        const pilot = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.2, 4), steelBlack); pilot.rotation.set(Math.PI / 2, Math.PI / 4, 0); pilot.position.set(0, 0.9, 7.2); loco.add(pilot);
-        const wheelGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.22, 18); wheelGeo.rotateZ(Math.PI / 2);
-        [-1, 1].forEach(side => {
-          for (let w = 0; w < 4; w++) { const wh = new THREE.Mesh(wheelGeo, steelBlack); wh.position.set(side * 0.72, 0.92, -3.2 + w * 2.1); loco.add(wh); }
-          const rod = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 6.8), brassMat); rod.position.set(side * 0.9, 0.75, 0); loco.add(rod);
+        loco.name = 'roundhouseCN6213';
+        // Heavy cast-iron chassis frame & running boards with red trim
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.42, 13.8), locoIronMat); chassis.position.set(0, 1.25, 0.6); loco.add(chassis);
+        [-1.36, 1.36].forEach(rx => {
+          const rBoard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 11.4), locoIronMat); rBoard.position.set(rx, 2.05, 1.1); loco.add(rBoard);
+          const handRail = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 10.6, 6), brassMat); handRail.rotation.x = Math.PI / 2; handRail.position.set(rx * 0.96, 3.35, 1.4); loco.add(handRail);
         });
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.2, 3.6), steelBlack); cab.position.set(0, 3.5, -5.8); loco.add(cab);
-        const fire = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ color: 0xff6a1a, toneMapped: false, side: THREE.DoubleSide })); fire.position.set(0, 2.6, -7.62); loco.add(fire);
-        const tender = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.2, 8.5), steelBlack); tender.position.set(0, 2.8, -12.4); loco.add(tender);
-        [-1, 1].forEach(s => { const ts = signMesh(['CANADIAN NATIONAL'], 7.2, 1.2, { bg: '#16181b', fg: '#f59e0b', borderColor: '#d97706', size: 54 }); ts.position.set(s * 1.52, 3.2, -12.4); ts.rotation.y = s * Math.PI / 2; loco.add(ts); });
-        const cabooseRed = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 }), yellow = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
+        // Riveted cylindrical boiler, tapered firebox waist, smokebox & gleaming brass boiler bands!
+        const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.28, 10.4, 24), locoIronMat); boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 2.75, -0.1); loco.add(boiler);
+        const smokebox = new THREE.Mesh(new THREE.CylinderGeometry(1.20, 1.20, 3.0, 24), smokeIronMat); smokebox.rotation.x = Math.PI / 2; smokebox.position.set(0, 2.75, 5.9); loco.add(smokebox);
+        const sbDoor = new THREE.Mesh(new THREE.SphereGeometry(1.14, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.38), locoIronMat); sbDoor.rotation.x = Math.PI / 2; sbDoor.position.set(0, 2.75, 7.15); loco.add(sbDoor);
+        [-3.2, -1.2, 0.8, 2.8, 4.4].forEach(bz => {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(1.24, 0.032, 8, 24), brassMat); band.position.set(0, 2.75, bz); loco.add(band);
+        });
+        // Brass 6213 front numberplate, sculpted cylindrical headlamp with visor & glowing glass lens
+        const numPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 18), brassMat); numPlate.rotation.x = Math.PI / 2; numPlate.position.set(0, 2.75, 7.62); loco.add(numPlate);
+        const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.68, 16), locoIronMat); hl.rotation.x = Math.PI / 2; hl.position.set(0, 3.92, 6.75); loco.add(hl);
+        const hlRim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.038, 8, 16), brassMat); hlRim.position.set(0, 3.92, 7.08); loco.add(hlRim);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.30, 16), new THREE.MeshBasicMaterial({ color: 0xfff0b3, toneMapped: false })); lens.position.set(0, 3.92, 7.10); loco.add(lens);
+        // Flared smokestack, sand dome, steam dome & brass locomotive bell
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.30, 1.35, 16), locoIronMat); stack.position.set(0, 4.45, 5.55); loco.add(stack);
+        const stackLip = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.055, 8, 16), brassMat); stackLip.rotation.x = Math.PI / 2; stackLip.position.set(0, 5.10, 5.55); loco.add(stackLip);
+        [2.8, -0.4].forEach((dz, di) => {
+          const d = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.56, 0.72, 16), locoIronMat); d.position.set(0, 4.18, dz); loco.add(d);
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.50, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), di === 0 ? brassMat : locoIronMat); cap.position.set(0, 4.54, dz); loco.add(cap);
+        });
+        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 12), brassMat); bell.position.set(0, 4.22, 4.1); loco.add(bell);
+        // Authentic 11-bar slatted iron cowcatcher pilot + heavy front buffer beam (replaces cartoon pyramid cone!)
+        const frontBeam = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.42, 0.40), locoIronMat); frontBeam.position.set(0, 1.05, 7.35); loco.add(frontBeam);
+        const pilotBase = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.14, 1.25), locoIronMat); pilotBase.position.set(0, 0.28, 7.75); loco.add(pilotBase);
+        for (let pi = -4; pi <= 4; pi++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.08, 0.08), locoIronMat);
+          slat.position.set(pi * 0.28, 0.68, 7.82 - Math.abs(pi) * 0.09);
+          slat.rotation.x = -0.58;
+          loco.add(slat);
+        }
+        // Real Spoked Red-Rimmed Driving Wheels (4-8-4 Northern) + Steam Cylinders + Steel/Brass Reciprocating Rods!
+        const driverTireGeo = new THREE.TorusGeometry(0.84, 0.095, 10, 20); driverTireGeo.rotateY(Math.PI / 2);
+        const driverHubGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.22, 12); driverHubGeo.rotateZ(Math.PI / 2);
+        const driverSpokeGeo = new THREE.BoxGeometry(0.08, 1.56, 0.06);
+        const bogieWheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.18, 14); bogieWheelGeo.rotateZ(Math.PI / 2);
+        [-1, 1].forEach(side => {
+          // Steam cylinder chest & piston rod at front
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.65, 14), locoIronMat); cyl.rotation.x = Math.PI / 2; cyl.position.set(side * 1.18, 1.02, 5.45); loco.add(cyl);
+          const cylCap = new THREE.Mesh(new THREE.CircleGeometry(0.42, 14), steelRodMat); cylCap.position.set(side * 1.18, 1.02, 6.29); loco.add(cylCap);
+          // 4 big spoked driving wheels per side
+          for (let w = 0; w < 4; w++) {
+            const wz = -2.4 + w * 1.95;
+            const tire = new THREE.Mesh(driverTireGeo, steelRodMat); tire.position.set(side * 0.88, 0.94, wz); loco.add(tire);
+            const hub = new THREE.Mesh(driverHubGeo, wheelRedMat); hub.position.set(side * 0.88, 0.94, wz); loco.add(hub);
+            for (let sp = 0; sp < 4; sp++) {
+              const sk = new THREE.Mesh(driverSpokeGeo, wheelRedMat);
+              sk.position.set(side * 0.88, 0.94, wz);
+              sk.rotation.x = (sp * Math.PI) / 4;
+              loco.add(sk);
+            }
+          }
+          // Twin polished steel connecting & coupling drive rods
+          const mainRod = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 7.6), steelRodMat); mainRod.position.set(side * 1.02, 0.72, 1.1); loco.add(mainRod);
+          const valveRod = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 5.6), brassMat); valveRod.position.set(side * 1.08, 1.24, 2.2); loco.add(valveRod);
+          // 2-axle leading truck & trailing truck wheels
+          [6.1, 4.7, -4.4, -5.8].forEach(bz => {
+            const bw = new THREE.Mesh(bogieWheelGeo, steelRodMat); bw.position.set(side * 0.86, 0.46, bz); loco.add(bw);
+          });
+        });
+        // Detailed Engineer's Cab with Recessed Glazed Side Windows, Arched Overhanging Roof & Glowing Firebox
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(3.05, 3.15, 3.45), locoIronMat); cab.position.set(0, 3.35, -5.85); loco.add(cab);
+        const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.18, 4.05), smokeIronMat); cabRoof.position.set(0, 4.98, -5.95); loco.add(cabRoof);
+        [-1, 1].forEach(s => {
+          const cWin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.12, 1.85), locoGlassMat); cWin.position.set(s * 1.54, 3.92, -5.85); loco.add(cWin);
+          const cNum = signMesh(['6213'], 1.45, 0.44, { bg: '#181c22', fg: '#facc15', borderColor: '#d97706', size: 58 });
+          cNum.position.set(s * 1.56, 2.85, -5.85); cNum.rotation.y = s * Math.PI / 2; loco.add(cNum);
+        });
+        const fire = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.78), new THREE.MeshBasicMaterial({ color: 0xff6a1a, toneMapped: false, side: THREE.DoubleSide })); fire.position.set(0, 2.45, -7.62); loco.add(fire);
+        // Riveted Coal Tender on Dual 4-Wheel Bogies with Sculpted Coal Mound & CANADIAN NATIONAL Heritage Livery
+        const tender = new THREE.Mesh(new THREE.BoxGeometry(2.96, 2.85, 8.6), locoIronMat); tender.position.set(0, 2.65, -12.3); loco.add(tender);
+        const coalPile = new THREE.Mesh(new THREE.SphereGeometry(1.35, 12, 8), coalMat); coalPile.scale.set(0.95, 0.55, 2.6); coalPile.position.set(0, 4.15, -11.5); loco.add(coalPile);
+        [-9.6, -10.9, -13.7, -15.0].forEach(tz => [-1, 1].forEach(s => {
+          const tw = new THREE.Mesh(bogieWheelGeo, steelRodMat); tw.position.set(s * 0.86, 0.46, tz); loco.add(tw);
+        }));
+        [-1, 1].forEach(s => { const ts = signMesh(['CANADIAN NATIONAL'], 7.2, 1.15, { bg: '#16181b', fg: '#f59e0b', borderColor: '#d97706', size: 54 }); ts.position.set(s * 1.50, 2.85, -12.3); ts.rotation.y = s * Math.PI / 2; loco.add(ts); });
+
+        // Authentic Heritage CN Red Cupola Caboose with Recessed Windows, Overhanging Roof, Catwalk, Iron Railings & Bogies!
+        const cabooseRed = new THREE.MeshStandardMaterial({ color: 0x8f1d1d, map: locoMetalDiff, roughness: 0.48, metalness: 0.22, envMapIntensity: 0.65 });
+        const cabooseRoofMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.55, metalness: 0.55 });
+        const yellowTrim = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.3 });
         const caboose = new THREE.Group();
-        const cb = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.6, 9.2), cabooseRed); cb.position.y = 2.4; caboose.add(cb);
-        const cup = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 2.6), cabooseRed); cup.position.set(0, 4.2, 0.5); caboose.add(cup);
-        [5.2, -5.2].forEach(z => { const pl = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.3, 1.4), yellow); pl.position.set(0, 1.1, z); caboose.add(pl); });
+        const cbFrame = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.36, 11.2), locoIronMat); cbFrame.position.y = 1.05; caboose.add(cbFrame);
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(2.82, 2.55, 8.8), cabooseRed); cb.position.y = 2.48; caboose.add(cb);
+        const cbRoof = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.20, 10.6), cabooseRoofMat); cbRoof.position.y = 3.84; caboose.add(cbRoof);
+        const cup = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.15, 2.8), cabooseRed); cup.position.set(0, 4.48, 0.4); caboose.add(cup);
+        const cupRoof = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.16, 3.15), cabooseRoofMat); cupRoof.position.set(0, 5.12, 0.4); caboose.add(cupRoof);
+        // Side & cupola recessed windows + CN 78142 heraldry
+        [-1, 1].forEach(s => {
+          [-2.6, 0.0, 2.6].forEach(wz => {
+            const cw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.88, 0.92), locoGlassMat); cw.position.set(s * 1.43, 2.65, wz); caboose.add(cw);
+          });
+          const cupWin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 1.55), locoGlassMat); cupWin.position.set(s * 1.21, 4.55, 0.4); caboose.add(cupWin);
+          const cnBadge = signMesh(['CN  78142'], 2.4, 0.52, { bg: '#8f1d1d', fg: '#f8fafc', borderColor: '#eab308', size: 54 });
+          cnBadge.position.set(s * 1.44, 1.78, 0.0); cnBadge.rotation.y = s * Math.PI / 2; caboose.add(cnBadge);
+        });
+        // End-platform decks, yellow safety handrails & dual 4-wheel bogies
+        [4.95, -4.95].forEach(ez => {
+          const pl = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.22, 1.25), locoIronMat); pl.position.set(0, 1.16, ez); caboose.add(pl);
+          const railTop = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.07, 0.07), yellowTrim); railTop.position.set(0, 2.15, ez + (ez > 0 ? 0.52 : -0.52)); caboose.add(railTop);
+          [-1.28, 0, 1.28].forEach(px => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), yellowTrim); post.position.set(px, 1.65, ez + (ez > 0 ? 0.52 : -0.52)); caboose.add(post);
+          });
+        });
+        [-3.4, -2.2, 2.2, 3.4].forEach(wz => [-1, 1].forEach(s => {
+          const cw = new THREE.Mesh(bogieWheelGeo, steelRodMat); cw.position.set(s * 0.86, 0.46, wz); caboose.add(cw);
+        }));
+
         const yaw = Math.atan2(-lead[0], -lead[1]); // front of the loco faces the turntable
         const place = (obj, dist, halfL) => {
           const x = C[0] + lead[0] * dist, z = C[1] + lead[1] * dist;
@@ -7227,13 +7339,26 @@
         place(loco, TT + 13, 12.5);
         place(caboose, TT + 34, 5.5);
 
-        // Cedar water tower beside the Sand & Coaling Tower
+        // PBR Cedar Stave Water Tower with Riveted Iron Tension Hoops & Water Spout beside Roundhouse
         const spot = findOpenSpot(C[0] + -lead[1] * 32, C[1] + lead[0] * 32, 0, 18, 5);
         const wt = new THREE.Group(); wt.position.set(spot.x, 0, spot.z);
-        const wood = new THREE.MeshStandardMaterial({ color: 0x453123, roughness: 0.95 });
-        [-2.2, 2.2].forEach(lx => [-2.2, 2.2].forEach(lz => { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 9.5, 6), wood); leg.position.set(lx, 4.75, lz); wt.add(leg); }));
-        const tank = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 4.6, 24), new THREE.MeshStandardMaterial({ color: 0x6e4730, roughness: 0.9 })); tank.position.y = 11.8; wt.add(tank);
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.4, 24), wood); cone.position.y = 15.3; wt.add(cone);
+        const wood = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('bark')) || new THREE.MeshStandardMaterial({ color: 0x453123, roughness: 0.95 });
+        const cedarMat = wood.clone ? wood.clone() : wood;
+        if (cedarMat.color) cedarMat.color.setHex(0x8a5d3e);
+        [-2.2, 2.2].forEach(lx => [-2.2, 2.2].forEach(lz => { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 9.5, 8), wood); leg.position.set(lx, 4.75, lz); wt.add(leg); }));
+        // Horizontal timber bracing beams
+        [3.2, 6.4].forEach(by => {
+          [-2.2, 2.2].forEach(o => {
+            const bx = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.24, 0.24), wood); bx.position.set(0, by, o); wt.add(bx);
+            const bz = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 4.6), wood); bz.position.set(o, by, 0); wt.add(bz);
+          });
+        });
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.65, 4.8, 24), cedarMat); tank.position.y = 11.8; wt.add(tank);
+        [9.9, 10.6, 11.5, 12.6, 13.7].forEach(hy => {
+          const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.64, 0.055, 6, 24), locoIronMat); hoop.rotation.x = Math.PI / 2; hoop.position.y = hy; wt.add(hoop);
+        });
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(4.25, 2.5, 24), cabooseRoofMat); cone.position.y = 15.4; wt.add(cone);
+        const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 3.6, 10), locoIronMat); spout.rotation.z = -0.68; spout.position.set(3.9, 9.2, 0); wt.add(spout);
         scene.add(wt); addCircle(spot.x, spot.z, 3.4);
       }
       // Sign over the central stall doors, facing the turntable
@@ -14335,7 +14460,7 @@
       red: 0xd71920, glass: 0x0b0f17, roof: 0xc9ced6, pod: 0xb8bec7, skirt: 0x2b2f36,
       under: 0x1a1d22, door: 0x9aa1ab, bellows: 0x15171b, chrome: 0xc7ccd3, wheel: 0x3a3d42
     };
-    const flexPaintMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.35 });
+    const flexPaintMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.16, envMapIntensity: 0.92 });
     const flexLightMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const flexSignCache = new Map();
     const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = new THREE.Vector3(), _fs = new THREE.Vector3(1, 1, 1);
@@ -14346,7 +14471,9 @@
       _fe.set(rx || 0, ry || 0, rz || 0);
       _fm.compose(_fv.set(x, y, z), _fq.setFromEuler(_fe), _fs);
       g.applyMatrix4(_fm);
-      list.push({ g, c: new THREE.Color(color) });
+      const col = new THREE.Color(color);
+      if (col.convertSRGBToLinear) col.convertSRGBToLinear();
+      list.push({ g, c: col });
     }
     function flexBox(list, w, h, d, color, x, y, z, rx, ry, rz) {
       flexPart(list, new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
@@ -14359,7 +14486,9 @@
       _fq.setFromUnitVectors(_fy, _fd.normalize());
       _fm.compose(_fv.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), _fq, _fs);
       g.applyMatrix4(_fm);
-      list.push({ g, c: new THREE.Color(color) });
+      const col = new THREE.Color(color);
+      if (col.convertSRGBToLinear) col.convertSRGBToLinear();
+      list.push({ g, c: col });
     }
     function flexMerge(list) {
       let n = 0;
@@ -14967,6 +15096,7 @@
       // Streamlined MPI MP40PH-3C Diesel-Electric GO Transit Locomotive
       function buildGoLocomotive(locoLen) {
         const loco = new THREE.Group();
+        loco.name = 'goTransitLoco';
         [-locoLen * 0.32, locoLen * 0.32].forEach(wz => loco.add(buildBogie(wz)));
 
         // Heavy underframe & central fuel tank
@@ -18178,8 +18308,8 @@
         barrierMat.opacity = 0.22 + Math.sin(t * 2.2) * 0.08;
       }
 
-      // Shadow frustum follows the player, texel-snapped in exact LIGHT SPACE (150 / 2048 m)
-      // so building walls and window mullions never shimmer or wiggle while running.
+      // Shadow frustum follows the player, texel-snapped in exact LIGHT SPACE
+      // (dynamically derived from active shadow camera frustum / mapSize) so shadows never crawl/shimmer.
       if (moon && moon.target && moon.target.position && ACTIVE_LIGHT_DIR) {
         const lx = ACTIVE_LIGHT_DIR.x, ly = ACTIVE_LIGHT_DIR.y, lz = ACTIVE_LIGHT_DIR.z;
         const rLen = Math.hypot(lz, lx) || 1;
@@ -18187,7 +18317,9 @@
         const ux = ly * rz;
         const uy = lz * rx - lx * rz;
         const uz = -ly * rx;
-        const texel = 150.0 / 2048.0;
+        const texel = (moon.shadow && moon.shadow.camera && moon.shadow.mapSize && moon.shadow.mapSize.x)
+          ? (moon.shadow.camera.right - moon.shadow.camera.left) / moon.shadow.mapSize.x
+          : (104.0 / 1024.0);
         const pr = Math.round((playerPos.x * rx + playerPos.z * rz) / texel) * texel;
         const pu = Math.round((playerPos.x * ux + playerPos.z * uz) / texel) * texel;
         const pl = Math.round((playerPos.x * lx + playerPos.z * lz) / 8.0) * 8.0;
@@ -18656,8 +18788,8 @@
         id: 'masseyHall',
         name: 'Massey Hall & Allied Music Centre',
         desc: '1894 historic Palladian concert hall, iconic exterior fire escape & red neon marquee at Victoria & Shuter',
-        pos: { x: 435.0, y: 1.7, z: -870.0 },
-        yaw: -1.57
+        pos: { x: 460.0, y: 1.7, z: -885.0 },
+        yaw: 1.57
       },
       {
         id: 'stMichaelsCathedral',
@@ -18773,16 +18905,21 @@
     ];
 
     function getRandomSpawn() {
-      // Gameplay rule: player starts ONLY in mainland city (never on the island)
+      // Gameplay rule: player starts ONLY in mainland city (never on the island) & strictly clear of buildings/solids!
       const mainlandSpawns = spawnLocations.filter(loc => loc.pos.z < 600);
       const pool = mainlandSpawns.length > 0 ? mainlandSpawns : spawnLocations;
       const idx = Math.floor(Math.random() * pool.length);
       const chosen = pool[idx];
+      let sx = chosen.pos.x, sz = chosen.pos.z;
+      if (!canMoveTo(sx, sz, 0.9, 0)) {
+        const safe = findOpenSpot(sx, sz, 0.9, 18, 1.8);
+        if (safe) { sx = safe.x; sz = safe.z; }
+      }
       return {
         ...chosen,
-        x: chosen.pos.x,
+        x: sx,
         y: chosen.pos.y,
-        z: chosen.pos.z,
+        z: sz,
         index: idx
       };
     }

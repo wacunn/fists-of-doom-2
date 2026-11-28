@@ -34,11 +34,11 @@ class EnhancedRetroAudio {
       this.stopMusic();
       this.stopOCanada();
       if (this.ctx && this.ctx.state === 'running') {
-        this.ctx.suspend().catch(() => {});
+        this.ctx.suspend().catch(() => { });
       }
     } else {
       if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+        this.ctx.resume().catch(() => { });
       }
       this.startMusic();
     }
@@ -1186,10 +1186,16 @@ camera.position.set(0, 1.7, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: !IS_LITE_HW, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(IS_LITE_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 2.0));
+// Cap pixel ratio at 1.35 on HiDPI laptops (e.g. Lenovo Yoga 2.8K) to avoid 4x pixel overdraw & frame spikes while staying razor-sharp
+const _TARGET_PR = IS_LITE_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35);
+renderer.setPixelRatio(_TARGET_PR);
 if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = !IS_LITE_HW;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if (!IS_LITE_HW) {
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+}
 container.insertBefore(renderer.domElement, container.firstChild);
 
 // --- Filmic tone mapping: rolls off highlights instead of clipping them ---
@@ -1329,7 +1335,7 @@ function setCityTimeOfDay(mode, fromNet, byName) {
         if (!nightEnvMap) nightEnvMap = buildCityEnvMap(renderer, false);
         scene.environment = nightEnvMap;
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   if (renderer && typeof renderer.toneMappingExposure === 'number') {
     renderer.toneMappingExposure = isDay ? 0.96 : 1.04;
@@ -2625,23 +2631,23 @@ function getNpcArchMats(kind, archIndex, arch) {
   // High-contrast realistic PBR materials: brushed titanium-silver robots, realistic skinned citizens, dark obsidian aliens
   const skinMat = isBot
     ? new THREE.MeshStandardMaterial({
-        color: 0xd0dae6,
-        map: pbr ? pbr.metalDiff : null,
-        normalMap: pbr ? pbr.metalNorm : null,
-        normalScale: new THREE.Vector2(0.85, 0.85),
-        roughness: 0.36,
-        metalness: 0.56,
-        envMapIntensity: 1.35
-      })
+      color: 0xd0dae6,
+      map: pbr ? pbr.metalDiff : null,
+      normalMap: pbr ? pbr.metalNorm : null,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 0.36,
+      metalness: 0.56,
+      envMapIntensity: 1.35
+    })
     : new THREE.MeshStandardMaterial({
-        color: arch.skinColor,
-        map: pbr ? pbr.skinDiff : null,
-        normalMap: pbr ? pbr.skinNorm : null,
-        normalScale: new THREE.Vector2(0.32, 0.32),
-        roughness: 0.64,
-        metalness: 0.02,
-        envMapIntensity: 0.30
-      });
+      color: arch.skinColor,
+      map: pbr ? pbr.skinDiff : null,
+      normalMap: pbr ? pbr.skinNorm : null,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: 0.64,
+      metalness: 0.02,
+      envMapIntensity: 0.30
+    });
 
   const vestCol = new THREE.Color(arch.vestColor);
   if (isBot) vestCol.lerp(new THREE.Color(0xc2cedc), 0.62);
@@ -2699,11 +2705,11 @@ function getNpcArchMats(kind, archIndex, arch) {
   const visorMat = isBot ? new THREE.MeshBasicMaterial({ color: arch.visorColor || 0x38bdf8, toneMapped: false }) : null;
   const bandanaMat = (arch.hairStyle === 'bandana' && arch.bandanaColor)
     ? new THREE.MeshStandardMaterial({
-        color: arch.bandanaColor,
-        map: pbr ? pbr.fabricDiff : null,
-        normalMap: pbr ? pbr.fabricNorm : null,
-        roughness: 0.88
-      })
+      color: arch.bandanaColor,
+      map: pbr ? pbr.fabricDiff : null,
+      normalMap: pbr ? pbr.fabricNorm : null,
+      roughness: 0.88
+    })
     : null;
   const snatcherPupilMat = isSnatcher
     ? new THREE.MeshBasicMaterial({ color: arch.snatcherGlow || 0xd946ef, toneMapped: false })
@@ -4796,7 +4802,7 @@ function closeTaxiPanel() {
   const el = document.getElementById('taxi-panel');
   if (el) el.classList.add('hidden');
   if (state.inGame && !state.freeMouseMode && !state.isPaused && !state.isDead && !state.onTaxi && !state.onFerry && !state.inElevator && container && container.requestPointerLock && !document.pointerLockElement) {
-    try { container.requestPointerLock(); } catch (_) {}
+    try { container.requestPointerLock(); } catch (_) { }
   }
 }
 
@@ -5314,16 +5320,16 @@ const porterFlightController = {
 
 const PORTER_FLIGHT_WAYPOINTS = [
   { x: -1360, y: 2.45, z: 1030 },  // 0: Runway 08 threshold at Billy Bishop Airport (CYTZ)
-  { x: -940,  y: 8.0,  z: 1030 },  // 1: Takeoff roll & rotation at Eastern end of Runway 08
-  { x: 180,   y: 135,  z: 880  },  // 2: Climb-out over Inner Harbour & Centre Island
-  { x: 1480,  y: 265,  z: 420  },  // 3: Banking north over Port Lands Cherry St Bridges
-  { x: 1420,  y: 325,  z: -520 },  // 4: Overflying Distillery Historic District & East Downtown
-  { x: 420,   y: 355,  z: -2150 }, // 5: Midtown Bloor-Yonge Supertalls & Eaton Centre
-  { x: -520,  y: 355,  z: -2250 }, // 6: ROM Crystal, Queen's Park Legislature & Casa Loma view
-  { x: -1650, y: 310,  z: -1150 }, // 7: West End turn toward High Park & Humber Bay
-  { x: -2350, y: 225,  z: 180  },  // 8: Overflying Humber Bay Arch Bridge & Exhibition Place
-  { x: -2050, y: 125,  z: 780  },  // 9: Descending past Ontario Place Cinesphere & BMO Field
-  { x: -1680, y: 42,   z: 1030 },  // 10: Short final over Western Gap channel
+  { x: -940, y: 8.0, z: 1030 },  // 1: Takeoff roll & rotation at Eastern end of Runway 08
+  { x: 180, y: 135, z: 880 },  // 2: Climb-out over Inner Harbour & Centre Island
+  { x: 1480, y: 265, z: 420 },  // 3: Banking north over Port Lands Cherry St Bridges
+  { x: 1420, y: 325, z: -520 },  // 4: Overflying Distillery Historic District & East Downtown
+  { x: 420, y: 355, z: -2150 }, // 5: Midtown Bloor-Yonge Supertalls & Eaton Centre
+  { x: -520, y: 355, z: -2250 }, // 6: ROM Crystal, Queen's Park Legislature & Casa Loma view
+  { x: -1650, y: 310, z: -1150 }, // 7: West End turn toward High Park & Humber Bay
+  { x: -2350, y: 225, z: 180 },  // 8: Overflying Humber Bay Arch Bridge & Exhibition Place
+  { x: -2050, y: 125, z: 780 },  // 9: Descending past Ontario Place Cinesphere & BMO Field
+  { x: -1680, y: 42, z: 1030 },  // 10: Short final over Western Gap channel
   { x: -1360, y: 2.45, z: 1030 }   // 11: Touchdown & rollout on Runway 08
 ];
 
@@ -5702,8 +5708,8 @@ function openStreetcarPanel(opts) {
   const activeRoute = (state.onStreetcar && streetcarController.activeCar && streetcarController.activeCar.route)
     ? streetcarController.activeCar.route
     : (opts && opts.routeId && routes.find(r => r.id === opts.routeId))
-      || (nearStopInfo && nearStopInfo.route)
-      || (atUnion ? (routes.find(r => r.id === '509') || routes[0]) : routes[0]);
+    || (nearStopInfo && nearStopInfo.route)
+    || (atUnion ? (routes.find(r => r.id === '509') || routes[0]) : routes[0]);
 
   streetcarPanel.routeId = activeRoute.id;
   streetcarPanel.atUnionLoop = !!atUnion;
@@ -5738,7 +5744,7 @@ function closeStreetcarPanel() {
   const el = document.getElementById('streetcar-panel');
   if (el) el.classList.add('hidden');
   if (state.inGame && !state.freeMouseMode && !state.isPaused && !state.isDead && !state.onTaxi && !state.onFerry && !state.inElevator && container && container.requestPointerLock && typeof document !== 'undefined' && !document.pointerLockElement) {
-    try { container.requestPointerLock(); } catch (_) {}
+    try { container.requestPointerLock(); } catch (_) { }
   }
 }
 
@@ -6140,8 +6146,8 @@ function checkAutoBoardSubway() {
   if (state.onSubway || player.pos.y >= -6.0 || !city || !city.subway || !city.subway.state) return false;
   const tState = city.subway.state;
   if (tState.isStopped && tState.doorsOpen &&
-      Math.abs(player.pos.x - tState.x) <= 1.65 &&
-      Math.abs(player.pos.z - tState.z) <= 35.0) {
+    Math.abs(player.pos.x - tState.x) <= 1.65 &&
+    Math.abs(player.pos.z - tState.z) <= 35.0) {
     return boardSubwayTrainAtWorldPos(player.pos.x, player.pos.z, false);
   }
   return false;
@@ -6292,8 +6298,8 @@ function populateSubwayCitizens() {
     city.subway.stations.forEach((st, sIdx) => {
       const spots = [
         { dx: -2.0, dz: -18.0, arch: (sIdx * 3 + 0) % CIVILIAN_ARCHETYPES.length },
-        { dx:  1.6, dz:   4.0, arch: (sIdx * 3 + 1) % CIVILIAN_ARCHETYPES.length },
-        { dx: -1.2, dz:  21.0, arch: (sIdx * 3 + 2) % CIVILIAN_ARCHETYPES.length }
+        { dx: 1.6, dz: 4.0, arch: (sIdx * 3 + 1) % CIVILIAN_ARCHETYPES.length },
+        { dx: -1.2, dz: 21.0, arch: (sIdx * 3 + 2) % CIVILIAN_ARCHETYPES.length }
       ];
       spots.forEach(sp => {
         const px = st.x + sp.dx;
@@ -6855,8 +6861,8 @@ function updateObservationDeck(dt) {
       }
     }
     if (tState.isStopped && tState.doorsOpen &&
-        Math.abs(player.pos.x - tState.x) < 12.5 &&
-        Math.abs(player.pos.z - tState.z) < 35.0) {
+      Math.abs(player.pos.x - tState.x) < 12.5 &&
+      Math.abs(player.pos.z - tState.z) < 35.0) {
       activeDeckAction = 'board_subway_train';
       setDeckPrompt('[E]', 'BOARD LINE 1 SUBWAY');
       return;
@@ -8768,7 +8774,7 @@ function buildEnemySnapshot() {
     if (e.isMissionGuard) f |= 32;
     if (e.flinchTimer > 0) f |= 64;
     rows.push([e.netId, e.kind[0], e.archIdx || 0, r2(p.x), r2(p.y), r2(p.z), r2(e.rig.root.rotation.y),
-      Math.round(e.hp), e.maxHp, f, e.isMissionGuard ? e.name : 0]);
+    Math.round(e.hp), e.maxHp, f, e.isMissionGuard ? e.name : 0]);
   }
   return rows;
 }
@@ -9870,7 +9876,19 @@ function animate(now) {
   if (projChanged) camera.updateProjectionMatrix();
 
   updateArmsRig(simDt);
-  drawFace();
+  // Throttle 2D HUD portrait & shadow-map re-rasterization to eliminate mid-game frame spikes on laptop iGPUs
+  if (!window._fodPerfTick) window._fodPerfTick = { f: 0, sx: 1e9, sz: 1e9 };
+  const _pt = window._fodPerfTick;
+  _pt.f++;
+  if ((_pt.f & 3) === 0) drawFace();
+  if (renderer.shadowMap && renderer.shadowMap.enabled && !renderer.shadowMap.autoUpdate) {
+    const moved = Math.hypot(player.pos.x - _pt.sx, player.pos.z - _pt.sz) > 0.30;
+    if (moved || (_pt.f % 3 === 0)) {
+      renderer.shadowMap.needsUpdate = true;
+      _pt.sx = player.pos.x;
+      _pt.sz = player.pos.z;
+    }
+  }
 
   if (composer && getCityTimeOfDay() !== 'day') composer.render(dt);
   else renderer.render(scene, camera);
@@ -11264,7 +11282,7 @@ function resetGame() {
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  const pr = IS_LITE_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 2.0);
+  const pr = IS_LITE_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35);
   renderer.setPixelRatio(pr);
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) {

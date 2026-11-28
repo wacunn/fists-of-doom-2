@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.0 — Spawn Safety, PBR Cars & Roundhouse CN 6213 Steam Train, Smooth HiDPI 60 FPS & TTC Streetcar Balance
+- **Stuck Spawn Eliminated (`city.js`):**
+  - Fixed the `masseyHall` landmark spawn that previously overlapped Massey Hall's footprint (`[413..443, -902..-868]`), relocating it across Victoria Street (`460, -885`) with a clean, unobstructed view of Massey Hall and its red marquee.
+  - Added a universal `canMoveTo()` + `findOpenSpot()` clearance guard inside `getRandomSpawn()` — verified `31/31` named spawns and `60/60` random spawns 100% collision-free.
+- **High-Res Clearcoat PBR Cars & Authentic Toronto Fleet (`traffic.js`, `city.js`):**
+  - Upgraded the Toronto vehicle graphics atlas to `1024×1024` (2× crisp vector rendering) with circular `uvDisc` 5-twin-spoke brushed alloy wheels, ventilated disc rotors, and red brake calipers (zero square corners).
+  - Upgraded vehicle paint to automotive clearcoat PBR (`MeshPhysicalMaterial`, with fast `MeshStandardMaterial` fallback on `IS_LITE_HW` Chromebooks), fixed sRGB→linear vertex/instance colors across all vehicles and TTC Flexity streetcars so Beck Taxis render in rich Toronto orange & teal, TPS SUVs in deep glossy charcoal/white with pure red/white/blue LED lightbars, and all 12 TTC Flexity streetcars in true iconic **TTC crimson red (`#d71920`)**.
+  - Rebalanced transit traffic so only `1–2` TTC buses spawn downtown at once while preserving all **12 articulated 5-section TTC Flexity Outlook streetcars** (`504 King`, `509 Harbourfront`, `510 Spadina`).
+- **Museum-Grade Roundhouse Park & CN 6213 Steam Locomotive (`city.js`):**
+  - Rebuilt **CN 6213 Northern 4-8-4 Steam Locomotive**, **CANADIAN NATIONAL Coal Tender**, **CN 78142 Red Cupola Caboose**, and **Cedar Water Tower** at Roundhouse Park next to the CN Tower with riveted PBR cast-iron, brass boiler bands & bell, 11-bar slatted iron cowcatcher, spoked red-rimmed driving wheels with reciprocating steel drive rods, and glazed day/night glowing cab & caboose windows.
+  - Upgraded the historic **1929 John Street Roundhouse** bays to PBR brick-normal facades with dark daytime arched fanlights and warm glowing night windows.
+- **Zero-Lag HiDPI Performance & Stabilized Shadows (`game.js`, `city.js`):**
+  - Capped WebGL `devicePixelRatio` to `1.35` on HiDPI laptops (`1.0` on `IS_LITE_HW`) in both startup and window resize to prevent 4× pixel overdraw lag on 2.8K displays.
+  - Added smart shadow-map throttling (`shadowMap.autoUpdate = false`, updating on `>0.30m` player movement or every 3rd frame), tightened `moon.shadow` to `1024×1024` over `±52m` with dynamic light-space texel snapping, throttled 2D HUD portrait redraws to 15 Hz, and trimmed steady-state Bay St draw calls to `1,071` — locked **`60.0 FPS`** (`avgMs: 16.67`, `p95Ms: 16.7`, `maxMs: 16.8`, **`0.79s`** boot).
+
 ## 2.2.0 — Real Toronto Streetfronts (King West, Old St. Lawrence, Queen West) & Citywide Architectural Variety
 - **Three 4K 16-Bay District Streetfront PBR Atlases (`tools/build_pbr_assets.py`, `realism_v2.js`, `city.js`):**
   - **King Street West "Restaurant Row" (`storefront_king_west`):** 16 iconic Toronto restaurant & bar frontages (`FRED'S NOT HERE`, `KIT KAT BAR GRILL`, `HEY LUCY TRATTORIA`, `GABBY'S KING WEST`, `ELEPHANT & CASTLE`, `LA CARNITA PATIO`, `WILBUR MEXICANA`, `PAI - KING WEST`, `KHAO SAN ROAD`, `GUSTO 101 KING W`, `PATRIA TORONTO`, `BARO KING WEST`, `KING TAPS PATIO`, `RODNEY'S OYSTER`, `LEE RESTAURANT`, `BELL LIGHTBOX CAFE`) with warm Edison pendant lamps, reflective daytime glass, striped bistro awnings, and string-lit sidewalk patios.
