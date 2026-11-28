@@ -1796,16 +1796,16 @@
     };
     scene.add(sky);
 
-    // Stars (visible at night)
+    // Stars (visible at night — opaque renderOrder=-99 right after sky so buildings ALWAYS occlude them!)
     const starPos = [];
     for (let i = 0; i < 1400; i++) {
       const th = hash(i * 1.3) * Math.PI * 2;
-      const ph = Math.acos(1 - hash(i * 2.7) * 0.9); // upper hemisphere only
-      starPos.push(3400 * Math.sin(ph) * Math.cos(th), 3400 * Math.cos(ph) + 60, 3400 * Math.sin(ph) * Math.sin(th));
+      const ph = Math.acos(1 - hash(i * 2.7) * 0.88); // upper hemisphere only
+      starPos.push(2200 * Math.sin(ph) * Math.cos(th), 2200 * Math.cos(ph) + 60, 2200 * Math.sin(ph) * Math.sin(th));
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 2.2, sizeAttenuation: false, fog: false, depthWrite: false, depthTest: false, transparent: true, opacity: 0.8 }));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xb8c8f5, size: 1.8, sizeAttenuation: false, fog: false, depthWrite: false, depthTest: false, transparent: false }));
     stars.frustumCulled = false;
     stars.renderOrder = -99;
     stars.onBeforeRender = function (r, s, cam) {
@@ -2324,6 +2324,7 @@
     // ---------- Roads ----------
     const asphaltTex = makeGroundTexture('asphalt');
     const roadGB = new GeoBuilder();
+    const walkwayGB = new GeoBuilder();
     const lineGB = new GeoBuilder();
     const deckGB = new GeoBuilder();
     const lampSpots = [];
@@ -2536,7 +2537,9 @@
         }
         return;
       }
-      const y = MAJOR[r.t] ? 0.05 : (r.t === 'service' ? 0.03 : 0.04);
+      const isWalkway = (r.t === 'pedestrian' || r.t === 'living_street');
+      // Strict non-overlapping elevation ladder: ground(0.00) < park turf(0.020) < pedestrian walkways/park plazas(0.028) < service(0.038) < minor road(0.046) < major road(0.054) < lane markings(0.066)
+      const y = isWalkway ? 0.028 : (MAJOR[r.t] ? 0.054 : (r.t === 'service' ? 0.038 : 0.046));
 
       // Clip ground roads at the open rail cut (they continue only over a bridge deck). Long OSM
       // segments are checked every 2 m so a segment can't span the cut between two endpoints.
@@ -2560,7 +2563,7 @@
       if (curRoadSeg.length >= 2) cleanRoadPts.push(curRoadSeg);
 
       cleanRoadPts.forEach(seg => {
-        ribbon(roadGB, seg, r.w, y, 8);
+        ribbon(isWalkway ? walkwayGB : roadGB, seg, r.w, y, 8);
         groundRoads.push({ pts: seg, w: r.w, t: r.t, y, id: ri, n: r.n || '' });
         for (let i = 0; i < seg.length - 1; i++) addRoadSeg(seg[i][0], seg[i][1], seg[i + 1][0], seg[i + 1][1], r.w / 2, ri);
       });
@@ -2627,10 +2630,10 @@
       { t: 'primary', w: 14, pts: [[106.2, -72.3], [125.2, -8.0], [144.2, 56.2]], n: 'York Street' }
     ];
     roadConnectors.forEach(r => {
-      ribbon(roadGB, r.pts, r.w, 0.05, 8);
-      ribbon(lineGB, offsetLine(r.pts, 0.11), 0.09, 0.06, 4);
-      ribbon(lineGB, offsetLine(r.pts, -0.11), 0.09, 0.06, 4);
-      groundRoads.push({ pts: r.pts, w: r.w, t: r.t, y: 0.05, n: r.n || '', id: 9980 + groundRoads.length });
+      ribbon(roadGB, r.pts, r.w, 0.054, 8);
+      ribbon(lineGB, offsetLine(r.pts, 0.11), 0.09, 0.066, 4);
+      ribbon(lineGB, offsetLine(r.pts, -0.11), 0.09, 0.066, 4);
+      groundRoads.push({ pts: r.pts, w: r.w, t: r.t, y: 0.054, n: r.n || '', id: 9980 + groundRoads.length });
       for (let i = 0; i < r.pts.length - 1; i++) addRoadSeg(r.pts[i][0], r.pts[i][1], r.pts[i + 1][0], r.pts[i + 1][1], r.w / 2, 9980);
     });
 
@@ -2648,6 +2651,12 @@
     const roadMesh = new THREE.Mesh(roadGB.build(), roadMat);
     roadMesh.receiveShadow = true;
     scene.add(roadMesh);
+    if (walkwayGB.pos.length) {
+      const walkwayMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({ color: 0xb8bec8, roughness: 0.86 });
+      const walkwayMesh = new THREE.Mesh(walkwayGB.build(), walkwayMat);
+      walkwayMesh.receiveShadow = true;
+      scene.add(walkwayMesh);
+    }
     const lineMesh = new THREE.Mesh(lineGB.build(), new THREE.MeshStandardMaterial({ color: 0xd9a514, roughness: 0.5 }));
     lineMesh.receiveShadow = true;
     scene.add(lineMesh);
@@ -3110,7 +3119,10 @@
     }
 
     // ---------- Buildings ----------
-    const STYLES = ['glass', 'office', 'brick', 'dark', 'stone', 'concrete', 'warehouse', 'victorian', 'condo'];
+    const STYLES = [
+      'glass', 'office', 'brick', 'dark', 'stone', 'concrete', 'warehouse', 'victorian', 'condo',
+      'rbp_gold', 'td_black', 'fcp_marble', 'scotia_red', 'cibc_diagrid', 'cbc_red'
+    ];
     const facadeMats = {};
     const FACADE_CHUNK = 480;
     const facadeChunks = {};
@@ -3126,22 +3138,31 @@
     };
     const facadeGB = {};
     STYLES.forEach((s, i) => {
-      facadeMats[s] = (_hasPbrV2 && window.FOD2_PBR.makePbrFacadeMaterial(s)) || makeFacade(s, i * 17 + 3);
+      const fallbackStyle = (s === 'rbp_gold' || s === 'cibc_diagrid') ? 'glass'
+        : (s === 'td_black' ? 'dark'
+        : (s === 'fcp_marble' || s === 'scotia_red' ? 'stone'
+        : (s === 'cbc_red' ? 'brick' : s)));
+      facadeMats[s] = (_hasPbrV2 && window.FOD2_PBR.makePbrFacadeMaterial(s)) || makeFacade(fallbackStyle, i * 17 + 3);
       facadeChunks[s] = new Map();
       // Keep facadeGB[s] as fallback alias routed to (0,0) chunk
       facadeGB[s] = getFacadeGB(s, 0, 0);
     });
-    const shopMat = makeStorefront(41);
+    const shopMat = (_hasPbrV2 && window.FOD2_PBR.makePbrStorefrontMaterial && window.FOD2_PBR.makePbrStorefrontMaterial()) || makeStorefront(41);
     dayNightControllers.push((isDay) => {
       STYLES.forEach(s => {
         const m = facadeMats[s];
         if (!m) return;
-        const glassy = (s === 'glass' || s === 'condo' || s === 'dark');
+        const isGold = (s === 'rbp_gold');
+        const isCibc = (s === 'cibc_diagrid');
+        const isTd = (s === 'td_black');
+        const glassy = (s === 'glass' || s === 'condo' || s === 'dark' || isGold || isCibc || isTd);
         m.emissiveIntensity = isDay ? 0.0 : 1.05;
-        m.envMapIntensity = isDay ? (glassy ? 1.25 : 0.32) : (glassy ? 0.65 : 0.24);
+        m.envMapIntensity = isDay
+          ? (isGold ? 1.65 : (isCibc ? 1.42 : (isTd ? 1.05 : (glassy ? 1.25 : 0.34))))
+          : (isGold ? 0.95 : (glassy ? 0.65 : 0.24));
       });
-      shopMat.emissiveIntensity = isDay ? 0.08 : 1.25;
-      shopMat.envMapIntensity = isDay ? 0.28 : 0.25;
+      shopMat.emissiveIntensity = isDay ? 0.03 : 1.22;
+      shopMat.envMapIntensity = isDay ? 0.82 : 0.42;
     });
     const shopGB = new GeoBuilder();
     const capGB = new GeoBuilder();   // parapets + cornices
@@ -3642,13 +3663,14 @@
       }
       return null;
     }
-    // Buildings whose real look is distinctive enough to hard-code
+    // Buildings whose real look is distinctive enough to hard-code (v2.1 unmistakable Toronto architecture)
     const NAMED_LOOK = [
-      [/^(TD (North|South|West) Tower|Toronto Dominion Bank Tower|TD Terrace)$/, 'dark', [0.72, 0.74, 0.78]],   // Mies' stark black steel
-      [/^Royal Bank Plaza (North|South) Tower$/, 'glass', [2.25, 1.68, 0.58]],                                    // iconic 24k gold glass
-      [/^First Canadian Place$/, 'stone', [1.52, 1.54, 1.58]],                                                    // brilliant white cladding
-      [/^Scotia Plaza$/, 'stone', [1.40, 0.45, 0.40]],                                                            // iconic polished red granite
-      [/^Canadian Broadcasting Centre$/, 'brick', [1.55, 0.35, 0.35]],                                            // CBC's iconic bright red grid
+      [/^(TD (North|South|West) Tower|Toronto Dominion Bank Tower|TD Canada Trust Tower|TD Terrace)$/, 'td_black', [1.0, 1.0, 1.0]], // Mies van der Rohe jet-black I-beam steel
+      [/^Royal Bank Plaza (North|South) Tower$/, 'rbp_gold', [1.0, 1.0, 1.0]],                                    // iconic 24k gold sawtooth glass
+      [/^First Canadian Place$/, 'fcp_marble', [1.0, 1.0, 1.0]],                                                  // Carrara white marble vertical piers
+      [/^Scotia Plaza$/, 'scotia_red', [1.0, 1.0, 1.0]],                                                          // polished red Napoleon granite
+      [/^Canadian Broadcasting Centre$/, 'cbc_red', [1.0, 1.0, 1.0]],                                             // CBC's iconic crimson structural steel grid
+      [/^Commerce Court West$/, 'glass', [1.10, 1.16, 1.22]],                                                     // I.M. Pei stainless steel & silver glass
       [/^Royal Alexandra Theatre$|^Princess of Wales Theatre$/, 'stone', [1.18, 1.12, 1.02]],                     // King West Beaux-Arts theatres
       [/^Bell Lightbox$/, 'dark', [0.82, 0.86, 0.94]],                                                            // TIFF Bell Lightbox dark steel/glass podium
       [/^Festival Tower$/, 'glass', [0.85, 0.98, 1.15]],                                                          // TIFF Festival Tower crystal glass
@@ -3661,7 +3683,7 @@
       [/^Commerce Court North$|^Bank of Nova Scotia$|^Royal Bank Building$|^Traders Bank$|^Dominion Public|^Canadian Pacific Building$|^Prudential House$/, 'stone', [1.22, 1.16, 1.02]],
       [/^Sun Life/, 'glass', [0.78, 0.96, 1.24]],                                                                 // Sun Life Financial blue reflective glass
       [/^Simcoe Place$|^RBC Centre$|^The Ritz-Carlton/, 'glass', [0.82, 1.04, 1.18]],                             // Front & Wellington glass towers
-      [/^CIBC Square/, 'glass', [0.68, 1.25, 1.22]],
+      [/^CIBC Square/, 'cibc_diagrid', [1.0, 1.0, 1.0]],                                                          // WilkinsonEyre diamond-pleated glass
       [/^MuchMusic|^CHUM 104\.5|^Canada Permanent|^Imperial Life|^Continental Building|^The Canadian Press|^Northern Ontario/, 'stone', [1.22, 1.15, 1.02]],
       [/^Toronto Club$|^The National Club$|^Toronto Fire Station 332$|^Steele Briggs|^240 Richmond|^230 Richmond|^205 Richmond|^Purman Building/, 'victorian', [1.06, 0.86, 0.78]],
       [/^Queen Richmond Centre West|^Picasso Condos|^Three Hundred Front/, 'condo', [1.14, 1.18, 1.24]],
@@ -5407,6 +5429,70 @@
       skyParkGrp.add(spLawn);
       crowns.add(skyParkGrp);
 
+      // 6. Iconic Illuminated Toronto Financial District Skyline Crown Logos (BMO, Scotiabank, TD, RBC, CIBC)
+      const crownSignMats = [];
+      function addSkylineLogo(cx, cz, topY, halfW, halfD, label, bgHex, fgHex, accentHex, signW, signH) {
+        const cv = document.createElement('canvas');
+        cv.width = 512; cv.height = 160;
+        const c = cv.getContext('2d');
+        c.fillStyle = bgHex;
+        c.fillRect(0, 0, 512, 160);
+        if (accentHex) {
+          c.fillStyle = accentHex;
+          c.fillRect(10, 10, 492, 140);
+          c.fillStyle = bgHex;
+          c.fillRect(18, 18, 476, 124);
+        }
+        c.fillStyle = fgHex;
+        c.font = '900 ' + (label.length <= 3 ? '98px' : (label.length <= 5 ? '84px' : '64px')) + ' system-ui, -apple-system, Arial, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(label, 256, 84);
+        const tex = new THREE.CanvasTexture(cv);
+        if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+        const smat = new THREE.MeshStandardMaterial({
+          map: tex,
+          emissive: 0xffffff,
+          emissiveMap: tex,
+          emissiveIntensity: 0.85,
+          roughness: 0.35,
+          metalness: 0.1
+        });
+        crownSignMats.push(smat);
+        const grp = new THREE.Group();
+        grp.position.set(cx, topY, cz);
+        grp.rotation.y = GRID_YAW;
+        const geo = new THREE.PlaneGeometry(signW, signH);
+        // Place on all 4 skyline faces (N, S, E, W)
+        [
+          [0, 0, halfD + 0.6, 0],
+          [0, 0, -halfD - 0.6, Math.PI],
+          [halfW + 0.6, 0, 0, Math.PI / 2],
+          [-halfW - 0.6, 0, 0, -Math.PI / 2]
+        ].forEach(([ox, oy, oz, ry]) => {
+          const p = new THREE.Mesh(geo, smat);
+          p.position.set(ox, oy, oz);
+          p.rotation.y = ry;
+          grp.add(p);
+        });
+        crowns.add(grp);
+      }
+      // First Canadian Place -> BMO
+      addSkylineLogo(147.6, -525.1, 286.5, 29.5, 28.5, 'BMO', '#0b3b75', '#ffffff', '#e11d48', 28, 8.8);
+      // Scotia Plaza -> Scotiabank
+      addSkylineLogo(315.9, -612.1, 270.0, 23.0, 32.0, 'Scotiabank', '#b91c1c', '#ffffff', '#f87171', 28, 7.6);
+      // Toronto Dominion Bank Tower & TD Canada Trust Tower -> TD
+      addSkylineLogo(209.9, -397.3, 217.5, 36.0, 26.0, 'TD', '#16a34a', '#ffffff', '#dcfce7', 16, 10.5);
+      addSkylineLogo(385.0, -271.6, 255.0, 31.0, 31.0, 'TD', '#16a34a', '#ffffff', '#dcfce7', 16, 10.5);
+      // Royal Bank Plaza South -> RBC
+      addSkylineLogo(300.3, -258.3, 175.0, 25.0, 33.0, 'RBC', '#003da5', '#facc15', '#fbbf24', 22, 8.5);
+      // Commerce Court West & CIBC Square North -> CIBC
+      addSkylineLogo(320.7, -470.4, 233.0, 24.0, 33.0, 'CIBC', '#881337', '#ffffff', '#f59e0b', 24, 8.2);
+      addSkylineLogo(470.4, -26.0, 241.5, 25.5, 26.5, 'CIBC', '#881337', '#ffffff', '#f59e0b', 24, 8.2);
+      dayNightControllers.push((isDay) => {
+        crownSignMats.forEach(m => { m.emissiveIntensity = isDay ? 0.22 : 1.05; });
+      });
+
       scene.add(crowns);
     }
 
@@ -6842,9 +6928,9 @@
       const opPoly = [
         [-385, 175], [-310, 175], [-310, 238], [-385, 238]
       ];
-      // Light-grey granite esplanade paving
-      const opPavingMat = new THREE.MeshStandardMaterial({ color: 0xc8cdd5, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-      const opPlaza = new THREE.Mesh(capGeo(opPoly, () => 0.05), opPavingMat);
+      // Light-grey granite esplanade paving (strictly below car roads)
+      const opPavingMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({ color: 0xc8cdd5, roughness: 0.8 });
+      const opPlaza = new THREE.Mesh(capGeo(opPoly, () => 0.026), opPavingMat);
       opPlaza.receiveShadow = true;
       scene.add(opPlaza);
 
@@ -8271,28 +8357,39 @@
     {
       const dpsGrp = new THREE.Group();
 
-      // 1. Light-Grey Granite Flagstone Civic Plaza Base
+      // 1. Light-Grey Granite Flagstone Civic Plaza Base (strictly below car roads y=0.046..0.054)
       const dpsPlazaPoly = [
         [-358, -315], [-258, -315], [-258, -225], [-358, -225]
       ];
       const dpsPlazaMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
-        color: 0xc8cdd5, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        color: 0xc8cdd5, roughness: 0.8
       });
-      dpsPlazaMat.polygonOffset = true; dpsPlazaMat.polygonOffsetFactor = -1; dpsPlazaMat.polygonOffsetUnits = -1;
-      const dpsPlazaMesh = new THREE.Mesh(capGeo(dpsPlazaPoly, () => 0.05), dpsPlazaMat);
+      const dpsPlazaMesh = new THREE.Mesh(capGeo(dpsPlazaPoly, () => 0.020), dpsPlazaMat);
       dpsPlazaMesh.receiveShadow = true;
       dpsGrp.add(dpsPlazaMesh);
 
-      // 2. The Great Lawn (Signature Urban Green Space — real photographic PBR park turf!)
+      // 2. The Great Lawn (Signature Urban Green Space — real photographic PBR park turf framed by low granite curbs!)
       const dpsLawnPoly = [
         [-338, -298], [-278, -298], [-278, -242], [-338, -242]
       ];
       const dpsTurfMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
-        color: 0x224d1a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        color: 0x224d1a, roughness: 0.95
       });
-      const dpsLawnMesh = new THREE.Mesh(capGeo(dpsLawnPoly, () => 0.08), dpsTurfMat);
+      const dpsLawnMesh = new THREE.Mesh(capGeo(dpsLawnPoly, () => 0.030), dpsTurfMat);
       dpsLawnMesh.receiveShadow = true;
       dpsGrp.add(dpsLawnMesh);
+      // Low architectural granite lawn border curbs so the Great Lawn edge reads crisply against the plaza
+      const lawnEdgeMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('concrete')) || new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.72 });
+      [
+        [-308, -298, 60.6, 0.16, 0.55],
+        [-308, -242, 60.6, 0.16, 0.55],
+        [-338, -270, 0.55, 0.16, 56.0],
+        [-278, -270, 0.55, 0.16, 56.0]
+      ].forEach(([cx, cz, w, h, d]) => {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lawnEdgeMat);
+        curb.position.set(cx, h * 0.5 + 0.02, cz);
+        dpsGrp.add(curb);
+      });
 
       // Gentle rolling grassy lawn berms along the perimeter
       const dpsBermMat = dpsTurfMat;
@@ -8932,13 +9029,13 @@
       });
 
       // Stone ceremonial entrance plaza / forecourt facing King Street East
-      const plazaMat = new THREE.MeshStandardMaterial({
-        color: 0xd4cebe, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      const plazaMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
+        color: 0xd4cebe, roughness: 0.8
       });
       const churchPlazaPoly = [
         [738, -670], [766, -674], [766, -681.5], [738, -681.5]
       ];
-      const churchPlazaMesh = new THREE.Mesh(capGeo(churchPlazaPoly, () => 0.06), plazaMat);
+      const churchPlazaMesh = new THREE.Mesh(capGeo(churchPlazaPoly, () => 0.026), plazaMat);
       churchPlazaMesh.receiveShadow = true;
       cathedGrp.add(churchPlazaMesh);
 
@@ -9188,14 +9285,14 @@
       const parkPoly = [
         [770, -758], [915, -758], [915, -721], [770, -676]
       ];
-      const parkTurfMat = new THREE.MeshStandardMaterial({
-        color: 0x224a1b, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      const parkTurfMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
+        color: 0x224a1b, roughness: 0.95
       });
-      const parkGrassMesh = new THREE.Mesh(capGeo(parkPoly, () => 0.06), parkTurfMat);
+      const parkGrassMesh = new THREE.Mesh(capGeo(parkPoly, () => 0.020), parkTurfMat);
       parkGrassMesh.receiveShadow = true;
       cathedGrp.add(parkGrassMesh);
 
-      const bermMat = new THREE.MeshStandardMaterial({ color: 0x26551e, roughness: 0.95 });
+      const bermMat = parkTurfMat;
       [
         { cx: 805, cz: -695, rx: 16, rz: 8, h: 0.75 },
         { cx: 875, cz: -720, rx: 20, rz: 10, h: 0.85 },
@@ -9204,13 +9301,13 @@
       ].forEach(b => {
         const berm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), bermMat);
         berm.scale.set(b.rx, b.h, b.rz);
-        berm.position.set(b.cx, 0.05, b.cz);
+        berm.position.set(b.cx, 0.02, b.cz);
         cathedGrp.add(berm);
       });
 
       // Crushed Honey Gravel Serpentine Paths
       const gravelMat = new THREE.MeshStandardMaterial({
-        color: 0xd4be9c, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        color: 0xd4be9c, roughness: 0.85
       });
       const paths = [
         [[772, -682], [805, -692], [835, -702], [875, -714], [923, -729]],
@@ -9230,7 +9327,7 @@
             [p2[0] + nx, p2[1] + nz], [p2[0] - nx, p2[1] - nz]
           ];
           if (polyArea(quad) < 0) quad.reverse();
-          const pMesh = new THREE.Mesh(capGeo(quad, () => 0.08), gravelMat);
+          const pMesh = new THREE.Mesh(capGeo(quad, () => 0.028), gravelMat);
           pMesh.receiveShadow = true;
           cathedGrp.add(pMesh);
         }
@@ -9328,30 +9425,31 @@
       gnomonMesh.position.set(rgx, 1.18, rgz);
       cathedGrp.add(gnomonMesh);
 
-      // C. Mature Heritage Tree Canopy (Oaks, Maples, Horse Chestnuts)
-      const oakFoliageMat1 = new THREE.MeshStandardMaterial({ color: 0x22551e, roughness: 0.95 });
-      const oakFoliageMat2 = new THREE.MeshStandardMaterial({ color: 0x2d6824, roughness: 0.95 });
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2516, roughness: 0.85 });
+      // C. Mature Heritage Tree Canopy (Oaks, Maples, Horse Chestnuts — real multi-leaf PBR instanced trees!)
       const stJamesTrees = [
         [782, -690, 4.2], [795, -705, 4.8], [808, -692, 3.8], [815, -720, 4.5],
         [822, -700, 4.0], [848, -705, 4.6], [855, -725, 5.0], [862, -708, 4.2],
         [895, -722, 4.5], [905, -735, 5.2], [915, -732, 4.0], [912, -748, 4.6],
         [785, -735, 4.8], [865, -745, 4.4], [835, -748, 4.0]
       ];
-      stJamesTrees.forEach(([tx, tz, rad], ti) => {
-        const th = rad * 2.2;
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, th * 0.6, 8), trunkMat);
-        trunk.position.set(tx, th * 0.3, tz);
-        cathedGrp.add(trunk);
-        const folMat = ti % 2 === 0 ? oakFoliageMat1 : oakFoliageMat2;
-        const fol1 = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), folMat);
-        fol1.scale.set(1.1, 1.2, 1.1);
-        fol1.position.set(tx, th * 0.75, tz);
-        cathedGrp.add(fol1);
-        const fol2 = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.75, 10, 8), folMat);
-        fol2.position.set(tx + rad * 0.3, th * 0.9, tz - rad * 0.2);
-        cathedGrp.add(fol2);
-      });
+      if (_hasPbrV2 && window.FOD2_PBR.addRealisticParkTrees) {
+        window.FOD2_PBR.addRealisticParkTrees(cathedGrp, stJamesTrees.map(([tx, tz, rad], ti) => ({ x: tx, z: tz, s: rad * 0.34, ry: ti * 1.7 })));
+      } else {
+        const oakFoliageMat1 = new THREE.MeshStandardMaterial({ color: 0x22551e, roughness: 0.95 });
+        const oakFoliageMat2 = new THREE.MeshStandardMaterial({ color: 0x2d6824, roughness: 0.95 });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2516, roughness: 0.85 });
+        stJamesTrees.forEach(([tx, tz, rad], ti) => {
+          const th = rad * 2.2;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, th * 0.6, 8), trunkMat);
+          trunk.position.set(tx, th * 0.3, tz);
+          cathedGrp.add(trunk);
+          const folMat = ti % 2 === 0 ? oakFoliageMat1 : oakFoliageMat2;
+          const fol1 = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), folMat);
+          fol1.scale.set(1.1, 1.2, 1.1);
+          fol1.position.set(tx, th * 0.75, tz);
+          cathedGrp.add(fol1);
+        });
+      }
 
       // D. Victorian Heritage Park Benches & Gas Lamps
       const vBenchMat = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.7 });
@@ -9575,14 +9673,14 @@
       {
         const berczyGrp = new THREE.Group();
 
-        // Full park turf base layer across entire parcel
-        const bGrassMat = new THREE.MeshStandardMaterial({
-          color: 0x234419, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        // Full park turf base layer across entire parcel (strictly below car roads)
+        const bGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
+          color: 0x234419, roughness: 0.95
         });
         const fullParkPoly = [
           [608.3, -454.6], [719.0, -484.5], [726.5, -471.5], [626.3, -394.4]
         ];
-        const bGrassMesh = new THREE.Mesh(capGeo(fullParkPoly, () => 0.05), bGrassMat);
+        const bGrassMesh = new THREE.Mesh(capGeo(fullParkPoly, () => 0.020), bGrassMat);
         bGrassMesh.receiveShadow = true;
         berczyGrp.add(bGrassMesh);
 
@@ -9590,15 +9688,15 @@
         const westPlazaPoly = [
           [608.3, -454.6], [660.0, -468.5], [660.0, -418.0], [626.3, -394.4]
         ];
-        const plazaPavingMat = new THREE.MeshStandardMaterial({
-          color: 0xc8cdd5, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        const plazaPavingMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
+          color: 0xc8cdd5, roughness: 0.8
         });
-        const bPlazaMesh = new THREE.Mesh(capGeo(westPlazaPoly, () => 0.06), plazaPavingMat);
+        const bPlazaMesh = new THREE.Mesh(capGeo(westPlazaPoly, () => 0.028), plazaPavingMat);
         bPlazaMesh.receiveShadow = true;
         berczyGrp.add(bPlazaMesh);
 
         // 2. Rolling grassy berms in Eastern Parkland (X=660 to 725)
-        const bBermMat = new THREE.MeshStandardMaterial({ color: 0x2d5a22, roughness: 0.95 });
+        const bBermMat = bGrassMat;
         [
           { cx: 685, cz: -465, rx: 14, rz: 6, h: 0.75 },
           { cx: 706, cz: -472, rx: 12, rz: 5, h: 0.7 },
@@ -9808,22 +9906,26 @@
           berczyGrp.add(bird);
         });
 
-        // 7. London Plane Trees & Modern Park Benches
-        const planeFoliageMat = new THREE.MeshStandardMaterial({ color: 0x2e6b26, roughness: 0.9 });
-        const planeTrunkMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.7 });
+        // 7. London Plane Trees & Modern Park Benches (multi-leaf PBR instanced trees!)
         const berczyTrees = [
           [625, -444, 3.4], [628, -406, 3.4], [650, -458, 3.8], [650, -412, 3.6],
           [675, -468, 3.8], [675, -425, 3.8], [700, -476, 3.6], [702, -448, 3.6]
         ];
-        berczyTrees.forEach(([tx, tz, rad]) => {
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 4.2, 8), planeTrunkMat);
-          trunk.position.set(tx, 2.1, tz);
-          berczyGrp.add(trunk);
-          const fol = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), planeFoliageMat);
-          fol.scale.set(1.1, 1.2, 1.1);
-          fol.position.set(tx, 4.6, tz);
-          berczyGrp.add(fol);
-        });
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticParkTrees) {
+          window.FOD2_PBR.addRealisticParkTrees(berczyGrp, berczyTrees.map(([tx, tz, rad], ti) => ({ x: tx, z: tz, s: rad * 0.36, ry: ti * 1.9 })));
+        } else {
+          const planeFoliageMat = new THREE.MeshStandardMaterial({ color: 0x2e6b26, roughness: 0.9 });
+          const planeTrunkMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.7 });
+          berczyTrees.forEach(([tx, tz, rad]) => {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 4.2, 8), planeTrunkMat);
+            trunk.position.set(tx, 2.1, tz);
+            berczyGrp.add(trunk);
+            const fol = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), planeFoliageMat);
+            fol.scale.set(1.1, 1.2, 1.1);
+            fol.position.set(tx, 4.6, tz);
+            berczyGrp.add(fol);
+          });
+        }
 
         const bBenchMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
         const bWoodSeat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.75 });
@@ -9864,43 +9966,44 @@
     {
       const csGrp = new THREE.Group();
       const csCenter = [-805.0, -15.0];
+      // Inset cleanly inside Wellington St W & Clarence Square curbs so turf NEVER overlaps car asphalt
       const csPoly = [
-        [-855, -60], [-765, -60], [-765, 25], [-855, 25]
+        [-846, -50], [-774, -50], [-774, 16], [-846, 16]
       ];
-      const csGrassMat = new THREE.MeshStandardMaterial({
-        color: 0x1d3d16, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      const csGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
+        color: 0x1d3d16, roughness: 0.95
       });
-      const csGrassMesh = new THREE.Mesh(capGeo(csPoly, () => 0.06), csGrassMat);
+      const csGrassMesh = new THREE.Mesh(capGeo(csPoly, () => 0.020), csGrassMat);
       csGrassMesh.receiveShadow = true;
       csGrp.add(csGrassMesh);
 
       // Four quadrant mounded lawn berms
-      const csBermMat = new THREE.MeshStandardMaterial({ color: 0x22491b, roughness: 0.95 });
+      const csBermMat = csGrassMat;
       [
-        [-830, -40], [-785, -40], [-830, 8], [-785, 8]
+        [-828, -36], [-788, -36], [-828, 4], [-788, 4]
       ].forEach(([cx, cz]) => {
         const berm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), csBermMat);
-        berm.scale.set(16, 0.85, 12);
-        berm.position.set(cx, 0.05, cz);
+        berm.scale.set(14, 0.85, 10);
+        berm.position.set(cx, 0.02, cz);
         csGrp.add(berm);
       });
 
       // Central circular stone plaza (diameter 16m)
-      const csPlazaMat = new THREE.MeshStandardMaterial({
-        color: 0xc4beaf, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      const csPlazaMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
+        color: 0xc4beaf, roughness: 0.8
       });
       const csPlaza = new THREE.Mesh(new THREE.CircleGeometry(8.0, 32), csPlazaMat);
       csPlaza.rotation.x = -Math.PI / 2;
-      csPlaza.position.set(csCenter[0], 0.08, csCenter[1]);
+      csPlaza.position.set(csCenter[0], 0.028, csCenter[1]);
       csPlaza.receiveShadow = true;
       csGrp.add(csPlaza);
 
       // Diagonal radial crushed gravel paths to the four corners of Clarence Square
       const csPathMat = new THREE.MeshStandardMaterial({
-        color: 0xd4be9c, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        color: 0xd4be9c, roughness: 0.85
       });
       const radialCorners = [
-        [-850, -55], [-770, -55], [-850, 20], [-770, 20]
+        [-843, -47], [-777, -47], [-843, 13], [-777, 13]
       ];
       radialCorners.forEach(([cx, cz]) => {
         const dx = cx - csCenter[0], dz = cz - csCenter[1];
@@ -9912,7 +10015,7 @@
           [cx + nx, cz + nz], [cx - nx, cz - nz]
         ];
         if (polyArea(quad) < 0) quad.reverse();
-        const pMesh = new THREE.Mesh(capGeo(quad, () => 0.08), csPathMat);
+        const pMesh = new THREE.Mesh(capGeo(quad, () => 0.028), csPathMat);
         pMesh.receiveShadow = true;
         csGrp.add(pMesh);
       });
@@ -9941,32 +10044,36 @@
       fTopSpout.position.set(csCenter[0], 2.9, csCenter[1]);
       csGrp.add(fTopSpout);
 
-      // Towering 150-Year-Old Mature Canopy Trees (Massive American Elms & Sugar Maples)
-      const csTrunkMat = new THREE.MeshStandardMaterial({ color: 0x332214, roughness: 0.85 });
-      const csFoliageMat1 = new THREE.MeshStandardMaterial({ color: 0x1f4717, roughness: 0.95 });
-      const csFoliageMat2 = new THREE.MeshStandardMaterial({ color: 0x27591e, roughness: 0.95 });
+      // Towering 150-Year-Old Mature Canopy Trees (inset safely inside Clarence Square park curbs, real multi-leaf PBR trees!)
       const csTrees = [
-        [-840, -50, 5.0], [-815, -52, 5.4], [-785, -50, 4.8],
-        [-845, -28, 5.2], [-770, -28, 5.0], [-845, -2, 5.2], [-770, -2, 4.8],
-        [-840, 16, 5.0], [-815, 18, 5.5], [-785, 16, 4.8],
-        [-820, -32, 4.5], [-795, -32, 4.5], [-820, 0, 4.5], [-795, 0, 4.5]
-      ];
-      csTrees.forEach(([tx, tz, rad], ti) => {
-        const th = rad * 2.4;
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, th * 0.65, 8), csTrunkMat);
-        trunk.position.set(tx, th * 0.32, tz);
-        csGrp.add(trunk);
-        const fMat = ti % 2 === 0 ? csFoliageMat1 : csFoliageMat2;
-        const crown = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), fMat);
-        crown.scale.set(1.2, 1.1, 1.2);
-        crown.position.set(tx, th * 0.8, tz);
-        csGrp.add(crown);
-      });
+        [-836, -42, 4.6], [-815, -44, 5.0], [-786, -42, 4.5],
+        [-838, -24, 4.8], [-782, -24, 4.6], [-838, -2, 4.8], [-782, -2, 4.5],
+        [-836, 10, 4.6], [-815, 11, 5.0], [-786, 10, 4.5],
+        [-820, -30, 4.4], [-795, -30, 4.4], [-820, 0, 4.4], [-795, 0, 4.4]
+      ].filter(([tx, tz]) => !onRoad(tx, tz, -1.8));
+      if (_hasPbrV2 && window.FOD2_PBR.addRealisticParkTrees) {
+        window.FOD2_PBR.addRealisticParkTrees(csGrp, csTrees.map(([tx, tz, rad], ti) => ({ x: tx, z: tz, s: rad * 0.34, ry: ti * 1.5 })));
+      } else {
+        const csTrunkMat = new THREE.MeshStandardMaterial({ color: 0x332214, roughness: 0.85 });
+        const csFoliageMat1 = new THREE.MeshStandardMaterial({ color: 0x1f4717, roughness: 0.95 });
+        const csFoliageMat2 = new THREE.MeshStandardMaterial({ color: 0x27591e, roughness: 0.95 });
+        csTrees.forEach(([tx, tz, rad], ti) => {
+          const th = rad * 2.4;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, th * 0.65, 8), csTrunkMat);
+          trunk.position.set(tx, th * 0.32, tz);
+          csGrp.add(trunk);
+          const fMat = ti % 2 === 0 ? csFoliageMat1 : csFoliageMat2;
+          const crown = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), fMat);
+          crown.scale.set(1.2, 1.1, 1.2);
+          crown.position.set(tx, th * 0.8, tz);
+          csGrp.add(crown);
+        });
+      }
 
-      // Fenced Heritage Dog Off-Leash Area in Northwest Quadrant [-840, -42]
+      // Fenced Heritage Dog Off-Leash Area in Northwest Quadrant (cleanly inset inside park curbs)
       const fenceMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
       const dogRunPts = [
-        [-852, -54], [-828, -54], [-828, -32], [-852, -32]
+        [-844, -48], [-824, -48], [-824, -30], [-844, -30]
       ];
       for (let i = 0; i < dogRunPts.length; i++) {
         const p1 = dogRunPts[i], p2 = dogRunPts[(i + 1) % dogRunPts.length];
@@ -14006,6 +14113,26 @@
         });
         scene.add(poleInst);
       }
+
+      // Iconic Downtown Toronto Sidewalk Furniture (Bike Share Toronto Orange Docks + Astral Triple-Slot Bins)
+      if (_hasPbrV2 && window.FOD2_PBR.buildTorontoStreetProps) {
+        const binSpots = [], bikeSpots = [];
+        cornerPosts.forEach((cp, idx) => {
+          // Place a Toronto Astral bin 2.2m back from the intersection pole along the sidewalk
+          const bx = cp.x + Math.cos(cp.angA) * 2.2, bz = cp.z + Math.sin(cp.angA) * 2.2;
+          if (!onRoad(bx, bz, -0.4) && canMoveTo(bx, bz, 0.7)) {
+            binSpots.push({ x: bx, z: bz, ang: cp.angA });
+          }
+          // Every other major intersection gets a signature Tangerine-Orange Bike Share Toronto dock!
+          if (idx % 2 === 0) {
+            const kx = cp.x + Math.cos(cp.angB) * 5.2, kz = cp.z + Math.sin(cp.angB) * 5.2;
+            if (!onRoad(kx, kz, -0.6) && canMoveTo(kx, kz, 1.8) && !isHarbourWater(kx, kz, 1.5)) {
+              bikeSpots.push({ x: kx, z: kz, ang: cp.angB });
+            }
+          }
+        });
+        window.FOD2_PBR.buildTorontoStreetProps(scene, bikeSpots, binSpots);
+      }
     }
 
     // 28 m, 2.54 m wide, 3.84 m high, five articulated sections (A-B-C-D-E). A, C and E sit on
@@ -15349,36 +15476,36 @@
         hspGrp.add(hspPostInst);
 
         // 2. Sculpted Rolling Green Lawn Berms (z=498 to 513)
-        const hspGrassMat = new THREE.MeshStandardMaterial({
-          color: 0x26551e, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        const hspGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
+          color: 0x26551e, roughness: 0.95
         });
         const hspGrassMesh = new THREE.Mesh(
-          capGeo([[492, 498], [576, 498], [576, 513], [492, 513]], () => 0.08),
+          capGeo([[492, 498], [576, 498], [576, 513], [492, 513]], () => 0.020),
           hspGrassMat
         );
         hspGrassMesh.receiveShadow = true;
         hspGrp.add(hspGrassMesh);
 
         // Undulating grassy berms
-        const bermGrassMat = new THREE.MeshStandardMaterial({ color: 0x2d6824, roughness: 0.95 });
+        const bermGrassMat = hspGrassMat;
         [
           { cx: 500, cz: 506, rx: 10, rz: 5.5, h: 0.85 },
           { cx: 556, cz: 505, rx: 14, rz: 6.0, h: 1.0 }
         ].forEach(bm => {
           const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), bermGrassMat);
           mound.scale.set(bm.rx, bm.h, bm.rz);
-          mound.position.set(bm.cx, 0.05, bm.cz);
+          mound.position.set(bm.cx, 0.02, bm.cz);
           hspGrp.add(mound);
         });
 
         // 3. Circular Salt-and-Pepper Granite Sundial Plaza at [522, 509]
         const spx = 522.0, spz = 509.0;
-        const sundialPlazaMat = new THREE.MeshStandardMaterial({
-          color: 0xd1d5db, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+        const sundialPlazaMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
+          color: 0xd1d5db, roughness: 0.75
         });
         const sdPlaza = new THREE.Mesh(new THREE.CircleGeometry(7.2, 32), sundialPlazaMat);
         sdPlaza.rotation.x = -Math.PI / 2;
-        sdPlaza.position.set(spx, 0.14, spz);
+        sdPlaza.position.set(spx, 0.028, spz);
         sdPlaza.receiveShadow = true;
         hspGrp.add(sdPlaza);
 
@@ -15464,8 +15591,8 @@
       // ---------- Toronto Music Garden (Bach-Inspired Waterfront Garden & Copper Music Pavilion) ----------
       {
         const mgGrp = new THREE.Group();
-        const mgGrassMat = new THREE.MeshStandardMaterial({ color: 0x2a6623, roughness: 0.94, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-        const mgPathMat = new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const mgGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({ color: 0x2a6623, roughness: 0.94 });
+        const mgPathMat = new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.88 });
         const copperPatinaMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, metalness: 0.35, roughness: 0.42 });
         const darkIronMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.32 });
         const graniteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
@@ -15474,7 +15601,7 @@
 
         // Base sculpted lawn bed along harbour (-608..-428, z=575..610)
         const mgLawn = new THREE.Mesh(
-          capGeo([[-608, 576], [-520, 574], [-428, 575], [-428, 606], [-520, 612], [-608, 608]], () => 0.05),
+          capGeo([[-608, 576], [-520, 574], [-428, 575], [-428, 606], [-520, 612], [-608, 608]], () => 0.020),
           mgGrassMat
         );
         mgLawn.receiveShadow = true;
@@ -15482,7 +15609,7 @@
 
         // Sinuous lakeside crushed-granite promenade walk
         const mgWalk = new THREE.Mesh(
-          capGeo([[-606, 594], [-560, 597], [-522, 588], [-482, 593], [-432, 591], [-432, 595], [-482, 597], [-522, 592], [-560, 601], [-606, 598]], () => 0.08),
+          capGeo([[-606, 594], [-560, 597], [-522, 588], [-482, 593], [-432, 591], [-432, 595], [-482, 597], [-522, 592], [-560, 601], [-606, 598]], () => 0.028),
           mgPathMat
         );
         mgWalk.receiveShadow = true;
@@ -15567,8 +15694,8 @@
       // ---------- West End Waterfront: Little Norway Park, Ireland Park, Canada Malting & Coronation Park ----------
       {
         const westParkGrp = new THREE.Group();
-        const turfMat = new THREE.MeshStandardMaterial({ color: 0x265d20, roughness: 0.94, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-        const granitePathMat = new THREE.MeshStandardMaterial({ color: 0xb8afa0, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const turfMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({ color: 0x265d20, roughness: 0.94 });
+        const granitePathMat = new THREE.MeshStandardMaterial({ color: 0xb8afa0, roughness: 0.88 });
         const limestoneMat = new THREE.MeshStandardMaterial({ color: 0xd6d3cb, roughness: 0.85 });
         const darkKilkennyMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78 });
         const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x6b4c2a, metalness: 0.65, roughness: 0.35 });
@@ -15608,7 +15735,7 @@
         const lnx = -1158, lnz = 558;
         const lnPlaza = new THREE.Mesh(new THREE.CircleGeometry(8.5, 28), granitePathMat);
         lnPlaza.rotation.x = -Math.PI / 2;
-        lnPlaza.position.set(lnx, 0.06, lnz);
+        lnPlaza.position.set(lnx, 0.028, lnz);
         lnPlaza.receiveShadow = true;
         westParkGrp.add(lnPlaza);
 

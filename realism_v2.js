@@ -38,6 +38,8 @@
     }
     if (opts.repeatX || opts.repeatY) {
       tex.repeat.set(opts.repeatX || 1, opts.repeatY || 1);
+      if (opts.repeatX && opts.repeatX < 0) tex.offset.x = 1;
+      if (opts.repeatY && opts.repeatY < 0) tex.offset.y = 1;
     }
     if (opts.srgb && THREE.sRGBEncoding !== undefined) {
       tex.encoding = THREE.sRGBEncoding;
@@ -229,11 +231,14 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     vec3 fodView = normalize(vFodWorldPos - cameraPosition);
     float fodFresnel = 0.0;
     vec3 fodRoom = fodInteriorRoom(vUv, fodView, normalize(vFodWorldNrm), uFodNight, fodFresnel);
-    // Day: realistic sky reflection at grazing angles + deep parallax office interior head-on
-    vec3 skyTint = mix(vec3(0.42, 0.62, 0.84), vec3(0.10, 0.16, 0.28), uFodNight);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(fodRoom, skyTint, clamp(fodFresnel * 0.82 + 0.12, 0.0, 0.92)), glassMask * uFodGlassStr);
+    // Day: realistic sky reflection modulated by each tower's real architectural glass tint (24k gold, smoked black, teal)
+    vec3 baseGlass = clamp(diffuseColor.rgb, 0.04, 1.8);
+    vec3 skyTint = mix(vec3(0.42, 0.62, 0.84), vec3(0.08, 0.13, 0.24), uFodNight);
+    vec3 tintedSky = skyTint * mix(vec3(1.0), baseGlass * 2.15, 0.72);
+    vec3 tintedRoom = fodRoom * mix(vec3(1.0), baseGlass * 1.45 + vec3(0.18), 0.42);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(tintedRoom, tintedSky, clamp(fodFresnel * 0.78 + 0.14, 0.0, 0.90)), glassMask * uFodGlassStr);
     // Night: crisp parallax-shifted emissive interiors glowing through glass
-    totalEmissiveRadiance = mix(totalEmissiveRadiance, totalEmissiveRadiance * 0.35 + fodRoom * 0.95, glassMask * uFodNight * uFodGlassStr);
+    totalEmissiveRadiance = mix(totalEmissiveRadiance, totalEmissiveRadiance * 0.40 + tintedRoom * 0.92, glassMask * uFodNight * uFodGlassStr);
   }
 }`
         );
@@ -248,12 +253,19 @@ if (abs(vFodWorldNrm.y) < 0.75) {
 
   // ---------- 3. Pre-Baked Photographic PBR Facade & Ground Material Factories ----------
   function makePbrFacadeMaterial(style) {
-    const glassy = (style === 'glass' || style === 'condo' || style === 'dark');
-    const semiGlass = (style === 'office' || style === 'concrete');
+    const isGold = (style === 'rbp_gold');
+    const isTd = (style === 'td_black');
+    const isCibc = (style === 'cibc_diagrid');
+    const glassy = (style === 'glass' || style === 'condo' || style === 'dark' || isGold || isTd || isCibc);
+    const semiGlass = (style === 'office' || style === 'concrete' || style === 'fcp_marble' || style === 'scotia_red' || style === 'cbc_red');
     const diff = loadTex(`facade_${style}_diff.webp`, { srgb: true });
     const emit = loadTex(`facade_${style}_emit.webp`, { srgb: true });
     const norm = isLiteHW() ? null : loadTex(`facade_${style}_norm.webp`, { srgb: false });
     const rough = isLiteHW() ? null : loadTex(`facade_${style}_rough.webp`, { srgb: false });
+
+    const metalness = isGold ? 0.78 : (isTd ? 0.56 : (isCibc ? 0.52 : (glassy ? 0.42 : (semiGlass ? 0.18 : 0.04))));
+    const envIntensity = isGold ? 1.55 : (isCibc ? 1.38 : (isTd ? 1.05 : (glassy ? 1.15 : (semiGlass ? 0.52 : 0.35))));
+    const nScale = isGold ? 0.92 : (isTd ? 0.85 : (glassy ? 0.55 : 0.95));
 
     const mat = new THREE.MeshStandardMaterial({
       map: diff,
@@ -261,19 +273,41 @@ if (abs(vFodWorldNrm.y) < 0.75) {
       emissiveMap: emit,
       emissiveIntensity: 1.0,
       normalMap: norm,
-      normalScale: new THREE.Vector2(glassy ? 0.55 : 0.95, glassy ? 0.55 : 0.95),
+      normalScale: new THREE.Vector2(nScale, nScale),
       roughnessMap: rough,
-      roughness: rough ? 1.0 : (glassy ? 0.25 : 0.82),
-      metalness: glassy ? 0.42 : (semiGlass ? 0.15 : 0.04),
-      envMapIntensity: glassy ? 1.15 : 0.38,
+      roughness: rough ? 1.0 : (glassy ? 0.24 : 0.82),
+      metalness,
+      envMapIntensity: envIntensity,
       vertexColors: true,
       side: THREE.FrontSide,
       shadowSide: THREE.FrontSide
     });
     if (glassy || semiGlass) {
-      attachInteriorMapping(mat, { glassStrength: glassy ? 0.90 : 0.65 });
+      const gStr = isGold ? 0.74 : (isTd ? 0.70 : (isCibc ? 0.78 : (glassy ? 0.88 : 0.62)));
+      attachInteriorMapping(mat, { glassStrength: gStr });
     }
     return mat;
+  }
+
+  function makePbrStorefrontMaterial() {
+    // Exterior walls in city.js advance U right-to-left along CCW footprints, so repeatX: -1 reads crisp left-to-right!
+    const diff = loadTex('storefront_toronto_diff.webp', { srgb: true, repeatX: -1 });
+    const emit = loadTex('storefront_toronto_emit.webp', { srgb: true, repeatX: -1 });
+    const norm = isLiteHW() ? null : loadTex('storefront_toronto_norm.webp', { srgb: false, repeatX: -1 });
+    const rough = isLiteHW() ? null : loadTex('storefront_toronto_rough.webp', { srgb: false, repeatX: -1 });
+    return new THREE.MeshStandardMaterial({
+      map: diff,
+      emissive: 0xffffff,
+      emissiveMap: emit,
+      emissiveIntensity: 1.0,
+      normalMap: norm,
+      normalScale: new THREE.Vector2(0.55, 0.75),
+      roughnessMap: rough,
+      roughness: rough ? 1.0 : 0.48,
+      metalness: 0.14,
+      envMapIntensity: 0.65,
+      side: THREE.FrontSide
+    });
   }
 
   function makePbrGroundMaterial(kind) {
@@ -320,10 +354,7 @@ if (abs(vFodWorldNrm.y) < 0.75) {
         roughnessMap: rough,
         roughness: 0.95,
         metalness: 0.0,
-        envMapIntensity: 0.22,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2
+        envMapIntensity: 0.22
       });
     }
     if (kind === 'bark') {
@@ -448,6 +479,25 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     });
     const trunkMat = makePbrGroundMaterial('bark');
     return { trunkGeo, trunkMat, canopyGeo, canopyMat };
+  }
+
+  let _sharedParkTreeRes = null;
+  function addRealisticParkTrees(parent, items) {
+    if (!parent || !items || !items.length) return false;
+    if (!_sharedParkTreeRes) _sharedParkTreeRes = buildRealisticTreeResources();
+    const res = _sharedParkTreeRes;
+    const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, items.length);
+    const canopies = new THREE.InstancedMesh(res.canopyGeo, res.canopyMat, items.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    items.forEach((it, idx) => {
+      const s = it.s || 1.15;
+      q.setFromAxisAngle(up, it.ry !== undefined ? it.ry : ((idx * 2.17) % 6.28));
+      m4.compose(pos.set(it.x, it.y || 0, it.z), q, sc.set(s, s * (0.95 + (idx % 3) * 0.08), s));
+      trunks.setMatrixAt(idx, m4);
+      canopies.setMatrixAt(idx, m4);
+    });
+    parent.add(trunks, canopies);
+    return true;
   }
 
   // ---------- Geometry Utility: Merge & Parametric Anatomical Loft Builder ----------
@@ -1127,16 +1177,116 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     }
   }
 
+  // ---------- 9. Iconic Downtown Toronto Street Furniture (Bike Share Orange Docks + Astral Bins) ----------
+  function buildTorontoStreetProps(scene, bikeSpots, binSpots) {
+    if (!scene) return;
+    const dummy = new THREE.Object3D();
+
+    // 1. Toronto Grey Astral Triple-Slot Waste/Recycling/Organics Bins (2 instanced meshes)
+    const maxBins = isLiteHW() ? Math.min(20, (binSpots || []).length) : Math.min(48, (binSpots || []).length);
+    if (maxBins > 0) {
+      const bodyGeo = new THREE.BoxGeometry(0.96, 1.18, 0.56);
+      bodyGeo.translate(0, 0.59, 0);
+      const hoodGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.96, 10, 1, false, 0, Math.PI);
+      hoodGeo.rotateZ(Math.PI / 2);
+      hoodGeo.translate(0, 1.18, 0);
+      const binGeo = mergeSimpleGeos([bodyGeo, hoodGeo]);
+      const binMat = new THREE.MeshStandardMaterial({ color: 0x3f4752, roughness: 0.45, metalness: 0.55, envMapIntensity: 0.7 });
+      const binInst = new THREE.InstancedMesh(binGeo, binMat, maxBins);
+
+      // Colored sorting mouth strip (blue recycling / green organics / charcoal waste)
+      const trimGeo = new THREE.BoxGeometry(0.84, 0.16, 0.59);
+      trimGeo.translate(0, 0.96, 0);
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.2 });
+      const trimInst = new THREE.InstancedMesh(trimGeo, trimMat, maxBins);
+
+      for (let i = 0; i < maxBins; i++) {
+        const sp = binSpots[i];
+        dummy.position.set(sp.x, 0, sp.z);
+        dummy.rotation.set(0, sp.ang || 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        binInst.setMatrixAt(i, dummy.matrix);
+        trimInst.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(binInst, trimInst);
+    }
+
+    // 2. Bike Share Toronto Tangerine-Orange Docking Stations (2 instanced meshes: charcoal rack/kiosk + orange bikes)
+    const maxBikes = isLiteHW() ? Math.min(10, (bikeSpots || []).length) : Math.min(22, (bikeSpots || []).length);
+    if (maxBikes > 0) {
+      const baseParts = [];
+      const plate = new THREE.BoxGeometry(3.6, 0.08, 0.75);
+      plate.translate(0, 0.04, 0);
+      baseParts.push(plate);
+      const kiosk = new THREE.BoxGeometry(0.46, 1.92, 0.32);
+      kiosk.translate(-1.55, 0.96, 0);
+      baseParts.push(kiosk);
+      for (let k = 0; k < 4; k++) {
+        const dock = new THREE.BoxGeometry(0.18, 0.62, 0.24);
+        dock.translate(-0.75 + k * 0.72, 0.34, 0);
+        baseParts.push(dock);
+        // Dark rubber wheels per docked bike
+        const w1 = new THREE.CylinderGeometry(0.28, 0.28, 0.06, 10);
+        w1.rotateZ(Math.PI / 2);
+        w1.translate(-0.75 + k * 0.72, 0.32, 0.35);
+        baseParts.push(w1);
+        const w2 = new THREE.CylinderGeometry(0.28, 0.28, 0.06, 10);
+        w2.rotateZ(Math.PI / 2);
+        w2.translate(-0.75 + k * 0.72, 0.32, 1.15);
+        baseParts.push(w2);
+      }
+      const rackGeo = mergeSimpleGeos(baseParts);
+      const rackMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.42, metalness: 0.62, envMapIntensity: 0.65 });
+      const rackInst = new THREE.InstancedMesh(rackGeo, rackMat, maxBikes);
+
+      // Iconic Bike Share Toronto Tangerine-Orange frames, baskets & kiosk cap!
+      const orangeParts = [];
+      const kioskHeader = new THREE.BoxGeometry(0.48, 0.34, 0.35);
+      kioskHeader.translate(-1.55, 1.72, 0);
+      orangeParts.push(kioskHeader);
+      for (let k = 0; k < 4; k++) {
+        const bx = -0.75 + k * 0.72;
+        const frame = new THREE.BoxGeometry(0.07, 0.34, 0.88);
+        frame.translate(bx, 0.62, 0.75);
+        orangeParts.push(frame);
+        const basket = new THREE.BoxGeometry(0.32, 0.22, 0.26);
+        basket.translate(bx, 0.90, 0.34);
+        orangeParts.push(basket);
+        const bar = new THREE.BoxGeometry(0.46, 0.05, 0.05);
+        bar.translate(bx, 0.98, 0.48);
+        orangeParts.push(bar);
+      }
+      const orangeGeo = mergeSimpleGeos(orangeParts);
+      const orangeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.32, metalness: 0.30, envMapIntensity: 0.85 });
+      const orangeInst = new THREE.InstancedMesh(orangeGeo, orangeMat, maxBikes);
+
+      for (let i = 0; i < maxBikes; i++) {
+        const sp = bikeSpots[i];
+        dummy.position.set(sp.x, 0, sp.z);
+        dummy.rotation.set(0, sp.ang || 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        rackInst.setMatrixAt(i, dummy.matrix);
+        orangeInst.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(rackInst, orangeInst);
+    }
+  }
+
   window.FOD2_PBR = {
-    version: '2.0.0',
+    version: '2.1.0',
     loadTex,
     loadEquirectSkyTex,
     applyPhotographicEnvMap,
     attachInteriorMapping,
     setTimeOfDay,
     makePbrFacadeMaterial,
+    makePbrStorefrontMaterial,
     makePbrGroundMaterial,
     buildRealisticTreeResources,
+    addRealisticParkTrees,
+    buildTorontoStreetProps,
     getCharacterGeos,
     getCharacterPbrTextures,
     buildRealisticArmMesh,

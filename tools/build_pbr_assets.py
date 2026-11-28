@@ -429,6 +429,310 @@ def build_toronto_facades(bases: dict[str, tuple[Image.Image, Image.Image, Image
         save_webp(rough, f"facade_{name}_rough.webp", quality=82)
         print(f"   ✓ facade_{name} (diff/emit/norm/rough)")
 
+    # --- 6 UNMISTAKABLE SIGNATURE TORONTO SKYSCRAPER FACADES ---
+    # 1. Royal Bank Plaza (200 Bay St): 24-karat liquid gold serrated triangular-pleated glass!
+    def bake_rbp_gold():
+        albedo = Image.new("RGB", (SZ, SZ), (168, 126, 36))
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 18)
+        height = np.full((SZ, SZ), 0.5, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(200)
+        # Sawtooth vertical gold facets (alternating bright champagne gold & deep burnished amber)
+        for fx in range(16):
+            x0 = fx * (SZ // 16)
+            w_half = SZ // 32
+            ad.rectangle([x0, 0, x0 + w_half, SZ], fill=(214, 168, 56))
+            ad.rectangle([x0 + w_half, 0, x0 + w_half * 2, SZ], fill=(138, 98, 28))
+            # Triangular prism ridge height for authentic serrated gold reflections!
+            for lx in range(w_half):
+                t = lx / max(1, w_half - 1)
+                height[:, x0 + lx] = 0.25 + 0.70 * t
+                height[:, x0 + w_half + lx] = 0.95 - 0.70 * t
+        for fy in range(8):
+            sy = fy * CELL
+            # Metallic bronze spandrel band
+            ad.rectangle([0, sy, SZ, sy + 18], fill=(92, 66, 22))
+            rd.rectangle([0, sy, SZ, sy + 18], fill=72)
+            height[sy : sy + 18, :] = 0.92
+            for fx in range(8):
+                if rng.random() < 0.38:
+                    wx = fx * CELL + 8
+                    wy = sy + 22
+                    ed.rectangle([wx, wy, wx + CELL - 16, wy + CELL - 28], fill=(255, 222, 138))
+        norm = height_to_normal(gaussian_filter(height, sigma=0.7), strength=4.2)
+        save_webp(albedo, "facade_rbp_gold_diff.webp", quality=86)
+        save_webp(emit, "facade_rbp_gold_emit.webp", quality=80)
+        save_webp(norm, "facade_rbp_gold_norm.webp", quality=88)
+        save_webp(rough, "facade_rbp_gold_rough.webp", quality=82)
+        print("   ✓ facade_rbp_gold (Royal Bank Plaza 24k gold sawtooth glass)")
+
+    # 2. TD Centre (Mies van der Rohe): Matte jet-black exposed steel I-beam vertical ribs & bronze glass!
+    def bake_td_black():
+        albedo = Image.new("RGB", (SZ, SZ), (16, 18, 22))
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 175)
+        height = np.full((SZ, SZ), 0.70, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(100)
+        for fy in range(8):
+            sy = fy * CELL
+            ad.rectangle([0, sy, SZ, sy + 22], fill=(18, 20, 24))
+            rd.rectangle([0, sy, SZ, sy + 22], fill=168)
+            height[sy : sy + 22, :] = 0.85
+            for fx in range(8):
+                wx = fx * CELL + 10
+                wy = sy + 24
+                ww = CELL - 20
+                wh = CELL - 28
+                # Bronze-smoked dark Mies glazing
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(26, 24, 22))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=20)
+                height[wy : wy + wh, wx : wx + ww] = 0.14
+                if rng.random() < 0.34:
+                    lc = (255, 232, 184) if rng.random() < 0.7 else (220, 236, 255)
+                    ed.rectangle([wx + 2, wy + 2, wx + ww - 2, wy + wh - 2], fill=lc)
+        # Signature protruding vertical matte-black steel I-beam mullions!
+        for mx in range(0, SZ, CELL // 2):
+            ad.rectangle([mx, 0, mx + 10, SZ], fill=(12, 13, 16))
+            ad.line([(mx + 1, 0), (mx + 1, SZ)], fill=(48, 52, 58), width=2)
+            ed.rectangle([mx, 0, mx + 10, SZ], fill=(0, 0, 0))
+            rd.rectangle([mx, 0, mx + 10, SZ], fill=155)
+            height[:, mx : min(SZ, mx + 10)] = 0.98
+        norm = height_to_normal(gaussian_filter(height, sigma=0.7), strength=4.0)
+        save_webp(albedo, "facade_td_black_diff.webp", quality=86)
+        save_webp(emit, "facade_td_black_emit.webp", quality=80)
+        save_webp(norm, "facade_td_black_norm.webp", quality=88)
+        save_webp(rough, "facade_td_black_rough.webp", quality=82)
+        print("   ✓ facade_td_black (TD Centre Mies van der Rohe black steel)")
+
+    # 3. First Canadian Place (100 King St W, 292m): Brilliant white marble vertical piers & ribbon glass!
+    def bake_fcp_marble():
+        albedo = Image.new("RGB", (SZ, SZ), (232, 235, 238))
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 125)
+        height = np.full((SZ, SZ), 0.88, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(292)
+        # Subtle Carrara/fritted-white marble horizontal panel seams
+        for fy in range(8):
+            sy = fy * CELL
+            ad.rectangle([0, sy, SZ, sy + 28], fill=(238, 241, 245))
+            ad.line([(0, sy + 28), (SZ, sy + 28)], fill=(158, 165, 174), width=2)
+            for fx in range(8):
+                wx = fx * CELL + 18
+                wy = sy + 32
+                ww = CELL - 36
+                wh = CELL - 42
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(24, 38, 52))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=18)
+                height[wy : wy + wh, wx : wx + ww] = 0.16
+                if rng.random() < 0.36:
+                    ed.rectangle([wx + 2, wy + 2, wx + ww - 2, wy + wh - 2], fill=(235, 242, 255))
+        # Crisp bright white vertical marble piers
+        for fx in range(8):
+            px = fx * CELL
+            ad.rectangle([px, 0, px + 16, SZ], fill=(244, 246, 249))
+            ad.rectangle([px + CELL - 16, 0, px + CELL, SZ], fill=(236, 239, 243))
+            height[:, px : px + 16] = 0.96
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.4), stone_n, 0.22)
+        save_webp(albedo, "facade_fcp_marble_diff.webp", quality=86)
+        save_webp(emit, "facade_fcp_marble_emit.webp", quality=80)
+        save_webp(norm, "facade_fcp_marble_norm.webp", quality=88)
+        save_webp(rough, "facade_fcp_marble_rough.webp", quality=82)
+        print("   ✓ facade_fcp_marble (First Canadian Place white marble)")
+
+    # 4. Scotia Plaza (40 King St W, 275m): Polished deep red Napoleon granite piers!
+    def bake_scotia_red():
+        s_arr = np.asarray(stone_t, dtype=np.float32)
+        red_tint = np.array([1.05, 0.44, 0.38], dtype=np.float32)
+        albedo = Image.fromarray(np.clip(s_arr * red_tint, 0, 255).astype(np.uint8), "RGB")
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 108)  # polished granite!
+        height = np.full((SZ, SZ), 0.88, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(275)
+        for fy in range(8):
+            sy = fy * CELL
+            ad.rectangle([0, sy, SZ, sy + 24], fill=(142, 54, 46))
+            ad.line([(0, sy + 24), (SZ, sy + 24)], fill=(78, 28, 24), width=3)
+            for fx in range(8):
+                wx = fx * CELL + 16
+                wy = sy + 28
+                ww = CELL - 32
+                wh = CELL - 38
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(22, 26, 34))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=18)
+                height[wy : wy + wh, wx : wx + ww] = 0.14
+                if rng.random() < 0.38:
+                    ed.rectangle([wx + 2, wy + 2, wx + ww - 2, wy + wh - 2], fill=(255, 224, 178))
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.6), stone_n, 0.35)
+        save_webp(albedo, "facade_scotia_red_diff.webp", quality=86)
+        save_webp(emit, "facade_scotia_red_emit.webp", quality=80)
+        save_webp(norm, "facade_scotia_red_norm.webp", quality=88)
+        save_webp(rough, "facade_scotia_red_rough.webp", quality=82)
+        print("   ✓ facade_scotia_red (Scotia Plaza red Napoleon granite)")
+
+    # 5. CIBC Square (81 & 141 Bay St): Giant diagonal diamond-lattice glass facets!
+    def bake_cibc_diagrid():
+        albedo = Image.new("RGB", (SZ, SZ), (32, 62, 84))
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 16)
+        height = np.full((SZ, SZ), 0.35, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(81)
+        # Subtle reflective teal-blue glass grid underneath
+        for fy in range(8):
+            sy = fy * CELL
+            ad.line([(0, sy), (SZ, sy)], fill=(58, 86, 108), width=4)
+            for fx in range(8):
+                if rng.random() < 0.34:
+                    ed.rectangle([fx * CELL + 6, sy + 12, (fx + 1) * CELL - 6, sy + CELL - 8], fill=(216, 238, 255))
+        # Iconic giant diagonal diamond steel ribs (2x2 giant diamonds per 32x28m tile!)
+        step = SZ // 2
+        for ox in range(-SZ, SZ * 2, step):
+            ad.line([(ox, 0), (ox + SZ, SZ)], fill=(196, 214, 228), width=14)
+            ad.line([(ox + SZ, 0), (ox, SZ)], fill=(196, 214, 228), width=14)
+            ed.line([(ox, 0), (ox + SZ, SZ)], fill=(0, 0, 0), width=14)
+            ed.line([(ox + SZ, 0), (ox, SZ)], fill=(0, 0, 0), width=14)
+            rd.line([(ox, 0), (ox + SZ, SZ)], fill=125, width=14)
+            rd.line([(ox + SZ, 0), (ox, SZ)], fill=125, width=14)
+        # Faceted diamond height modulation
+        yy, xx = np.mgrid[0:SZ, 0:SZ].astype(np.float32)
+        d1 = np.abs(((xx + yy) % step) - step * 0.5) / (step * 0.5)
+        d2 = np.abs(((xx - yy) % step) - step * 0.5) / (step * 0.5)
+        height = 0.25 + 0.65 * np.maximum(1.0 - d1 * 6.0, 1.0 - d2 * 6.0).clip(0, 1)
+        norm = height_to_normal(gaussian_filter(height, sigma=1.0), strength=4.2)
+        save_webp(albedo, "facade_cibc_diagrid_diff.webp", quality=86)
+        save_webp(emit, "facade_cibc_diagrid_emit.webp", quality=80)
+        save_webp(norm, "facade_cibc_diagrid_norm.webp", quality=88)
+        save_webp(rough, "facade_cibc_diagrid_rough.webp", quality=82)
+        print("   ✓ facade_cibc_diagrid (CIBC Square diamond glass diagrid)")
+
+    # 6. CBC Broadcast Centre (250 Front St W): Postmodern red structural steel grid over cream precast!
+    def bake_cbc_red():
+        albedo = Image.new("RGB", (SZ, SZ), (218, 206, 186))
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 195)
+        height = np.full((SZ, SZ), 0.72, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(250)
+        for fy in range(8):
+            sy = fy * CELL
+            for fx in range(8):
+                wx = fx * CELL + 18
+                wy = sy + 20
+                ww = CELL - 36
+                wh = CELL - 36
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(24, 32, 42))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=20)
+                height[wy : wy + wh, wx : wx + ww] = 0.16
+                if rng.random() < 0.42:
+                    ed.rectangle([wx + 2, wy + 2, wx + ww - 2, wy + wh - 2], fill=(255, 234, 192))
+            # Iconic bold crimson CBC exterior steel grid beams!
+            ad.rectangle([0, sy, SZ, sy + 14], fill=(168, 32, 34))
+            rd.rectangle([0, sy, SZ, sy + 14], fill=110)
+            height[sy : sy + 14, :] = 0.96
+        for fx in range(8):
+            px = fx * CELL
+            ad.rectangle([px, 0, px + 14, SZ], fill=(168, 32, 34))
+            rd.rectangle([px, 0, px + 14, SZ], fill=110)
+            height[:, px : px + 14] = 0.96
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.6), conc_n, 0.25)
+        save_webp(albedo, "facade_cbc_red_diff.webp", quality=86)
+        save_webp(emit, "facade_cbc_red_emit.webp", quality=80)
+        save_webp(norm, "facade_cbc_red_norm.webp", quality=88)
+        save_webp(rough, "facade_cbc_red_rough.webp", quality=82)
+        print("   ✓ facade_cbc_red (CBC Broadcast Centre crimson structural grid)")
+
+    bake_rbp_gold()
+    bake_td_black()
+    bake_fcp_marble()
+    bake_scotia_red()
+    bake_cibc_diagrid()
+    bake_cbc_red()
+
+    # --- PHOTOREALISTIC 4K TORONTO STREET-LEVEL STOREFRONT PBR ATLAS ---
+    print("   Baking 4K Toronto streetscape storefront PBR atlas...")
+    SW, SH = 2048, 256
+    NBAYS = 8
+    BAY = SW // NBAYS
+    s_brick = bases["brick"][0].resize((512, 512), Image.Resampling.LANCZOS).crop((0, 0, 512, SH))
+    s_stone = bases["stone"][0].resize((512, 512), Image.Resampling.LANCZOS).crop((0, 0, 512, SH))
+    s_albedo = Image.new("RGB", (SW, SH), (42, 38, 34))
+    s_emit = Image.new("RGB", (SW, SH), (0, 0, 0))
+    s_rough = Image.new("L", (SW, SH), 210)
+    s_height = np.full((SH, SW), 0.78, dtype=np.float32)
+
+    for bx in range(0, SW, 512):
+        s_albedo.paste(s_brick if (bx // 512) % 2 == 0 else s_stone, (bx, 0))
+    sa_d, se_d, sr_d = ImageDraw.Draw(s_albedo), ImageDraw.Draw(s_emit), ImageDraw.Draw(s_rough)
+
+    TORONTO_SHOPS = [
+        ("TIM HORTONS",       (112, 22, 26),  (255, 250, 240), (142, 28, 32)),
+        ("SHOPPERS DRUG",     (16, 44, 92),   (255, 255, 255), (186, 28, 34)),
+        ("PAI - KING WEST",   (44, 18, 16),   (250, 214, 118), (120, 34, 24)),
+        ("SECOND CUP CAFE",   (24, 52, 74),   (248, 242, 226), (34, 72, 98)),
+        ("LCBO - TORONTO",    (14, 54, 42),   (238, 216, 152), (18, 72, 56)),
+        ("ST. LAWRENCE CAFE", (54, 34, 22),   (255, 240, 206), (86, 52, 32)),
+        ("BUCA OSTERIA",      (28, 26, 28),   (236, 204, 134), (48, 42, 38)),
+        ("QUEEN ST BOOKS",    (36, 28, 52),   (244, 238, 222), (56, 44, 78)),
+    ]
+    shop_font = None
+    try:
+        from PIL import ImageFont
+        for fp in ("/System/Library/Fonts/Helvetica.ttc", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"):
+            if Path(fp).exists():
+                shop_font = ImageFont.truetype(fp, 20)
+                break
+    except Exception:
+        shop_font = None
+    for bi, (label, fascia, fg, awning) in enumerate(TORONTO_SHOPS):
+        x0 = bi * BAY
+        # Dark cast-iron heritage pilasters between shops
+        sa_d.rectangle([x0, 0, x0 + 14, SH], fill=(38, 40, 44))
+        s_height[:, x0 : x0 + 14] = 0.94
+        # Architectural transom cornice + fascia signboard
+        sa_d.rectangle([x0 + 14, 0, x0 + BAY, 10], fill=(30, 32, 36))
+        sa_d.rectangle([x0 + 16, 10, x0 + BAY - 4, 56], fill=fascia)
+        sa_d.rectangle([x0 + 20, 14, x0 + BAY - 8, 52], outline=fg, width=2)
+        # Subtle backlit signage glow at night
+        se_d.rectangle([x0 + 22, 16, x0 + BAY - 10, 50], fill=(fascia[0] // 2, fascia[1] // 2, fascia[2] // 2))
+        sa_d.text((x0 + BAY // 2 + 4, 33), label, fill=fg, anchor="mm", font=shop_font)
+        se_d.text((x0 + BAY // 2 + 4, 33), label, fill=fg, anchor="mm", font=shop_font)
+        # Fabric canvas awning with ribs
+        sa_d.rectangle([x0 + 18, 58, x0 + BAY - 6, 86], fill=awning)
+        for sx in range(x0 + 24, x0 + BAY - 8, 16):
+            sa_d.line([(sx, 58), (sx, 86)], fill=(235, 230, 222), width=3)
+        s_height[58:86, x0 + 18 : x0 + BAY - 6] = 0.96
+        # Deep reflective plate-glass storefront display window (dark tinted in DAYTIME, warm bistro at NIGHT!)
+        wx0, wy0, wx1, wy1 = x0 + 22, 90, x0 + BAY - 12, SH - 28
+        sa_d.rectangle([wx0, wy0, wx1, wy1], fill=(22, 30, 38))
+        # Subtle window reflection streak in daytime
+        sa_d.polygon([(wx0 + 12, wy0), (wx0 + 54, wy0), (wx0 + 24, wy1), (wx0, wy1)], fill=(38, 52, 66))
+        sr_d.rectangle([wx0, wy0, wx1, wy1], fill=18)
+        s_height[wy0:wy1, wx0:wx1] = 0.14
+        # Warm glowing cafe/shop interior STRICTLY in emissive map!
+        se_d.rectangle([wx0 + 2, wy0 + 2, wx1 - 2, wy1 - 2], fill=(215, 152, 86))
+        se_d.rectangle([wx0 + 2, wy0 + 2, wx1 - 2, wy0 + 48], fill=(255, 212, 138))
+        # Recessed entrance door + mullion frames
+        dx0 = wx1 - 54
+        sa_d.rectangle([dx0, wy0 + 4, wx1 - 4, SH - 6], fill=(24, 22, 22))
+        sa_d.rectangle([dx0 + 8, wy0 + 14, wx1 - 12, SH - 42], fill=(28, 38, 46))
+        se_d.rectangle([dx0 + 8, wy0 + 14, wx1 - 12, SH - 42], fill=(240, 185, 112))
+        sa_d.rectangle([wx0, wy0, wx1, wy0 + 5], fill=(32, 30, 28))
+        sa_d.rectangle([wx0 + (dx0 - wx0) // 2, wy0, wx0 + (dx0 - wx0) // 2 + 4, wy1], fill=(32, 30, 28))
+        # Kickplate stone bulkhead
+        sa_d.rectangle([x0 + 16, SH - 28, x0 + BAY - 4, SH], fill=(48, 44, 42))
+        s_height[SH - 28 : SH, x0 + 16 : x0 + BAY - 4] = 0.88
+
+    s_norm = height_to_normal(gaussian_filter(s_height, sigma=0.7), strength=3.2)
+    save_webp(s_albedo, "storefront_toronto_diff.webp", quality=86)
+    save_webp(s_emit, "storefront_toronto_emit.webp", quality=82)
+    save_webp(s_norm, "storefront_toronto_norm.webp", quality=86)
+    save_webp(s_rough, "storefront_toronto_rough.webp", quality=82)
+    print("   ✓ storefront_toronto (4K photoreal Toronto streetscape)")
+
 
 def build_foliage_and_bio_maps() -> None:
     """

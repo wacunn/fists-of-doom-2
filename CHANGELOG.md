@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 — Authentic Toronto Skyline, Clean Road/Park Layering & Night-Star Occlusion Fix
+- **Night Stars Fixed (Zero Stars on Buildings or Characters):**
+  - Switched `stars` (`city.js`) to opaque `renderOrder = -99` at radius `2200m` (inside both full `4500m` and Chromebook `IS_LITE_HW` `2600m` far planes) so stars render strictly onto the night sky dome behind every skyscraper, tree, and character.
+- **Clean Road vs. Park Separation & Photographic PBR Parks:**
+  - Split `pedestrian` and `living_street` paths (e.g., Martin Goodman Trail) out of black car asphalt into a dedicated granite `walkwayGB` (`sidewalk` PBR material).
+  - Removed conflicting `polygonOffset` flags from park grass/plazas and enforced a strict non-overlapping elevation ladder (`ground 0.00 < park turf 0.020 < walkways & park plazas 0.028 < service roads 0.038 < minor roads 0.046 < major roads 0.054 < lane markings & crosswalks 0.064–0.066`).
+  - Inset Clarence Square's turf, radial walkways, dog run, and trees cleanly inside Wellington St W curbs; added granite border curbs around David Pecaut Square's Great Lawn; upgraded St. James Park, Berczy Park, Clarence Square, Harbour Square Park, Toronto Music Garden, and Little Norway Park to real photographic PBR grass and instanced multi-leaf deciduous trees (`addRealisticParkTrees`).
+- **Unmistakably Downtown Toronto Architecture & Streetscapes (105 PBR Assets / 8.31 MB, Locked 60.6 FPS):**
+  - Preserved per-building real-world glass tinting inside the 3D Interior Mapping GLSL shader (`realism_v2.js`) and baked 6 dedicated signature Toronto tower PBR facade atlases: **Royal Bank Plaza** (24k gold sawtooth glass), **TD Centre** (Mies van der Rohe jet-black I-beam steel), **First Canadian Place** (white Carrara marble piers), **Scotia Plaza** (polished red Napoleon granite), **CIBC Square** (WilkinsonEyre diamond diagrid), and **CBC Broadcast Centre** (crimson structural grid).
+  - Added 4-sided illuminated Financial District skyline crown logos (**`BMO`**, **`Scotiabank`**, **`TD`**, **`RBC`**, **`CIBC`**) atop their real-world towers.
+  - Added a 4K photorealistic Toronto street-level storefront PBR atlas (**`TIM HORTONS`**, **`SHOPPERS DRUG`**, **`PAI - KING WEST`**, **`SECOND CUP CAFE`**, **`LCBO - TORONTO`**, **`ST. LAWRENCE CAFE`**, **`BUCA OSTERIA`**, **`QUEEN ST BOOKS`**) with corrected left-to-right wall UV orientation, plus instanced **Bike Share Toronto** tangerine-orange docks and **Toronto Astral** triple-slot waste/recycling bins.
+
 ## 2.0.0 — Photorealistic Toronto PBR Edition (`wacunn/fists-of-doom-2`)
 - **Offline Python Photorealistic PBR Asset Pipeline (`tools/build_pbr_assets.py` → `static/pbr/*.webp`, 77 assets / 7.48 MB total):**
   - Downloads and packs 100% CC0 (Public Domain) real photographic scanned PBR texture sets (Albedo + OpenGL Tangent-Space Normal + Roughness) from Poly Haven for downtown Toronto cracked asphalt, granite sidewalk slabs, worn concrete, heritage red brick, ashlar limestone, park lawn grass, tree bark, woven street fabrics, creased tactical leather, and brushed titanium combat armor.
