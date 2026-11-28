@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FISTS OF DOOM 2.0: TORONTO — DEFENDER OF THE 6IX</title>
+  <link rel="manifest" href="static/manifest.json">
+  <link rel="icon" type="image/png" href="static/icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=16">
+  <!-- Three.js + Postprocessing + Tween.js for ultra-smooth dynamic combat -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Bloom post-processing (same three.js r128 version, loaded as plain scripts) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Top Bar with Instant Mouse Release & Status -->
+    <header id="top-bar">
+      <div class="header-left">
+        <button id="esc-unlock-btn" class="glow-btn" title="Click or press ESC to release mouse">
+          <span class="icon">🔓</span> <span class="btn-text">ESC: RELEASE MOUSE / PAUSE</span>
+        </button>
+      </div>
+      <div id="status-badges">
+        <div class="diff-control-group" title="Difficulty level: controls ratio of baddies vs good people (use [ and ] keys)">
+          <button id="diff-prev-btn" class="diff-step-btn" type="button" title="Decrease difficulty [ [ key ]">◀</button>
+          <span id="diff-badge" class="tag tag-cyan">DIFF: MEDIUM</span>
+          <button id="diff-next-btn" class="diff-step-btn" type="button" title="Increase difficulty [ ] key ]">▶</button>
+        </div>
+        <span id="mouse-status-tag" class="tag tag-green">MOUSE: UNLOCKED</span>
+        <span id="tod-badge" class="tag tag-dim" title="Click to toggle Daytime / Nighttime in Toronto" style="cursor:pointer;">🌙 NIGHTTIME</span>
+        <span id="mp-status-badge" class="tag tag-dim" title="Multiplayer Status">🌐 SOLO / OFFLINE</span>
+        <span id="fps-counter" class="tag tag-dim">60 FPS</span>
+      </div>
+    </header>
+
+    <!-- Subtle Road / Park & Compass Heading Indicator -->
+    <div id="street-compass-hud" class="street-compass-hud">CN Tower Plaza - North</div>
+
+    <!-- City Exploration Mission Objective HUD -->
+    <div id="mission-tracker">
+      <div class="mission-badge">
+        <span class="mission-pulse" id="mission-pulse"></span>
+        <span class="mission-label">CITY OBJECTIVE</span>
+        <span id="mission-score-tag" class="mission-score-tag">+1500 PTS</span>
+      </div>
+      <div id="mission-title" class="mission-title">RETRIEVE THE RED BOX</div>
+      <div id="mission-location" class="mission-sub">📍 Union Station Colonnade</div>
+      <div class="mission-meta">
+        <span id="mission-distance" class="mission-dist">📐 245m</span>
+        <span id="mission-dir" class="mission-dir">↗ NE</span>
+        <span id="mission-status-pill" class="mission-status-pill">⚔️ 3 SENTRY GUARDS</span>
+      </div>
+    </div>
+
+    <!-- Toronto GPS Minimap & Sanctuary Radar -->
+    <div id="minimap-container">
+      <div id="minimap-header">
+        <span id="minimap-location">CN TOWER PLAZA</span>
+        <span id="peace-zone-status" class="peace-status-pill safe">🕊️ PEACE SANCTUARY</span>
+      </div>
+      <canvas id="minimap-canvas" width="280" height="280"></canvas>
+      <div id="minimap-footer">
+        <div class="minimap-target-row sanctuary-row">
+          <div class="m-left">
+            <span class="m-icon">🕊️</span>
+            <span class="m-label">CN TOWER:</span>
+          </div>
+          <span id="tower-distance" class="m-val">INSIDE</span>
+        </div>
+        <div class="minimap-target-row goal-row" id="minimap-goal-row">
+          <div class="m-left">
+            <span class="m-icon" id="minimap-goal-icon">🎯</span>
+            <span class="m-label" id="minimap-goal-label">GOAL:</span>
+          </div>
+          <span id="minimap-goal-distance" class="m-val">--</span>
+        </div>
+        <!-- Minimap Radar Threat & Civilian Color Legend -->
+        <div class="minimap-legend-row" title="Green: Citizens (Do not hit) | Red: Robots | Purple: Body Snatchers">
+          <span class="legend-chip chip-civ">🟢 CITIZENS</span>
+          <span class="legend-chip chip-bot">🔴 ROBOTS</span>
+          <span class="legend-chip chip-snatcher">🟣 SNATCHERS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multiplayer Squad Roster & Viewport Tracking Layer -->
+    <div id="squad-hud" class="hidden">
+      <div class="squad-hud-header">
+        <span>🛡️ SQUAD RADAR</span>
+        <span class="squad-hud-keys">[Y] RALLY • [T] FLARE</span>
+      </div>
+      <div id="squad-roster-list"></div>
+    </div>
+    <div id="squad-pins-layer"></div>
+
+    <!-- Peace Zone Notification Banner -->
+    <div id="peace-zone-banner" class="hidden">
+      <div class="peace-banner-content">
+        <span class="peace-banner-icon">🕊️</span>
+        <div class="peace-banner-text">
+          <div class="peace-banner-title">CN TOWER PEACE SANCTUARY</div>
+          <div class="peace-banner-sub">NO COMBAT PERMITTED • SAFE HAVEN • VITALITY REGENERATING</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CN Tower Glass Elevator Ride HUD -->
+    <div id="elevator-hud" class="hidden">
+      <div class="elev-header">
+        <span class="elev-pulse"></span>
+        <span id="elev-title">CN TOWER GLASS ELEVATOR</span>
+        <span id="elev-speed">22 KM/H</span>
+      </div>
+      <div class="elev-level-name" id="elev-level-name">ASCENDING TO OBSERVATION DECK</div>
+      <div class="elev-alt-row">
+        <span class="elev-alt-label">ALTITUDE</span>
+        <div class="elev-gauge-track">
+          <div class="elev-gauge-fill" id="elev-gauge-fill"></div>
+        </div>
+        <span class="elev-alt-val" id="elev-alt-val">12 m</span>
+      </div>
+      <div class="elev-tip">👀 MOUSE LOOK ACTIVE • ENJOY THE 360° SCENIC TORONTO VIEW</div>
+    </div>
+
+    <!-- CN Tower elevator floor-select panel -->
+    <div id="elevator-panel" class="hidden">
+      <div class="elev-panel-head">
+        <span class="elev-panel-title">CN TOWER GLASS ELEVATOR</span>
+        <span class="elev-panel-hint">Press a number</span>
+      </div>
+      <div id="elevator-floor-list"></div>
+      <div class="elev-panel-foot">[1]–[4] pick floor · ↑↓ + ENTER · [E] close</div>
+    </div>
+
+    <!-- Toronto Island Ferry destination-select panel (like CN Tower Elevator) -->
+    <div id="ferry-panel" class="hidden">
+      <div class="elev-panel-head">
+        <span class="elev-panel-title">🚢 TORONTO ISLAND FERRIES</span>
+        <span class="elev-panel-hint">Click or press [1]–[4]</span>
+      </div>
+      <div id="ferry-dock-list"></div>
+      <div class="elev-panel-foot">[1]–[4] pick dock · ↑↓ + ENTER · [E] close</div>
+    </div>
+
+    <!-- Beck Taxi destination-select panel (5 Pickup Stands -> 5 Landmark Hubs) -->
+    <div id="taxi-panel" class="hidden">
+      <div class="elev-panel-head">
+        <span id="taxi-panel-title" class="elev-panel-title">🚕 BECK TAXI DISPATCH</span>
+        <span class="elev-panel-hint">Click or press [1]–[5]</span>
+      </div>
+      <div id="taxi-dest-list"></div>
+      <div class="elev-panel-foot">[1]–[5] drop-off hub · ↑↓ + ENTER · [E] close</div>
+    </div>
+
+    <!-- TTC Streetcar Stop & Two-Way Route Selector Panel -->
+    <div id="streetcar-panel" class="hidden">
+      <div class="elev-panel-head">
+        <span id="streetcar-panel-title" class="elev-panel-title">🚊 TTC STREETCAR NETWORK</span>
+        <span class="elev-panel-hint">Click stop or [1]–[9]</span>
+      </div>
+      <div id="streetcar-route-tabs" class="sc-route-tabs"></div>
+      <div id="streetcar-stop-list"></div>
+      <div class="elev-panel-foot">[1]–[9] select stop · [←/→] line · ↑↓ + ENTER · [R] reverse · [E] close</div>
+    </div>
+
+    <!-- Interactive Prompt Pill (Elevator, Telescopes, Sky Showdown) -->
+    <div id="deck-action-prompt" class="hidden">
+      <span class="action-key" id="deck-action-key">[E]</span>
+      <span class="action-text" id="deck-action-text">BOARD GLASS ELEVATOR</span>
+    </div>
+
+    <!-- Sky Showdown Mini-Game HUD -->
+    <div id="sky-showdown-hud" class="hidden">
+      <div class="showdown-badge">
+        <span class="showdown-icon">⚔️</span>
+        <span class="showdown-title">CN TOWER SKY SHOWDOWN</span>
+        <span id="showdown-wave-tag" class="showdown-tag">WAVE 1 / 3</span>
+      </div>
+      <div class="showdown-status-row">
+        <span id="showdown-sub">GLASS FLOOR DEFENSE</span>
+        <span id="showdown-count" class="showdown-count">4 FOES REMAINING</span>
+      </div>
+      <!-- Boss Health Bar for Wave 3 -->
+      <div id="sky-boss-bar-wrap" class="hidden">
+        <div class="boss-label">👹 THE SKY APEX BRUTE</div>
+        <div class="boss-bar-track">
+          <div id="sky-boss-bar-fill" class="boss-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tourist Telescope Fullscreen Overlay -->
+    <div id="telescope-overlay" class="hidden">
+      <div class="telescope-vignette"></div>
+      
+      <!-- Top Telemetry Header -->
+      <div class="telescope-telemetry-top" id="tele-telemetry">
+        <span class="tele-item" id="tele-compass">🧭 BEARING: 180° S</span>
+        <span class="tele-sep">•</span>
+        <span class="tele-item">ALTITUDE: 348m</span>
+        <span class="tele-sep">•</span>
+        <span class="tele-item" id="tele-zoom-label">MAGNIFICATION: 5X WIDE</span>
+      </div>
+
+      <!-- Precision Optical Reticle -->
+      <div class="telescope-reticle">
+        <div class="crosshair-h"></div>
+        <div class="crosshair-v"></div>
+        <div class="reticle-circle-1"></div>
+        <div class="reticle-circle-2"></div>
+        <div class="reticle-ticks-h"></div>
+        <div class="reticle-ticks-v"></div>
+      </div>
+
+      <!-- Bottom Interactive Info & Zoom Card -->
+      <div class="telescope-card">
+        <div class="telescope-dir" id="telescope-dir">🔭 SOUTH LOOKOUT • 180°</div>
+        <div class="telescope-name" id="telescope-name">LAKE ONTARIO & TORONTO ISLANDS</div>
+        <div class="telescope-desc" id="telescope-desc">Panoramic southern vista across Toronto Harbour, Billy Bishop Airport, and the Toronto Islands.</div>
+        
+        <div class="telescope-zoom-controls">
+          <button class="tele-zoom-btn active" id="tele-zoom-btn-0" onclick="setTelescopeZoom(0)">5X WIDE</button>
+          <button class="tele-zoom-btn" id="tele-zoom-btn-1" onclick="setTelescopeZoom(1)">10X MEDIUM</button>
+          <button class="tele-zoom-btn" id="tele-zoom-btn-2" onclick="setTelescopeZoom(2)">20X EXTREME</button>
+          <button class="tele-exit-btn" id="tele-exit-btn" onclick="exitTelescope()">✕ EXIT VIEWFINDER [ESC]</button>
+        </div>
+        
+        <div class="telescope-exit-hint">SWIVEL MOUSE TO AIM • CLICK / SCROLL TO ZOOM • [E] / [V] / [ESC] TO EXIT</div>
+      </div>
+    </div>
+
+    <!-- Glass Floor Looking-Down Indicator -->
+    <div id="glass-floor-indicator" class="hidden">
+      <span class="indicator-icon">👀</span>
+      <span class="indicator-text">342m GLASS FLOOR • LOOKING STRAIGHT DOWN AT TORONTO!</span>
+    </div>
+
+    <!-- Crosshair & Dynamic Hit Markers -->
+    <div id="crosshair-wrapper">
+      <div id="crosshair"></div>
+      <div id="crosshair-dot"></div>
+      <div id="hit-marker"></div>
+    </div>
+
+    <!-- Glory Kill / Execution Prompt -->
+    <div id="glory-kill-prompt">
+      <span class="blink-text">⚡ STAGGERED! [LEFT CLICK / E] EXECUTE! ⚡</span>
+    </div>
+
+    <!-- Screen Flash FX -->
+    <div id="damage-flash"></div>
+    <div id="berserk-overlay">
+      <div class="berserk-canadian-header">
+        <span class="berserk-maple">🍁</span> CANADIAN BERSERK: HOCKEY STICK RAGE <span class="berserk-maple">🍁</span>
+        <div class="berserk-anthem-sub">♫ O CANADA ♫ &bull; 3X SLAPSHOT DAMAGE &bull; RELENTLESS POWER</div>
+      </div>
+    </div>
+    <div id="slam-flash"></div>
+
+    <!-- Floating Combat Text & Combo Overlay -->
+    <div id="combat-banner">
+      <div id="combo-title">COMBO</div>
+      <div id="combo-count">x0</div>
+      <div id="rage-meter-container">
+        <div class="rage-label">BERSERK RAGE</div>
+        <div class="rage-bar-bg"><div id="rage-bar-fill"></div></div>
+      </div>
+    </div>
+    <div id="announcement"></div>
+
+    <!-- Enhanced Modern/Retro Hybrid HUD -->
+    <footer id="retro-hud">
+      <!-- Health Stat -->
+      <div class="hud-stat-box health-box">
+        <div class="hud-stat-header">
+          <span class="hud-icon">❤️</span>
+          <span class="hud-label">VITALITY</span>
+        </div>
+        <div class="hud-value-container">
+          <span id="hud-health" class="hud-number">100</span><span class="hud-unit">%</span>
+        </div>
+        <div class="hud-bar-bg"><div id="hud-health-bar" class="hud-bar-fill health-bar"></div></div>
+      </div>
+
+      <!-- Armor Stat -->
+      <div class="hud-stat-box armor-box">
+        <div class="hud-stat-header">
+          <span class="hud-icon">🛡️</span>
+          <span class="hud-label">SHIELD</span>
+        </div>
+        <div class="hud-value-container">
+          <span id="hud-armor" class="hud-number">50</span><span class="hud-unit">%</span>
+        </div>
+        <div class="hud-bar-bg"><div id="hud-armor-bar" class="hud-bar-fill armor-bar"></div></div>
+      </div>
+
+      <!-- Dynamic Animated Fighter Face -->
+      <div id="hud-face-frame">
+        <canvas id="hud-face-canvas" width="72" height="72"></canvas>
+      </div>
+
+      <!-- Active Weapon / Attack Status -->
+      <div class="hud-stat-box attack-box">
+        <div class="hud-stat-header">
+          <span class="hud-icon">⚡</span>
+          <span class="hud-label">ACTIVE MELEE ATTACK</span>
+        </div>
+        <div id="hud-attack-name" class="hud-weapon-name">BARE KNUCKLES</div>
+        <div id="hud-attack-desc" class="hud-weapon-sub">RAPID JABS [L-CLICK / F]</div>
+      </div>
+
+      <!-- Attack Slots 1-4 -->
+      <div class="hud-stat-box arsenal-box">
+        <span class="hud-label">ARSENAL [KEYS 1 - 4]</span>
+        <div class="attack-slots">
+          <div id="slot-1" class="slot active" data-slot="1">
+            <span class="slot-num">1</span>
+            <span class="slot-name">JAB</span>
+          </div>
+          <div id="slot-2" class="slot locked" data-slot="2">
+            <span class="slot-num">2</span>
+            <span class="slot-name">HOOK</span>
+          </div>
+          <div id="slot-3" class="slot locked" data-slot="3">
+            <span class="slot-num">3</span>
+            <span class="slot-name">KICK</span>
+          </div>
+          <div id="slot-4" class="slot locked" data-slot="4">
+            <span class="slot-num">4</span>
+            <span class="slot-name">SLAM 💥</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score & Kills -->
+      <div class="hud-stat-box score-box">
+        <div class="stat-row"><span>THREATS KO'D:</span> <span id="hud-kills" class="stat-highlight red">0</span></div>
+        <div class="stat-row"><span>CRATES SMASHED:</span> <span id="hud-boxes" class="stat-highlight cyan">0/8</span></div>
+        <div class="stat-row"><span>SCORE:</span> <span id="hud-score" class="stat-highlight gold">0</span></div>
+      </div>
+    </footer>
+
+    <!-- Modern CRT / Vignette / Bloom Overlay -->
+    <div id="vignette-overlay"></div>
+    <div id="crt-overlay"></div>
+
+    <!-- Start / Pause / Game Over Menu Screen -->
+    <div id="menu-overlay">
+      <div class="menu-modal">
+        <div class="brand-header">
+          <span class="brand-badge">DEFENDER OF THE 6IX • PHOTOREAL PBR EDITION</span>
+          <h1 id="menu-title" class="hero-title">FISTS OF DOOM 2.0: TORONTO</h1>
+          <p id="menu-subtitle" class="hero-desc">PROTECT TORONTO CITIZENS FROM ROGUE ROBOTS &amp; DISGUISED BODY SNATCHERS • DO NOT ATTACK INNOCENTS!</p>
+        </div>
+
+        <!-- Local App Update Checker & Single-Button Updater (shown automatically on local installs) -->
+        <div id="local-update-bar" class="local-update-bar hidden">
+          <div class="upd-bar-main">
+            <div class="upd-bar-left">
+              <span id="local-ver-badge" class="upd-ver-badge">v2.0.0</span>
+              <span id="local-update-msg" class="upd-msg">Checking for updates…</span>
+            </div>
+            <div class="upd-bar-actions">
+              <button id="local-apply-upd-btn" class="upd-apply-btn hidden" type="button">⬆ UPDATE NOW</button>
+              <button id="local-check-upd-btn" class="upd-check-btn" type="button">↻ CHECK UPDATES</button>
+            </div>
+          </div>
+          <pre id="local-update-notes" class="upd-notes hidden"></pre>
+        </div>
+
+        <!-- Optional Gemini Tutor Standalone Lock Notice (only when parent turns on standalone lock) -->
+        <div id="arcade-lock-card" class="arcade-lock-card hidden">
+          <div class="arcade-lock-title">🔒 EARN GAME TIME IN GEMINI TUTOR</div>
+          <div class="arcade-lock-desc">Your Fists of Doom game bank is currently at <b>0:00</b>. Do active solid writing in Gemini Tutor to unlock your next session!</div>
+          <a id="arcade-open-tutor-link" href="http://localhost:8787" class="action-btn primary-btn" style="display:inline-block;text-align:center;text-decoration:none;margin-top:10px">OPEN GEMINI TUTOR →</a>
+        </div>
+
+        <div class="menu-content-grid">
+          <div class="menu-card">
+            <h3>🕹️ HERO CONTROLS</h3>
+            <ul>
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; Move &amp; Strafe</li>
+              <li><kbd>MOUSE</kbd> or <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> &mdash; Look &amp; Turn</li>
+              <li><kbd>LEFT CLICK</kbd> or <kbd>F</kbd> &mdash; Primary Attack</li>
+              <li><kbd>RIGHT CLICK</kbd> or <kbd>E</kbd> &mdash; Mighty Boot Kick</li>
+              <li><kbd>SPACEBAR</kbd> &mdash; Jump</li>
+              <li><kbd>SHIFT</kbd> &mdash; Rush / Sprint</li>
+              <li><kbd>SPACE</kbd> + <kbd>ATTACK</kbd> &mdash; <b>💥 METEOR JUMP SLAM</b></li>
+              <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> &mdash; Switch Attacks</li>
+              <li><kbd>Y</kbd> &mdash; <b>⚡ Squad Rally (Teleport to Teammate in Co-op)</b></li>
+              <li><kbd>T</kbd> &mdash; <b>🔥 Launch Squad Signal Flare</b></li>
+              <li><kbd>V</kbd> &mdash; <b>🤖 WATCH TRAINED AI (Toggle AI Copilot)</b></li>
+              <li><kbd>N</kbd> &mdash; <b>AI Persona (🥊 Brawler vs 📦 Crate Hunter)</b></li>
+              <li><kbd>ESC</kbd> or <kbd>P</kbd> &mdash; <b>Instant Release Mouse / Pause</b></li>
+            </ul>
+          </div>
+
+          <div class="menu-card">
+            <h3>🛡️ TARGET IDENTIFICATION</h3>
+            <div class="crate-items-list">
+              <div class="crate-item">
+                <span class="item-badge green">🟢 Real Torontonians</span>
+                <span class="item-desc">Innocent civilians! <b>DO NOT HIT</b> &mdash; you lose 100 points for hurting citizens!</span>
+              </div>
+              <div class="crate-item">
+                <span class="item-badge cyan">🔴 Humanoid Robots</span>
+                <span class="item-desc">Rogue combat androids with horizontal glowing visor eyes. Destroy them for +250 PTS!</span>
+              </div>
+              <div class="crate-item">
+                <span class="item-badge purple">🟣 Body Snatchers</span>
+                <span class="item-desc">Disguised alien parasites! Spot their <b>glowing purple eyes &amp; neck tendrils</b> to unmask them for +400 PTS!</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Difficulty Selection -->
+        <div class="difficulty-section">
+          <div class="difficulty-title">
+            <span>SELECT ARENA DIFFICULTY (BADDIES VS GOOD CITIZENS RATIO)</span>
+            <span style="font-size: 10px; color: #64748b; font-weight: normal;">CHANGE ANYTIME IN-GAME WITH ◀ ▶ OR [ / ] KEYS</span>
+          </div>
+          <div class="difficulty-buttons">
+            <button class="diff-btn" data-diff="easy" type="button">
+              <span class="diff-badge green">🟢 EASY</span>
+              <span class="diff-sub">TOURIST (75% CITIZENS)</span>
+            </button>
+            <button class="diff-btn active" data-diff="medium" type="button">
+              <span class="diff-badge cyan">🔵 MEDIUM</span>
+              <span class="diff-sub">DEFENDER (50% CITIZENS)</span>
+            </button>
+            <button class="diff-btn" data-diff="hard" type="button">
+              <span class="diff-badge gold">🟡 HARD</span>
+              <span class="diff-sub">INVASION (25% CITIZENS)</span>
+            </button>
+            <button class="diff-btn" data-diff="impossible" type="button">
+              <span class="diff-badge red">🔴 IMPOSSIBLE</span>
+              <span class="diff-sub">OVERRUN (10% CITIZENS)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Multiplayer Squad & Network Lobby -->
+        <div class="multiplayer-section">
+          <div class="mp-title">
+            <span>🌐 MULTIPLAYER SQUAD &amp; ONLINE LOBBY</span>
+            <span id="mp-lobby-status" class="mp-status-text">OFFLINE / LOCAL</span>
+          </div>
+          <div class="mp-controls-grid">
+            <div class="mp-input-group">
+              <label for="mp-name-input">FIGHTER NAME</label>
+              <input type="text" id="mp-name-input" maxlength="18" placeholder="DEFENDER">
+            </div>
+            <div class="mp-input-group">
+              <label for="mp-room-input">SQUAD ROOM</label>
+              <input type="text" id="mp-room-input" maxlength="12" placeholder="6ix">
+            </div>
+            <div class="mp-input-group mp-server-group">
+              <label for="mp-server-input">RELAY SERVER (WSS / WS)</label>
+              <input type="text" id="mp-server-input" placeholder="wss://broker.emqx.io:8084/mqtt">
+            </div>
+            <div class="mp-btn-group">
+              <button id="mp-mode-btn" class="mp-mode-toggle-btn" type="button" title="Toggle Co-op vs PvP">🤝 SQUAD CO-OP (NO FRIENDLY FIRE)</button>
+              <button id="mp-connect-btn" class="mp-btn" type="button">CONNECT / RECONNECT</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="start-mouse-btn" class="action-btn primary-btn">
+            ENTER TORONTO ARENA &mdash; MOUSE LOOK MODE
+          </button>
+          <button id="start-free-btn" class="action-btn secondary-btn">
+            PLAY IN FREE MOUSE MODE (NEVER LOCKS CURSOR, USE ARROWS TO AIM)
+          </button>
+        </div>
+
+        <div class="menu-footer">
+          <span>💡 Mouse safety: Pressing <b>ESC</b> or clicking the top button always releases your cursor instantly.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="realism_v2.js?v=20"></script>
+  <script src="toronto_map.js?v=14"></script>
+  <script src="city.js?v=20"></script>
+  <script src="islands.js?v=17"></script>
+  <script src="traffic.js?v=14"></script>
+  <script src="multiplayer.js?v=16"></script>
+  <script src="ai_grid.js?v=14"></script>
+  <script src="ai_copilot.js?v=15"></script>
+  <script src="game.js?v=20"></script>
+</body>
+</html>
