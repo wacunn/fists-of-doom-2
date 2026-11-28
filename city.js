@@ -5287,7 +5287,7 @@
         if (!gb.pos.length) return;
         const m = new THREE.Mesh(gb.build(), facadeMats[s]);
         const chx = (gx + 0.5) * FACADE_CHUNK, chz = (gz + 0.5) * FACADE_CHUNK;
-        m.castShadow = Math.hypot(chx, chz) < 520;
+        m.castShadow = Math.hypot(chx, chz) < 340;
         m.receiveShadow = false;
         scene.add(m);
       });
@@ -16437,18 +16437,76 @@
         scene.add(ftg);
       }
 
-      // ---------- E. Authentic Toronto Harbour Fleet (Sculpted PBR Ferries, Tall Ship, Freighter, Fireboat, Sailboats, Water Taxis) ----------
-      const hullWhite = LITE_HW
-        ? new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.28, metalness: 0.08 })
-        : new THREE.MeshPhysicalMaterial({ color: 0xf4f6f8, roughness: 0.22, metalness: 0.06, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.0 });
-      const hullBlue = LITE_HW
-        ? new THREE.MeshStandardMaterial({ color: 0x162f6b, roughness: 0.34, metalness: 0.18 })
-        : new THREE.MeshPhysicalMaterial({ color: 0x162f6b, roughness: 0.28, metalness: 0.16, clearcoat: 0.75, clearcoatRoughness: 0.14, envMapIntensity: 0.95 });
+      // ---------- E. Authentic Toronto Harbour Fleet (Sculpted Batched PBR Ferries, Tall Ship, Freighter, Fireboat, Sailboats, Water Taxis) ----------
+      // Lightweight per-group static mesh merger (cuts 80-mesh ferries & 118-mesh trains down to ~6-8 draw calls!)
+      function mergeStaticGroupByMat(grp) {
+        try {
+          if (!grp || typeof grp.updateMatrixWorld !== 'function') return grp;
+          grp.updateMatrixWorld(true);
+          const invRoot = new THREE.Matrix4().copy(grp.matrixWorld).invert();
+          const buckets = new Map();
+          const toRemove = [];
+          grp.traverse(node => {
+            if (!node.isMesh || node.isInstancedMesh || !node.geometry || !node.material || Array.isArray(node.material) || node.material.map) return;
+            const src = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry;
+            const pos = src.getAttribute('position');
+            if (!pos || pos.count === 0) return;
+            let list = buckets.get(node.material);
+            if (!list) { list = []; buckets.set(node.material, list); }
+            list.push({ geo: src, mw: node.matrixWorld });
+            toRemove.push(node);
+          });
+          if (!buckets.size) return grp;
+          const rel = new THREE.Matrix4(), nMat = new THREE.Matrix3();
+          buckets.forEach((entries, mat) => {
+            if (entries.length < 2) return;
+            let verts = 0;
+            for (let i = 0; i < entries.length; i++) verts += entries[i].geo.getAttribute('position').count;
+            const outP = new Float32Array(verts * 3), outN = new Float32Array(verts * 3);
+            let off = 0;
+            for (let i = 0; i < entries.length; i++) {
+              const g = entries[i].geo;
+              rel.multiplyMatrices(invRoot, entries[i].mw);
+              nMat.getNormalMatrix(rel);
+              const me = rel.elements, ne = nMat.elements;
+              const pa = g.getAttribute('position').array;
+              const na = g.getAttribute('normal') ? g.getAttribute('normal').array : null;
+              for (let k = 0; k < pa.length; k += 3) {
+                const x = pa[k], y = pa[k + 1], z = pa[k + 2];
+                outP[off + k] = me[0] * x + me[4] * y + me[8] * z + me[12];
+                outP[off + k + 1] = me[1] * x + me[5] * y + me[9] * z + me[13];
+                outP[off + k + 2] = me[2] * x + me[6] * y + me[10] * z + me[14];
+                if (na) {
+                  const nx = na[k], ny = na[k + 1], nz = na[k + 2];
+                  const rx = ne[0] * nx + ne[3] * ny + ne[6] * nz;
+                  const ry = ne[1] * nx + ne[4] * ny + ne[7] * nz;
+                  const rz = ne[2] * nx + ne[5] * ny + ne[8] * nz;
+                  const inv = 1 / (Math.hypot(rx, ry, rz) || 1);
+                  outN[off + k] = rx * inv; outN[off + k + 1] = ry * inv; outN[off + k + 2] = rz * inv;
+                } else { outN[off + k + 1] = 1; }
+              }
+              off += pa.length;
+            }
+            const mg = new THREE.BufferGeometry();
+            mg.setAttribute('position', new THREE.BufferAttribute(outP, 3));
+            mg.setAttribute('normal', new THREE.BufferAttribute(outN, 3));
+            grp.add(new THREE.Mesh(mg, mat));
+          });
+          // Remove only nodes whose bucket had >= 2 meshes
+          toRemove.forEach(n => {
+            const list = buckets.get(n.material);
+            if (list && list.length >= 2 && n.parent) n.parent.remove(n);
+          });
+        } catch (e) {}
+        return grp;
+      }
+
+      // Glossy single-lobe marine PBR paint (zero clearcoat dual-lobe shader stall on integrated GPUs!)
+      const hullWhite = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.18, metalness: 0.10, envMapIntensity: 1.2 });
+      const hullBlue = new THREE.MeshStandardMaterial({ color: 0x162f6b, roughness: 0.22, metalness: 0.18, envMapIntensity: 1.15 });
       const hullBlack = new THREE.MeshStandardMaterial({ color: 0x161c26, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.85 });
       const hullRed = new THREE.MeshStandardMaterial({ color: 0x9e1b1b, roughness: 0.36, metalness: 0.18, envMapIntensity: 0.85 });
-      const hullYellow = LITE_HW
-        ? new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.30, metalness: 0.12 })
-        : new THREE.MeshPhysicalMaterial({ color: 0xeab308, roughness: 0.22, metalness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.08, envMapIntensity: 1.05 });
+      const hullYellow = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.18, metalness: 0.14, envMapIntensity: 1.2 });
       const deckOrange = new THREE.MeshStandardMaterial({ color: 0xd94e14, roughness: 0.42, metalness: 0.10, envMapIntensity: 0.75 });
       const teakDeckMat = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.78, metalness: 0.04 });
       const marineChromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.18, metalness: 0.90, envMapIntensity: 1.35 });
@@ -16686,7 +16744,7 @@
           fg.add(pass);
         });
 
-        return fg;
+        return mergeStaticGroupByMat(fg);
       }
       // Moored Secondary Island Ferry "THOMAS RENNIE" in Yonge Slip maintenance basin (west of Pier 27)
       const mooredFerry = makeIslandFerry('THOMAS RENNIE');
@@ -16825,7 +16883,7 @@
         mbFlag.position.set(0.82, 10.0, -1.2);
         mb.add(mbFlag);
 
-        airportFerryMesh = mb;
+        airportFerryMesh = mergeStaticGroupByMat(mb);
         airportFerryMesh.position.set(-1060, WATER_Y, 725);
         airportFerryMesh.rotation.y = 0;
         scene.add(airportFerryMesh);
@@ -17027,7 +17085,7 @@
           furled.position.set(0, 2.72, -1.55);
           sg.add(furled);
         }
-        return sg;
+        return mergeStaticGroupByMat(sg);
       }
       function makeWaterTaxi() {
         const wg = new THREE.Group();
@@ -17065,7 +17123,7 @@
         wake.rotation.x = -Math.PI / 2;
         wake.position.set(0, 0.08, -9.2);
         wg.add(wake);
-        return wg;
+        return mergeStaticGroupByMat(wg);
       }
 
       // Moored sailboats & yachts in Spadina Slip, Peter Basin, Rees Slip, Simcoe Slip, York Slip, Harbour Square & Yonge Slip

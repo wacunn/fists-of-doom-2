@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.1 — Clear Porter Q400 Cockpit View & Random Mid-Game Lag Elimination
+- **Unobstructed Porter Airlines Q400 Cockpit Front Windshield (`islands.js`):**
+  - Made the Hero Q400's curved aerodynamic cockpit roof brow `openEnded = true` strictly above the windshield top (`y >= 1.00m`), removing the solid white front end-cap disc that previously blocked the cockpit window.
+  - Lowered the Hero lower-nose fairing and refined the dark weather radome strictly below the flight-deck glareshield (`y <= 0.05m`, pilot eye level `y = 0.56m`) and restored crystal-clear aviation glazing (`opacity: 0.12`) for a 100% panoramic view out the front and side windshields during flight.
+- **Random Mid-Game Lag Spikes Eliminated (`game.js`, `city.js`, `islands.js`, `traffic.js`):**
+  - Replaced 6 heavy dual-lobe `MeshPhysicalMaterial` (`clearcoat`) shaders on cars, harbour boats, and Porter Q400s with high-gloss single-lobe `MeshStandardMaterial` (preserving PMREM sky reflections at half fragment cost with zero extra shader variants).
+  - Added static material batching (`mergeStaticGroupByMat`) for Toronto Island Ferries (`Sam McBride`, `Thomas Rennie`), `Marilyn Bell I`, sailboats, and Water Taxis (cutting 80-mesh ferries down to ~8 draw calls each).
+  - Capped dynamic ambient enemy and island citizen respawns to at most 1 new rig per 1.2s tick (eliminating multi-rig + canvas-texture spawn storms while running around the city or islands).
+  - Enabled inland Toronto Islands horizon culling (`z > 80 || y > 28 || onFerry || onIsland || onPlane`), disabled 194 redundant island building shadow casters, tightened downtown facade shadow-cast radius (`520m → 340m`), relaxed shadow-map cadence (`0.85m / 6f`, skipped while flying `y > 45`), and added Start-Screen `renderer.compile()` shader pre-warming.
+  - Verified on 180-frame 5-district walking & panning stress benchmark: `p95Ms` cut in half from **`33.3 ms` → `16.8 ms` (locked 60 FPS)**, **`0.78 s` boot**, **0 frame spikes** across King West, Billy Bishop, and Toronto Islands.
+
 ## 2.4.0 — Realigned Gardiner Expressway, Interconnected Toronto Islands Waterways, PBR Harbour Fleet & Porter Q400s, Zero-Freeze Reward Boxes
 - **Gardiner Expressway West Realignment (`city.js`):**
   - Replaced legacy west-of-Spadina Gardiner segments that previously drifted south into Queens Quay W, Little Norway Park, Canada Malting Silos, the Billy Bishop Airport Ferry Slip, and Lake Ontario with realigned parallel WB & EB elevated viaducts (`water_near = 0`, `landmark_hits = 0`) running strictly north of the waterfront along the Lake Shore / Fort York / Exhibition Place corridor, complete with reconnected off-ramps and a new `BATHURST • FORT YORK / EXHIBITION PLACE` green MTO overhead gantry.

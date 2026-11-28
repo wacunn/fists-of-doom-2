@@ -1440,8 +1440,8 @@ function ensureIslandsLoaded() {
   if (islands && islands.setTimeOfDay) {
     islands.setTimeOfDay(getCityTimeOfDay() === 'day');
   }
-  if (IS_LITE_HW && islands && islands.group) {
-    islands.group.visible = !!(player.pos.z > 220 || player.pos.y > 30 || state.onFerry || state.onIsland || state.onPlane);
+  if (islands && islands.group) {
+    islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane);
   }
   return islands;
 }
@@ -1451,6 +1451,11 @@ function ensureTrafficLoaded() {
   traffic = window.createTraffic(scene, city, audio, { count: IS_LITE_HW ? 18 : 30 });
   if (traffic && traffic.setTimeOfDay) {
     traffic.setTimeOfDay(getCityTimeOfDay() === 'day');
+  }
+  // Pre-compile active WebGL shader programs behind the Start Screen so first camera pans never stutter!
+  if (!window._fodShadersWarmed && typeof renderer !== 'undefined' && renderer.compile) {
+    window._fodShadersWarmed = true;
+    setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) {} }, 120);
   }
   return traffic;
 }
@@ -9669,8 +9674,8 @@ function animate(now) {
     ensureIslandsLoaded();
   }
   if (islands) {
-    if (IS_LITE_HW && islands.group) {
-      islands.group.visible = !!(player.pos.z > 220 || player.pos.y > 30 || state.onFerry || state.onIsland || state.onPlane);
+    if (islands.group) {
+      islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane);
     }
     if (!islands.group || islands.group.visible) {
       try { islands.update(dt, player.pos); } catch (e) { console.warn('islands.update error:', e); }
@@ -9867,11 +9872,13 @@ function animate(now) {
   _pt.f++;
   if ((_pt.f & 3) === 0) drawFace();
   if (renderer.shadowMap && renderer.shadowMap.enabled && !renderer.shadowMap.autoUpdate) {
-    const moved = Math.hypot(player.pos.x - _pt.sx, player.pos.z - _pt.sz) > 0.30;
-    if (moved || (_pt.f % 3 === 0)) {
-      renderer.shadowMap.needsUpdate = true;
-      _pt.sx = player.pos.x;
-      _pt.sz = player.pos.z;
+    if (player.pos.y <= 45 && !state.onPlane) {
+      const moved = Math.hypot(player.pos.x - _pt.sx, player.pos.z - _pt.sz) > 0.85;
+      if (moved || (_pt.f % 6 === 0)) {
+        renderer.shadowMap.needsUpdate = true;
+        _pt.sx = player.pos.x;
+        _pt.sz = player.pos.z;
+      }
     }
   }
 
@@ -10275,6 +10282,7 @@ function updateEnemies(dt) {
     state.enemyRoamingTimer = 0;
     const cfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'] || DIFFICULTY_CONFIGS.medium;
 
+    let spawnedThisTick = 0;
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.isDead || e.isKnockedOut || e.isMissionGuard || e.isDeckEnemy || e.isRemoteMirror || e.isSubwayCitizen) continue;
@@ -10284,7 +10292,10 @@ function updateEnemies(dt) {
       if (d > (e.isDynamicIslandSpawn ? 140 : 115)) {
         disposeFighterRig(e.rig);
         enemies.splice(i, 1);
-        if (!e.isDynamicIslandSpawn) spawnSingleReinforcement();
+        if (!e.isDynamicIslandSpawn && spawnedThisTick < 1) {
+          spawnedThisTick++;
+          spawnSingleReinforcement();
+        }
       }
     }
 
@@ -10301,12 +10312,13 @@ function updateEnemies(dt) {
         if (nearestPlayerDist(e.rig.root.position.x, e.rig.root.position.z) < 65) nearbyCitizens++;
       }
     }
-    if (aliveAmbient < cfg.targetEnemies) {
+    if (aliveAmbient < cfg.targetEnemies && spawnedThisTick < 1) {
+      spawnedThisTick++;
       spawnSingleReinforcement();
     }
 
-    if (onIslandsNow && nearbyCitizens < 24 && enemies.length < 235) {
-      const toSpawn = Math.min(4, 24 - nearbyCitizens);
+    if (onIslandsNow && nearbyCitizens < 24 && enemies.length < 235 && spawnedThisTick < 1) {
+      const toSpawn = 1; // 1 citizen per tick prevents random island walk-in lag spikes!
       for (let s = 0; s < toSpawn; s++) {
         const angle = Math.random() * Math.PI * 2;
         const dist = 14 + Math.random() * 42;

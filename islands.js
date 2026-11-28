@@ -441,14 +441,14 @@
             else relMat.copy(entries[i].mw);
             const me = relMat.elements;
             const m0 = me[0], m1 = me[1], m2 = me[2],
-                  m4 = me[4], m5 = me[5], m6 = me[6],
-                  m8 = me[8], m9 = me[9], m10 = me[10],
-                  m12 = me[12], m13 = me[13], m14 = me[14];
+              m4 = me[4], m5 = me[5], m6 = me[6],
+              m8 = me[8], m9 = me[9], m10 = me[10],
+              m12 = me[12], m13 = me[13], m14 = me[14];
             normMat.getNormalMatrix(relMat);
             const ne = normMat.elements;
             const n0 = ne[0], n1 = ne[1], n2 = ne[2],
-                  n3 = ne[3], n4 = ne[4], n5 = ne[5],
-                  n6 = ne[6], n7 = ne[7], n8 = ne[8];
+              n3 = ne[3], n4 = ne[4], n5 = ne[5],
+              n6 = ne[6], n7 = ne[7], n8 = ne[8];
             const pos = g.getAttribute('position');
             const pa = pos.array;
             const nor = g.getAttribute('normal');
@@ -457,7 +457,7 @@
             for (let k = 0; k < pLen; k += 3) {
               const x = pa[k], y = pa[k + 1], z = pa[k + 2];
               const dst = offset + k;
-              mergedPos[dst]     = m0 * x + m4 * y + m8 * z + m12;
+              mergedPos[dst] = m0 * x + m4 * y + m8 * z + m12;
               mergedPos[dst + 1] = m1 * x + m5 * y + m9 * z + m13;
               mergedPos[dst + 2] = m2 * x + m6 * y + m10 * z + m14;
               if (na) {
@@ -466,7 +466,7 @@
                 let ry = n1 * nx + n4 * ny + n7 * nz;
                 let rz = n2 * nx + n5 * ny + n8 * nz;
                 const invL = 1 / (Math.hypot(rx, ry, rz) || 1);
-                mergedNor[dst]     = rx * invL;
+                mergedNor[dst] = rx * invL;
                 mergedNor[dst + 1] = ry * invL;
                 mergedNor[dst + 2] = rz * invL;
               } else {
@@ -485,7 +485,7 @@
           mergedGeo.setAttribute('normal', new THREE.BufferAttribute(mergedNor, 3));
           if (mergedUv) mergedGeo.setAttribute('uv', new THREE.BufferAttribute(mergedUv, 2));
           const mergedMesh = new THREE.Mesh(mergedGeo, mat);
-          if (opts && opts.castShadow && !LITE_ISL) mergedMesh.castShadow = true;
+          // Skip heavy island structure shadow-casting (keeps waterfront & Billy Bishop locked 60 FPS!)
           if (opts && opts.receiveShadow && !LITE_ISL) mergedMesh.receiveShadow = true;
           grp.add(mergedMesh);
         });
@@ -3445,23 +3445,19 @@
       const porterBrandMat = new THREE.MeshStandardMaterial({ map: porterBrandSample.material.map, roughness: 0.24, metalness: 0.12, side: THREE.DoubleSide });
       const porterBrandGeo = porterBrandSample.geometry;
 
-      // Aviation clearcoat PBR fuselage materials (with sRGB->Linear deep Porter Midnight Navy + fast LITE_ISL fallback)
+      // High-gloss single-lobe aviation PBR materials (crisp PMREM sky reflections with zero dual-lobe clearcoat stall!)
       const pNavyCol = new THREE.Color(0x0b1d45);
       if (pNavyCol.convertSRGBToLinear) pNavyCol.convertSRGBToLinear();
       const pGoldCol = new THREE.Color(0xd49b27);
       if (pGoldCol.convertSRGBToLinear) pGoldCol.convertSRGBToLinear();
-      const porterWhiteMat = LITE_ISL
-        ? new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.22, metalness: 0.14, side: THREE.DoubleSide })
-        : new THREE.MeshPhysicalMaterial({ color: 0xf4f7fb, roughness: 0.16, metalness: 0.10, clearcoat: 0.95, clearcoatRoughness: 0.08, envMapIntensity: 1.15, side: THREE.DoubleSide });
-      const porterNavyMat = LITE_ISL
-        ? new THREE.MeshStandardMaterial({ color: pNavyCol, roughness: 0.26, metalness: 0.22, side: THREE.DoubleSide })
-        : new THREE.MeshPhysicalMaterial({ color: pNavyCol, roughness: 0.20, metalness: 0.20, clearcoat: 0.92, clearcoatRoughness: 0.08, envMapIntensity: 1.15, side: THREE.DoubleSide });
+      const porterWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.16, metalness: 0.14, envMapIntensity: 1.25, side: THREE.DoubleSide });
+      const porterNavyMat = new THREE.MeshStandardMaterial({ color: pNavyCol, roughness: 0.18, metalness: 0.24, envMapIntensity: 1.25, side: THREE.DoubleSide });
       const porterGoldMat = new THREE.MeshStandardMaterial({ color: pGoldCol, roughness: 0.26, metalness: 0.78, envMapIntensity: 1.25 });
       const alumBootMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.24, metalness: 0.88, envMapIntensity: 1.3 });
       const radomeMat = new THREE.MeshStandardMaterial({ color: 0x161d29, roughness: 0.30, metalness: 0.22, side: THREE.DoubleSide });
       const cockpitGlassMat = new THREE.MeshStandardMaterial({
-        color: 0x0b192b, roughness: 0.05, metalness: 0.85, envMapIntensity: 1.75,
-        transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide
+        color: 0x7dd3fc, roughness: 0.06, metalness: 0.22, envMapIntensity: 0.9,
+        transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide
       });
       const cabinWinGlassMat = new THREE.MeshStandardMaterial({
         color: 0x0c1e33, roughness: 0.08, metalness: 0.80, envMapIntensity: 1.5,
@@ -3589,25 +3585,25 @@
         addInstMesh(pl, unitBoxGeo, porterWhiteMat, winPillars);
         addInstMesh(pl, unitBoxGeo, isHero ? cabinWinGlassMat : cabinWinExtMat, winPanes);
 
-        // Sleek Aerodynamic Ogive Nose Cone & Flush Radome (Hero & Fleet share clean Q400 silhouette; Hero keeps clear cockpit glazing!)
+        // Sleek Aerodynamic Ogive Nose Cone & Flush Radome (Hero keeps 100% unobstructed panoramic cockpit view!)
         if (isHero) {
-          // Smooth tapered lower nose fairing below cockpit glareshield (no protruding duckbill!)
+          // Smooth tapered lower nose fairing kept strictly BELOW cockpit glareshield (y <= 0.05m; pilot eyes at y = 0.56m!)
           const lowerNose = new THREE.Mesh(q400NoseGeo, porterWhiteMat);
-          lowerNose.scale.set(0.98, 0.64, 0.92);
+          lowerNose.scale.set(0.96, 0.38, 0.90);
           lowerNose.position.set(0, -0.58, -fuseLen / 2);
           airframe.add(lowerNose);
 
-          const radome = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 12), radomeMat);
-          radome.scale.set(0.95, 0.72, 1.30);
-          radome.position.set(0, -0.60, -fuseLen / 2 - 3.72);
+          const radome = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), radomeMat);
+          radome.scale.set(0.88, 0.44, 1.18);
+          radome.position.set(0, -0.58, -fuseLen / 2 - 3.65);
           airframe.add(radome);
 
-          // Sleek sloped aerodynamic cockpit brow tapering DOWNWARD from fuselage crown to windshield top
-          const browGeo = new THREE.CylinderGeometry(fuseR * 0.99, 1.10, 2.25, 20, 1, false, Math.PI * 0.62, Math.PI * 0.76);
+          // Open-ended aerodynamic cockpit roof shell strictly ABOVE windshield top (y >= 1.00m — zero front obstruction!)
+          const browGeo = new THREE.CylinderGeometry(fuseR * 0.96, 1.16, 1.75, 18, 1, true, Math.PI * 0.72, Math.PI * 0.56);
           browGeo.rotateX(Math.PI / 2);
           const cockpitBrow = new THREE.Mesh(browGeo, porterWhiteMat);
-          cockpitBrow.position.set(0, -0.02, -fuseLen / 2 - 1.05);
-          cockpitBrow.rotation.x = -0.16;
+          cockpitBrow.position.set(0, 0.06, -fuseLen / 2 - 0.78);
+          cockpitBrow.rotation.x = -0.14;
           airframe.add(cockpitBrow);
         } else {
           const smoothNose = new THREE.Mesh(q400NoseGeo, porterWhiteMat);

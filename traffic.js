@@ -990,11 +990,8 @@
     const vehicleAtlasTex = createVehicleAtlas();
     const designs = {};
     const meshes = {};
-    // True automotive clearcoat PBR on desktop/Yoga; fast single-lobe Standard fallback on IS_LITE_HW Chromebooks
-    const isLiteHw = !!(typeof window !== 'undefined' && window.FOD_HW && window.FOD_HW.lite);
-    const paintMat = isLiteHw
-      ? new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.28, roughness: 0.22, envMapIntensity: 0.95 })
-      : new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.28, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.05 });
+    // Glossy automotive single-lobe PBR paint (fast on all laptops & Chromebooks, rich PMREM sky reflections!)
+    const paintMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.30, roughness: 0.16, envMapIntensity: 1.25 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x080f18, metalness: 0.82, roughness: 0.05, envMapIntensity: 1.65 });
     const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.42, roughness: 0.36, envMapIntensity: 1.0 });
     const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false });
