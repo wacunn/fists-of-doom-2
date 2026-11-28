@@ -3121,7 +3121,9 @@
     // ---------- Buildings ----------
     const STYLES = [
       'glass', 'office', 'brick', 'dark', 'stone', 'concrete', 'warehouse', 'victorian', 'condo',
-      'rbp_gold', 'td_black', 'fcp_marble', 'scotia_red', 'cibc_diagrid', 'cbc_red'
+      'rbp_gold', 'td_black', 'fcp_marble', 'scotia_red', 'cibc_diagrid', 'cbc_red',
+      'toronto_buff', 'modern_terracotta', 'harbour_condo',
+      'gooderham', 'st_lawrence_market', 'st_lawrence_hall'
     ];
     const facadeMats = {};
     const FACADE_CHUNK = 480;
@@ -3139,15 +3141,23 @@
     const facadeGB = {};
     STYLES.forEach((s, i) => {
       const fallbackStyle = (s === 'rbp_gold' || s === 'cibc_diagrid') ? 'glass'
+        : (s === 'harbour_condo' ? 'condo'
         : (s === 'td_black' ? 'dark'
-        : (s === 'fcp_marble' || s === 'scotia_red' ? 'stone'
-        : (s === 'cbc_red' ? 'brick' : s)));
+        : (s === 'fcp_marble' || s === 'scotia_red' || s === 'st_lawrence_hall' ? 'stone'
+        : (s === 'cbc_red' || s === 'toronto_buff' || s === 'modern_terracotta' || s === 'gooderham' || s === 'st_lawrence_market' ? 'victorian' : s))));
       facadeMats[s] = (_hasPbrV2 && window.FOD2_PBR.makePbrFacadeMaterial(s)) || makeFacade(fallbackStyle, i * 17 + 3);
       facadeChunks[s] = new Map();
       // Keep facadeGB[s] as fallback alias routed to (0,0) chunk
       facadeGB[s] = getFacadeGB(s, 0, 0);
     });
-    const shopMat = (_hasPbrV2 && window.FOD2_PBR.makePbrStorefrontMaterial && window.FOD2_PBR.makePbrStorefrontMaterial()) || makeStorefront(41);
+    const SHOP_DISTRICTS = ['toronto', 'king_west', 'st_lawrence', 'queen_west'];
+    const shopMats = {};
+    const shopGBs = {};
+    SHOP_DISTRICTS.forEach((dk, idx) => {
+      shopMats[dk] = (_hasPbrV2 && window.FOD2_PBR.makePbrStorefrontMaterial && window.FOD2_PBR.makePbrStorefrontMaterial(dk)) || makeStorefront(41 + idx * 13);
+      shopGBs[dk] = new GeoBuilder();
+    });
+    const shopMat = shopMats.toronto;
     dayNightControllers.push((isDay) => {
       STYLES.forEach(s => {
         const m = facadeMats[s];
@@ -3155,16 +3165,21 @@
         const isGold = (s === 'rbp_gold');
         const isCibc = (s === 'cibc_diagrid');
         const isTd = (s === 'td_black');
-        const glassy = (s === 'glass' || s === 'condo' || s === 'dark' || isGold || isCibc || isTd);
+        const isHarbour = (s === 'harbour_condo');
+        const glassy = (s === 'glass' || s === 'condo' || s === 'dark' || isGold || isCibc || isTd || isHarbour);
         m.emissiveIntensity = isDay ? 0.0 : 1.05;
         m.envMapIntensity = isDay
-          ? (isGold ? 1.65 : (isCibc ? 1.42 : (isTd ? 1.05 : (glassy ? 1.25 : 0.34))))
+          ? (isGold ? 1.65 : (isCibc ? 1.42 : (isHarbour ? 1.28 : (isTd ? 1.05 : (glassy ? 1.25 : 0.34)))))
           : (isGold ? 0.95 : (glassy ? 0.65 : 0.24));
       });
-      shopMat.emissiveIntensity = isDay ? 0.03 : 1.22;
-      shopMat.envMapIntensity = isDay ? 0.82 : 0.42;
+      SHOP_DISTRICTS.forEach(dk => {
+        const sm = shopMats[dk];
+        if (!sm) return;
+        sm.emissiveIntensity = isDay ? 0.03 : 1.24;
+        sm.envMapIntensity = isDay ? 0.70 : 0.42;
+      });
     });
-    const shopGB = new GeoBuilder();
+    const shopGB = shopGBs.toronto;
     const capGB = new GeoBuilder();   // parapets + cornices
     const roofBoxes = [];             // penthouses / HVAC units (instanced)
     const roofGB = new GeoBuilder();
@@ -3405,7 +3420,12 @@
         const nx = dz / len, nz = -dx / len; // outward for CCW (positive area)
         emitClippedWallQuads(gb, ax, az, dx, dz, len, nx, nz, fy0, h, u, TILE_W, TILE_H, fastWall);
         if (podGB) emitClippedWallQuads(podGB, ax, az, dx, dz, len, nx, nz, shops ? STOREFRONT_H : 0, podiumH, u, TILE_W, TILE_H, fastWall);
-        if (shops) emitClippedWallQuads(shopGB, ax, az, dx, dz, len, nx, nz, 0, STOREFRONT_H, u, 64, STOREFRONT_H, fastWall);
+        if (shops) {
+          const sk = opts.shopKind || 'toronto';
+          const sgb = shopGBs[sk] || shopGB;
+          const shopTileW = (sk === 'toronto') ? 64 : 128; // 16-bay 4K district streetfronts = 8m per real storefront!
+          emitClippedWallQuads(sgb, ax, az, dx, dz, len, nx, nz, 0, STOREFRONT_H, u, shopTileW, STOREFRONT_H, fastWall);
+        }
         u += len;
       }
       if (!fastWall) registerWallFootprint(pts, y0, h);
@@ -3547,25 +3567,25 @@
     function districtStyle(x, z, h, seed) {
       const r = hash(seed * 3.3), d = districtOf(x, z);
       if (d === 'south') {
-        if (h > 160) return r < 0.55 ? 'glass' : (r < 0.85 ? 'dark' : 'condo');
-        if (h > 35) return r < 0.55 ? 'condo' : (r < 0.82 ? 'glass' : 'office');
-        return pick(['warehouse', 'brick', 'concrete', 'stone', 'victorian'], r);
+        if (h > 140) return r < 0.40 ? 'harbour_condo' : (r < 0.72 ? 'glass' : (r < 0.88 ? 'dark' : 'condo'));
+        if (h > 35) return r < 0.48 ? 'harbour_condo' : (r < 0.72 ? 'condo' : (r < 0.88 ? 'glass' : 'office'));
+        return pick(['warehouse', 'modern_terracotta', 'toronto_buff', 'brick', 'concrete', 'stone', 'victorian'], r);
       }
       if (d === 'kingwest') {
-        // King West & Entertainment District: rich red-brick warehouses, painted Victorian row buildings & terracotta lofts
-        if (h <= 55) return pick(['warehouse', 'brick', 'victorian', 'warehouse', 'stone', 'brick', 'office'], r);
-        if (h <= 115) return r < 0.35 ? 'warehouse' : (r < 0.60 ? 'brick' : (r < 0.82 ? 'condo' : 'glass'));
-        return r < 0.55 ? 'condo' : (r < 0.80 ? 'glass' : 'dark');
+        // King West & Queen West: authentic mix of 1880s Toronto buff/red brick, contemporary terracotta lofts & glass-balcony condos
+        if (h <= 55) return pick(['modern_terracotta', 'toronto_buff', 'victorian', 'warehouse', 'brick', 'stone', 'modern_terracotta'], r);
+        if (h <= 115) return r < 0.28 ? 'modern_terracotta' : (r < 0.48 ? 'warehouse' : (r < 0.76 ? 'harbour_condo' : 'glass'));
+        return r < 0.45 ? 'harbour_condo' : (r < 0.72 ? 'condo' : (r < 0.88 ? 'glass' : 'dark'));
       }
       if (d === 'financial') {
-        if (h > 105) return r < 0.50 ? 'glass' : (r < 0.78 ? 'dark' : 'stone');
-        if (h > 45) return pick(['stone', 'office', 'dark', 'concrete', 'glass'], r);
-        return pick(['stone', 'victorian', 'brick', 'office', 'stone'], r);  // heritage banks, clubs & King St restaurants
+        if (h > 105) return r < 0.46 ? 'glass' : (r < 0.74 ? 'dark' : (r < 0.88 ? 'harbour_condo' : 'stone'));
+        if (h > 45) return pick(['stone', 'office', 'dark', 'concrete', 'glass', 'modern_terracotta'], r);
+        return pick(['stone', 'toronto_buff', 'victorian', 'brick', 'office', 'stone'], r);
       }
-      // oldtown: St. Lawrence Market / King St E / Front St E / The Esplanade
-      if (h <= 65) return pick(['victorian', 'brick', 'brick', 'warehouse', 'stone', 'victorian'], r);
-      if (h <= 110) return pick(['brick', 'warehouse', 'stone', 'condo', 'office'], r);
-      return r < 0.65 ? 'condo' : 'glass';
+      // oldtown: St. Lawrence Market / King St E / Front St E / Distillery edge
+      if (h <= 65) return pick(['toronto_buff', 'victorian', 'brick', 'modern_terracotta', 'warehouse', 'stone', 'toronto_buff'], r);
+      if (h <= 110) return pick(['modern_terracotta', 'brick', 'toronto_buff', 'stone', 'harbour_condo', 'office'], r);
+      return r < 0.55 ? 'harbour_condo' : (r < 0.82 ? 'condo' : 'glass');
     }
     // Toronto's real architectural material palette:
     // Facade textures are already rich (brick is red/terracotta, stone is warm, concrete is grey,
@@ -3607,10 +3627,12 @@
       const v = 0.92 + hash(seed * 2.3) * 0.16; // subtle per-building illumination variation
       let p;
       if (style === 'victorian' || style === 'brick') p = BRICK_PALETTE;
+      else if (style === 'toronto_buff' || style === 'modern_terracotta') p = [[1.0, 1.0, 1.0], [0.94, 0.90, 0.84], [1.06, 0.98, 0.92], [0.86, 0.82, 0.78]];
       else if (style === 'warehouse') p = [[1.0, 0.95, 0.9], [0.72, 0.65, 0.6], [0.90, 0.82, 0.75], [0.55, 0.58, 0.62], [1.18, 1.05, 0.68]];
       else if (style === 'stone') p = STONE_PALETTE;
       else if (style === 'concrete' || style === 'office') p = CONCRETE_PALETTE;
       else if (style === 'dark') p = [[0.75, 0.76, 0.80], [0.65, 0.66, 0.70], [0.85, 0.86, 0.90]];
+      else if (style === 'harbour_condo') p = [[0.96, 1.00, 1.04], [0.86, 0.98, 1.02], [1.02, 1.02, 1.00], [0.82, 0.90, 1.02]];
       else p = GLASS_PALETTE;
       const t = p[Math.floor(r * p.length) % p.length];
       return [t[0] * v, t[1] * v, t[2] * v];
@@ -3671,11 +3693,12 @@
       [/^Scotia Plaza$/, 'scotia_red', [1.0, 1.0, 1.0]],                                                          // polished red Napoleon granite
       [/^Canadian Broadcasting Centre$/, 'cbc_red', [1.0, 1.0, 1.0]],                                             // CBC's iconic crimson structural steel grid
       [/^Commerce Court West$/, 'glass', [1.10, 1.16, 1.22]],                                                     // I.M. Pei stainless steel & silver glass
-      [/^Royal Alexandra Theatre$|^Princess of Wales Theatre$/, 'stone', [1.18, 1.12, 1.02]],                     // King West Beaux-Arts theatres
+      [/^Royal Alexandra Theatre$|^Princess of Wales Theatre$/, 'st_lawrence_hall', [1.02, 1.00, 0.96]],           // King West Beaux-Arts heritage theatres
       [/^Bell Lightbox$/, 'dark', [0.82, 0.86, 0.94]],                                                            // TIFF Bell Lightbox dark steel/glass podium
-      [/^Festival Tower$/, 'glass', [0.85, 0.98, 1.15]],                                                          // TIFF Festival Tower crystal glass
+      [/^Festival Tower$/, 'harbour_condo', [0.94, 0.98, 1.05]],                                                  // TIFF Festival Tower crystal glass condo
       [/^Theatre Park$/, 'glass', [0.86, 1.02, 1.18]],                                                            // Theatre Park glass tower with diagrid
-      [/^St\. Lawrence Hall$|^The Omni King Edward Hotel$|^1 King West$|^Meridian Hall$/, 'stone', [1.22, 1.16, 1.04]], // Heritage cream limestone
+      [/^St\. Lawrence Hall$|^The Omni King Edward Hotel$|^1 King West$/, 'st_lawrence_hall', [1.0, 1.0, 1.0]],   // 1850-1903 Beaux-Arts & Renaissance heritage landmarks
+      [/^Meridian Hall$/, 'stone', [1.22, 1.16, 1.04]],
       [/^St\. Lawrence Centre/, 'concrete', [1.16, 1.13, 1.06]],                                                  // St. Lawrence Centre architectural precast
       [/^North St\. Lawrence Market|St\. Lawrence North Market/, 'victorian', [1.08, 0.96, 0.90]],                // North Market terracotta & glass
       [/^Queen's Quay Terminal$|^Tip Top Tailors$/, 'concrete', [1.35, 1.35, 1.32]],                             // Waterfront heritage concrete/deco
@@ -3699,6 +3722,7 @@
     const JOHN_NELSON_ROW_IDS = new Set([145, 156, 165, 477, 549, 550, 551, 552, 553, 554, 555, 556, 557, 558, 559, 560]);
     const QUEEN_WEST_ROW_IDS = new Set([16, 200, 221, 224, 226, 231, 236, 237, 238, 333, 359, 394, 488, 535, 547, 572, 574]);
     const MARKET_ST_COLONNADE_IDS = new Set([417, 418, 419, 421, 422]);
+    const shopBuildingIds = new Set();
     MAP.buildings.forEach((b, bi) => {
       let pts = toPairs(b.p);
       if (pts.length < 3) return;
@@ -3907,33 +3931,36 @@
         style = 'stone';
         namedTint = [1.24, 1.18, 1.04]; // Warm Beaux-Arts carved limestone & buff terracotta
       } else if (isKingRestaurantRow) {
-        style = 'victorian';
+        // Distinct 1880s King West Restaurant Row architecture: alternate Victorian red, Don Valley yellow-buff, painted charcoal & terracotta!
+        const kwStyles = ['victorian', 'toronto_buff', 'modern_terracotta', 'victorian', 'toronto_buff'];
+        style = kwStyles[bi % kwStyles.length];
         const rowTints = [
-          [1.12, 0.78, 0.72], // classic Toronto Victorian red brick
-          [1.18, 1.10, 0.92], // painted cream / buff brick heritage townhouse
-          [0.95, 0.68, 0.60], // deep burgundy brick
-          [0.82, 0.86, 0.90], // painted charcoal/slate gastro-pub facade
-          [1.14, 0.92, 0.76]  // warm ochre/terracotta Victorian brick
+          [1.08, 0.84, 0.78], // classic Toronto Victorian red brick
+          [1.04, 1.02, 0.96], // Don Valley yellow-buff heritage townhouse
+          [1.00, 0.96, 0.92], // warm terracotta loft brick
+          [0.74, 0.78, 0.84], // painted charcoal/slate gastro-pub facade
+          [1.10, 0.96, 0.86]  // warm cream/ochre Victorian brick
         ];
         namedTint = rowTints[bi % rowTints.length];
       } else if (isClarenceSqRow || isJohnNelsonRow || isQueenWestRow || isMarketColonnade) {
-        style = 'victorian';
+        const vStyles = ['toronto_buff', 'victorian', 'modern_terracotta', 'victorian'];
+        style = vStyles[bi % vStyles.length];
         const vTints = [
-          [1.10, 0.76, 0.70],
-          [1.16, 1.06, 0.90],
-          [0.98, 0.72, 0.64],
-          [1.12, 0.88, 0.74]
+          [1.02, 1.00, 0.96],
+          [1.06, 0.82, 0.76],
+          [1.00, 0.94, 0.88],
+          [0.86, 0.82, 0.84]
         ];
         namedTint = vTints[bi % vTints.length];
       } else if (isKingWestHeritage) {
-        style = (bi === 219 || bi === 220 || bi === 130) ? 'stone' : (h <= 22 ? 'victorian' : 'warehouse');
-        namedTint = style === 'stone' ? [1.20, 1.14, 1.00] : [1.04, 0.84, 0.76];
+        style = (bi === 219 || bi === 220 || bi === 130) ? 'st_lawrence_hall' : (h <= 22 ? 'toronto_buff' : 'modern_terracotta');
+        namedTint = style === 'st_lawrence_hall' ? [1.02, 1.00, 0.96] : [1.00, 0.96, 0.92];
       } else if (isFrontEastHeritage) {
-        style = (bi === 209 || bi === 208 || bi === 321) ? 'stone' : 'victorian';
-        namedTint = style === 'stone' ? [1.22, 1.16, 1.02] : [1.08, 0.82, 0.74];
+        style = (bi === 209 || bi === 208 || bi === 321) ? 'st_lawrence_hall' : ((bi % 2 === 0) ? 'toronto_buff' : 'victorian');
+        namedTint = [1.02, 0.98, 0.94];
       } else if (isKingEastHeritage) {
-        style = (bi === 289 || bi === 182 || bi === 186 || bi === 251 || bi === 256 || bi === 286 || bi === 290 || bi === 356) ? 'stone' : 'victorian';
-        namedTint = style === 'stone' ? [1.20, 1.15, 1.02] : [1.06, 0.82, 0.74];
+        style = (bi === 289 || bi === 182 || bi === 186 || bi === 251 || bi === 256 || bi === 286 || bi === 290 || bi === 356) ? 'st_lawrence_hall' : ((bi % 2 === 0) ? 'toronto_buff' : 'victorian');
+        namedTint = [1.02, 0.98, 0.94];
       } else if (bi === 31) {
         style = 'glass';
         namedTint = [0.78, 0.96, 1.24]; // Sun Life West blue reflective glass
@@ -3978,14 +4005,17 @@
         h = 32; // walls; dome added separately
       }
 
-      if (isGooderham || isMarket) {
-        style = 'victorian';
-        namedTint = [1.0, 1.0, 1.0]; // Iconic Toronto red-brick Flatiron & St. Lawrence Market
+      if (isGooderham) {
+        style = 'gooderham';
+        namedTint = [1.0, 1.0, 1.0]; // 1892 Gooderham Flatiron pressed red brick & Romanesque arches
+      } else if (isMarket) {
+        style = 'st_lawrence_market';
+        namedTint = [1.0, 1.0, 1.0]; // 1904 St. Lawrence Market South grand Romanesque arched bays
       }
       const bTint = namedTint || buildingColorTint(style, cx, cz, bi);
       const dist = districtOf(cx, cz);
-      const wantHeritagePodium = !look && !b.hp && h > 26 && (style === 'glass' || style === 'condo' || style === 'dark') && (dist === 'kingwest' || dist === 'oldtown') && hash(bi * 4.1) < 0.45;
-      const podStyle = wantHeritagePodium ? pick(['victorian', 'warehouse', 'brick', 'stone'], hash(bi * 6.3)) : null;
+      const wantHeritagePodium = !look && !b.hp && h > 26 && (style === 'glass' || style === 'condo' || style === 'harbour_condo' || style === 'dark') && (dist === 'kingwest' || dist === 'oldtown') && hash(bi * 4.1) < 0.48;
+      const podStyle = wantHeritagePodium ? pick(['toronto_buff', 'victorian', 'modern_terracotta', 'warehouse', 'stone'], hash(bi * 6.3)) : null;
       const podTint = wantHeritagePodium ? buildingColorTint(podStyle, cx, cz, bi + 19) : null;
 
       const isStadiumOrSpecial = (name.indexOf('Rogers Centre') === 0 ||
@@ -4002,16 +4032,26 @@
       const hasRetailTenant = !!(b.tn || (b.n && /bistro|cafe|restaurant|pub|tavern|grill|brew|tacos|pizza|coffee|bakery|market/i.test(b.n)));
       const wantShops = !isStadiumOrSpecial && (
         isKingRestaurantRow || is212KingW || isKingWestHeritage || isFrontEastHeritage || isKingEastHeritage ||
-        isQueenWestRow || isMarketColonnade || isMuchMusic ||
-        isTaggedRetail || hasRetailTenant || (isHeritageRetailArea && hash(bi * 3.7) < 0.70)
+        isQueenWestRow || isMarketColonnade || isMuchMusic || isGooderham ||
+        isTaggedRetail || hasRetailTenant || (isHeritageRetailArea && hash(bi * 3.7) < 0.72)
       );
+      const shopKind = (isKingRestaurantRow || isKingWestHeritage || isJohnNelsonRow || isClarenceSqRow)
+        ? 'king_west'
+        : ((isFrontEastHeritage || isKingEastHeritage || isMarketColonnade || isGooderham || isMarket || dist === 'oldtown')
+          ? 'st_lawrence'
+          : ((isQueenWestRow || isMuchMusic || (dist === 'kingwest' && cz < -445))
+            ? 'queen_west'
+            : (dist === 'kingwest' ? 'king_west' : 'toronto')));
+      const isDistrictHeroRow = (isKingRestaurantRow || isFrontEastHeritage || isMarketColonnade || isQueenWestRow);
+      if (wantShops) shopBuildingIds.add(bi);
 
       addBuilding(pts, h, style, 0, {
         tint: bTint,
         podiumStyle: podStyle,
         podiumTint: podTint,
-        uOff: hash(bi * 7.7) * TILE_W,
+        uOff: isDistrictHeroRow ? ((bi % 16) * 8.0) : (hash(bi * 7.7) * TILE_W),
         shops: wantShops,
+        shopKind,
         roof: !(isGooderham || isMarket)
       });
 
@@ -4083,7 +4123,9 @@
       };
       const SKIP = new Set(['bench', 'atm', 'bicycle_rental', 'parking', 'parking_entrance', 'taxi', 'charging_station', 'post_box', 'waste_basket', 'toilets', 'drinking_water', 'information', 'artwork', 'attraction', 'viewpoint', 'bicycle_parking', 'car_sharing', 'fountain', 'clock']);
       const edges = [];
-      MAP.buildings.forEach(b => {
+      MAP.buildings.forEach((b, bi) => {
+        // In PBR v2, buildings with 4K district storefronts already carry crisp integrated fascia signage — skip colliding legacy plaques!
+        if (_hasPbrV2 && shopBuildingIds.has(bi)) return;
         let pts = toPairs(b.p); if (pts.length < 3) return;
         if (polyArea(pts) < 0) pts = pts.reverse();
         for (let i = 0; i < pts.length; i++) {
@@ -4974,20 +5016,21 @@
             title = RESTAURANT_NAMES[(bi * 17 + i * 7) % RESTAURANT_NAMES.length];
           }
 
-          // 1. Merged Striped Restaurant Awning Slope + Valance + Window Glow
+          // 1. Merged Striped Restaurant Awning Slope + Valance (positioned cleanly below 4K PBR storefront fascia!)
           const agb = awningGBs[themeIdx];
-          const [sx, sy, sz] = toW(0, 3.55, 1.05);
-          emitBoxToGB(agb, awW, 0.14, 2.1, sx, sy, sz, rotY, 0.28, false, Math.max(1, awW * 0.4), 1);
-          const [vx, vy, vz] = toW(0, 3.18, 2.04);
-          emitBoxToGB(agb, awW, 0.28, 0.12, vx, vy, vz, rotY, 0, false, Math.max(1, awW * 0.4), 1);
-          const [gx, gy, gz] = toW(0, 1.65, 0.08);
-          emitBoxToGB(awningGlowGB, awW * 0.92, 2.5, 0.10, gx, gy, gz, rotY, 0, false);
-
-          // 2. Atlas-Batched Restaurant Fascia Sign above the awning
-          const [rx2, ry2, rz2] = toW(0, 4.45, 0.22);
-          emitSignAtlas([title], Math.min(8.5, awW * 0.85), 0.88, {
-            bg: th.bg, fg: th.fg, borderColor: th.border, size: 70
-          }, rx2, ry2, rz2, rotY);
+          const [sx, sy, sz] = toW(0, 3.12, 0.92);
+          emitBoxToGB(agb, awW, 0.14, 1.75, sx, sy, sz, rotY, 0.28, false, Math.max(1, awW * 0.4), 1);
+          const [vx, vy, vz] = toW(0, 2.78, 1.74);
+          emitBoxToGB(agb, awW, 0.26, 0.10, vx, vy, vz, rotY, 0, false, Math.max(1, awW * 0.4), 1);
+          if (!_hasPbrV2) {
+            const [gx, gy, gz] = toW(0, 1.65, 0.08);
+            emitBoxToGB(awningGlowGB, awW * 0.92, 2.5, 0.10, gx, gy, gz, rotY, 0, false);
+            // 2. Legacy Atlas-Batched Restaurant Fascia Sign (PBR v2 uses crisp 4K district storefront fascias directly!)
+            const [rx2, ry2, rz2] = toW(0, 4.45, 0.22);
+            emitSignAtlas([title], Math.min(8.5, awW * 0.85), 0.88, {
+              bg: th.bg, fg: th.fg, borderColor: th.border, size: 70
+            }, rx2, ry2, rz2, rotY);
+          }
 
           // 3. Collect sidewalk bistro patio umbrella stations for InstancedMesh batching
           if (awW >= 7.5 && hash(bi * 3.1 + i) > 0.35) {
@@ -5245,11 +5288,14 @@
         scene.add(m);
       });
     });
-    if (shopGB.pos.length) {
-      const shopsMesh = new THREE.Mesh(shopGB.build(), shopMat);
-      shopsMesh.receiveShadow = false;
-      scene.add(shopsMesh);
-    }
+    SHOP_DISTRICTS.forEach(dk => {
+      const sgb = shopGBs[dk];
+      if (sgb && sgb.pos.length) {
+        const shopsMesh = new THREE.Mesh(sgb.build(), shopMats[dk]);
+        shopsMesh.receiveShadow = false;
+        scene.add(shopsMesh);
+      }
+    });
     {
       const capMesh = new THREE.Mesh(capGB.build(), new THREE.MeshStandardMaterial({ color: 0x8e8b86, roughness: 0.8, vertexColors: true, envMapIntensity: 0.15, side: THREE.DoubleSide }));
       capMesh.castShadow = false; capMesh.receiveShadow = false;
@@ -10377,6 +10423,9 @@
         const awningPalette = [0x991b1b, 0x065f46, 0x1e3a8a, 0x92400e, 0x374151];
 
         const kwAwnItems = [], kwBulbSpots = [], kwPatioSpots = [], kwFenceGB = new GeoBuilder();
+        const kwPilasterGB = new GeoBuilder();
+        const kwTrimMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('stone')) || stoneTrimMat;
+        if (kwTrimMat && kwTrimMat !== stoneTrimMat) { kwTrimMat.color.setHex(0xb8aa96); kwTrimMat.roughness = 0.86; }
         let rowIdx = 0;
         KING_RESTAURANT_ROW_IDS.forEach(bi => {
           const b = MAP.buildings[bi];
@@ -10387,7 +10436,7 @@
           const h = 11.6 + (bi % 3) * 0.9;
 
           // 1. Projecting Victorian Bracketed Cornice at roofline
-          kwGrp.add(new THREE.Mesh(wallsGeo(scaledPoly(pts, 1.04), h - 0.55, () => h + 0.15, 6, 0.7), stoneTrimMat));
+          kwGrp.add(new THREE.Mesh(wallsGeo(scaledPoly(pts, 1.04), h - 0.55, () => h + 0.15, 6, 0.7), kwTrimMat));
 
           // 2. Second Empire Mansard Roof or Pitched Victorian Gable Turret Cap
           const m = mansardGeo(pts, h, h + 2.6, 0.72);
@@ -10395,7 +10444,7 @@
           kwGrp.add(new THREE.Mesh(m.geo, rMat));
           kwGrp.add(new THREE.Mesh(capGeo(m.top, () => h + 2.6), rMat));
 
-          // 3. North-facing King St W Victorian Bay Window, Striped Bistro Awning & String-Lit Sidewalk Patio
+          // 3. North-facing King St W 3D Storefront Pilasters, Entablature Cornice, Striped Bistro Awning & String-Lit Patio
           let bestEdge = null, bestZ = Infinity;
           for (let i = 0; i < pts.length; i++) {
             const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
@@ -10415,39 +10464,47 @@
             const spanW = Math.min(bestEdge.L * 0.88, 12.0);
             const awnHex = awningPalette[rowIdx % awningPalette.length];
 
-            // 2nd & 3rd floor projecting Victorian wooden bay window + pointed gable dormer
-            const bayBox = new THREE.Mesh(new THREE.BoxGeometry(Math.min(2.6, spanW * 0.45), h - 4.4, 0.85), stoneTrimMat);
-            bayBox.position.set(bestEdge.mx + nx * 0.42, 4.0 + (h - 4.4) / 2, bestEdge.mz + nz * 0.42);
-            bayBox.rotation.y = rotY;
-            kwGrp.add(bayBox);
-            const dormer = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.2, 4), rMat);
-            dormer.position.set(bestEdge.mx + nx * 0.35, h + 1.1, bestEdge.mz + nz * 0.35);
+            // Projecting 3D sandstone pilasters framing the recessed storefront (terminating cleanly at y=3.25m below fascia lettering!)
+            // plus upper stone entablature cornice at y=4.38m and slim side quoins so 2nd/3rd-floor mullioned brick windows shine unobstructed!
+            const halfSpan = spanW * 0.48;
+            [-halfSpan, halfSpan].forEach(lat => {
+              emitBoxToGB(kwPilasterGB, 0.36, 3.25, 0.32, bestEdge.mx + ex * lat + nx * 0.16, 1.625, bestEdge.mz + ez * lat + nz * 0.16, rotY);
+              emitBoxToGB(kwPilasterGB, 0.28, Math.max(2.0, h - 4.7), 0.18, bestEdge.mx + ex * lat + nx * 0.09, 4.55 + Math.max(2.0, h - 4.7) / 2, bestEdge.mz + ez * lat + nz * 0.09, rotY);
+            });
+            emitBoxToGB(kwPilasterGB, spanW + 0.36, 0.26, 0.38, bestEdge.mx + nx * 0.19, 4.42, bestEdge.mz + nz * 0.19, rotY);
+            const dormer = new THREE.Mesh(new THREE.ConeGeometry(1.35, 2.0, 4), rMat);
+            dormer.position.set(bestEdge.mx + nx * 0.30, h + 1.0, bestEdge.mz + nz * 0.30);
             dormer.rotation.y = rotY + Math.PI / 4;
             kwGrp.add(dormer);
 
-            // Slanted Bistro Awning (instanced) + Atlas storefront sign
-            kwAwnItems.push({ x: bestEdge.mx + nx * 0.95, y: 3.65, z: bestEdge.mz + nz * 0.95, w: spanW, rotY, col: awnHex });
-            const [rName, rBg, rFg, rBorder] = restaurantNames[rowIdx % restaurantNames.length];
-            emitSignAtlas([rName], Math.min(spanW * 0.92, 6.8), 0.72, {
-              bg: rBg, fg: rFg, borderColor: rBorder, size: 58
-            }, bestEdge.mx + nx * 0.35, 4.35, bestEdge.mz + nz * 0.35, rotY);
+            // Slanted Bistro Awning tucked cleanly below the 4K PBR restaurant fascia signboard (zero overlap!)
+            kwAwnItems.push({ x: bestEdge.mx + nx * 0.78, y: 3.12, z: bestEdge.mz + nz * 0.78, w: spanW * 0.94, rotY, col: awnHex });
+            if (!_hasPbrV2) {
+              const [rName, rBg, rFg, rBorder] = restaurantNames[rowIdx % restaurantNames.length];
+              emitSignAtlas([rName], Math.min(spanW * 0.92, 6.8), 0.72, {
+                bg: rBg, fg: rFg, borderColor: rBorder, size: 58
+              }, bestEdge.mx + nx * 0.38, 4.82, bestEdge.mz + nz * 0.38, rotY);
+            }
 
-            // Merged Sidewalk Patio Fence + Instanced Bulbs/Tables/Umbrellas
+            // Merged Sidewalk Patio Fence + Instanced Bulbs/Tables/Umbrellas (strictly clear of King St W asphalt!)
             const patioDepth = 1.95;
             const px = bestEdge.mx + nx * (patioDepth * 0.55);
             const pz = bestEdge.mz + nz * (patioDepth * 0.55);
-            emitBoxToGB(kwFenceGB, spanW, 0.95, 0.08, bestEdge.mx + nx * patioDepth, 0.48, bestEdge.mz + nz * patioDepth, rotY);
-            for (let bi2 = -1; bi2 <= 1; bi2++) {
-              kwBulbSpots.push([px + ex * (bi2 * spanW * 0.3), 3.35, pz + ez * (bi2 * spanW * 0.3)]);
+            if (!onRoad(px, pz, -0.5)) {
+              emitBoxToGB(kwFenceGB, spanW, 0.95, 0.08, bestEdge.mx + nx * patioDepth, 0.48, bestEdge.mz + nz * patioDepth, rotY);
+              for (let bi2 = -1; bi2 <= 1; bi2++) {
+                kwBulbSpots.push([px + ex * (bi2 * spanW * 0.3), 3.05, pz + ez * (bi2 * spanW * 0.3)]);
+              }
+              kwPatioSpots.push({ x: px, z: pz, col: awnHex });
             }
-            kwPatioSpots.push({ x: px, z: pz, col: awnHex });
           }
           rowIdx++;
         });
 
+        if (kwPilasterGB.pos.length) kwGrp.add(new THREE.Mesh(kwPilasterGB.build(), kwTrimMat));
         if (kwFenceGB.pos.length) kwGrp.add(new THREE.Mesh(kwFenceGB.build(), blackIronMat));
         if (kwAwnItems.length) {
-          const awnInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.14, 1.9), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), kwAwnItems.length);
+          const awnInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.14, 1.48), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), kwAwnItems.length);
           const am4 = new THREE.Matrix4(), aq = new THREE.Quaternion(), ap = new THREE.Vector3(), as = new THREE.Vector3(), ae = new THREE.Euler(0, 0, 0, 'YXZ'), ac = new THREE.Color();
           kwAwnItems.forEach((it, idx) => {
             ae.set(0.22, it.rotY, 0);
@@ -10724,24 +10781,52 @@
         }
 
         // 6. 35–49 Front Street East Heritage Cast-Iron & Stone Row (#209 Beardmore Bldg, #208, #210, #357, #358)
-        //    Directly opposite Berczy Park & Gooderham Flatiron!
+        //    Directly opposite Berczy Park & Gooderham Flatiron — 3D fluted cast-iron columns & stone architrave cornice!
+        const feIronGB = new GeoBuilder(), feStoneGB = new GeoBuilder();
         [209, 208, 210, 357, 358].forEach((bi, idx) => {
           const b = MAP.buildings[bi];
           if (!b) return;
           const pts = toPairs(b.p);
           if (polyArea(pts) < 0) pts.reverse();
           const h = 16.8 + (bi % 3) * 1.2;
-          // Projecting Italianate / Second Empire cornice + mansard slate roof cap
+          // Projecting Italianate / Second Empire cornice + mansard slate roof cap + ground-floor belt course
           frGrp.add(new THREE.Mesh(wallsGeo(scaledPoly(pts, 1.035), h - 0.65, () => h + 0.2, 6, 0.85), stoneTrimMat));
           const m = mansardGeo(pts, h, h + 2.8, 0.78);
           frGrp.add(new THREE.Mesh(m.geo, idx % 2 === 0 ? darkSlateMat : copperRoofMat));
           frGrp.add(new THREE.Mesh(capGeo(m.top, () => h + 2.8), idx % 2 === 0 ? darkSlateMat : copperRoofMat));
+          // Find Front St E facing north edge & place 1870s cast-iron storefront columns + projecting stone lintel
+          let bestEdge = null, bestZ = Infinity;
+          for (let i = 0; i < pts.length; i++) {
+            const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+            const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+            const mz = (p1[1] + p2[1]) / 2;
+            if (L >= 5.0 && mz < bestZ) { bestZ = mz; bestEdge = { p1, p2, L, mx: (p1[0] + p2[0]) / 2, mz }; }
+          }
+          if (bestEdge) {
+            const ex = (bestEdge.p2[0] - bestEdge.p1[0]) / bestEdge.L;
+            const ez = (bestEdge.p2[1] - bestEdge.p1[1]) / bestEdge.L;
+            let nx = ez, nz = -ex;
+            if (nz > 0) { nx = -nx; nz = -nz; }
+            const rotY = Math.atan2(nx, nz);
+            // Terminate 1870s cast-iron columns cleanly at y=3.25m right under the fascia signboard entablature so zero column ever bisects lettering!
+            const nCols = Math.max(3, Math.min(6, Math.round(bestEdge.L / 4.2)));
+            for (let ci = 0; ci < nCols; ci++) {
+              const f = (ci / (nCols - 1)) - 0.5;
+              const cx = bestEdge.mx + ex * (f * bestEdge.L * 0.90) + nx * 0.22;
+              const cz = bestEdge.mz + ez * (f * bestEdge.L * 0.90) + nz * 0.22;
+              emitBoxToGB(feIronGB, 0.32, 3.25, 0.32, cx, 1.625, cz, rotY);
+            }
+            emitBoxToGB(feIronGB, bestEdge.L + 0.2, 0.16, 0.36, bestEdge.mx + nx * 0.22, 3.28, bestEdge.mz + nz * 0.22, rotY);
+            emitBoxToGB(feStoneGB, bestEdge.L + 0.4, 0.38, 0.48, bestEdge.mx + nx * 0.24, 4.45, bestEdge.mz + nz * 0.24, rotY);
+          }
           if (bi === 209) {
             const [bx, bz] = centroid(pts);
             const bmSign = signMesh(['35–39 FRONT ST E • BEARDMORE'], 3.2, 0.62, { bg: '#1c1917', fg: '#fde68a', borderColor: '#b45309', size: 46 });
             signOnEdge(pts, [bx - 10, bz - 50], bmSign, 2.5, 10);
           }
         });
+        if (feIronGB.pos.length) frGrp.add(new THREE.Mesh(feIronGB.build(), blackIronMat));
+        if (feStoneGB.pos.length) frGrp.add(new THREE.Mesh(feStoneGB.build(), stoneTrimMat));
 
         // 7. St. Lawrence Market North (#570, 92 Front St E): Twin Barrel-Vaulted Roofs & Central Glass Spine
         if (MAP.buildings[570]) {
@@ -11034,6 +11119,15 @@
           const mmSign = signMesh(['299 QUEEN WEST • CTV / MUCH'], 9.5, 1.2, { bg: '#090d16', fg: '#38bdf8', borderColor: '#f43f5e', size: 52 });
           signOnEdge(mmPts, [qx - 10, qz - 50], mmSign, 5.5, 14);
         }
+        const qwIronGB = new GeoBuilder(), qwAwnItems = [];
+        const qwBladeLabels = [
+          ['THE REX JAZZ', '#1e293b', '#fde047', '#38bdf8'],
+          ['HORSESHOE TAVERN', '#7f1d1d', '#fef08a', '#f87171'],
+          ['CAMERON HOUSE', '#3b0764', '#f5d0fe', '#d946ef'],
+          ['QUEEN MOTHER', '#064e3b', '#fde68a', '#34d399'],
+          ['SONIC BOOM', '#0f172a', '#facc15', '#ef4444']
+        ];
+        let qwIdx = 0;
         QUEEN_WEST_ROW_IDS.forEach(bi => {
           const b = MAP.buildings[bi];
           if (!b) return;
@@ -11041,10 +11135,54 @@
           if (polyArea(pts) < 0) pts.reverse();
           const h = 11.8 + (bi % 4) * 1.1;
           otherGrp.add(new THREE.Mesh(wallsGeo(scaledPoly(pts, 1.03), h - 0.5, () => h + 0.15, 6, 0.65), stoneTrimMat));
+          // Pick an exterior street-facing edge (open sidewalk outside, never an interior party wall!)
+          let bestEdge = null, bestScore = -1;
+          for (let i = 0; i < pts.length; i++) {
+            const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+            const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+            if (L < 4.5) continue;
+            const mx = (p1[0] + p2[0]) / 2, mz = (p1[1] + p2[1]) / 2;
+            const nx = (p2[1] - p1[1]) / L, nz = -(p2[0] - p1[0]) / L;
+            if (!canMoveTo(mx + nx * 2.5, mz + nz * 2.5, 0.4)) continue;
+            // Prefer north/south street-facing frontages along Queen St W over side alleys
+            const score = Math.abs(nz) * 14.0 + Math.min(L, 14.0);
+            if (score > bestScore) { bestScore = score; bestEdge = { p1, p2, L, mx, mz, nx, nz }; }
+          }
+          if (bestEdge) {
+            const ex = (bestEdge.p2[0] - bestEdge.p1[0]) / bestEdge.L;
+            const ez = (bestEdge.p2[1] - bestEdge.p1[1]) / bestEdge.L;
+            const nx = bestEdge.nx, nz = bestEdge.nz;
+            const rotY = Math.atan2(nx, nz);
+            const sw = Math.min(bestEdge.L * 0.80, 9.5);
+            // Ground-floor iron pilasters terminate cleanly at y=3.25m below the 4K Queen West fascia signboard
+            emitBoxToGB(qwIronGB, 0.26, 3.25, 0.26, bestEdge.mx - ex * (sw * 0.48) + nx * 0.16, 1.625, bestEdge.mz - ez * (sw * 0.48) + nz * 0.16, rotY);
+            emitBoxToGB(qwIronGB, 0.26, 3.25, 0.26, bestEdge.mx + ex * (sw * 0.48) + nx * 0.16, 1.625, bestEdge.mz + ez * (sw * 0.48) + nz * 0.16, rotY);
+            emitBoxToGB(qwIronGB, Math.min(3.6, sw * 0.55), 0.12, 0.85, bestEdge.mx + nx * 0.42, 6.2, bestEdge.mz + nz * 0.42, rotY);
+            emitBoxToGB(qwIronGB, Math.min(3.6, sw * 0.55), 0.92, 0.08, bestEdge.mx + nx * 0.82, 6.7, bestEdge.mz + nz * 0.82, rotY);
+            qwAwnItems.push({ x: bestEdge.mx + nx * 0.78, y: 3.12, z: bestEdge.mz + nz * 0.78, w: sw, rotY, col: [0x991b1b, 0x1e3a8a, 0x065f46, 0x4c1d95, 0x374151][qwIdx % 5] });
+            if (!_hasPbrV2 && qwIdx < qwBladeLabels.length) {
+              const [lbl, bg, fg, br] = qwBladeLabels[qwIdx];
+              emitSignAtlas([lbl], 4.2, 0.68, { bg, fg, borderColor: br, size: 54 }, bestEdge.mx + nx * 0.45, 4.75, bestEdge.mz + nz * 0.45, rotY);
+            }
+          }
+          qwIdx++;
         });
+        if (qwIronGB.pos.length) otherGrp.add(new THREE.Mesh(qwIronGB.build(), blackIronMat));
+        if (qwAwnItems.length) {
+          const qaInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.14, 1.65), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), qwAwnItems.length);
+          const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, 'YXZ'), c = new THREE.Color();
+          qwAwnItems.forEach((it, idx) => {
+            e.set(0.22, it.rotY, 0); q.setFromEuler(e);
+            m4.compose(p.set(it.x, it.y, it.z), q, s.set(it.w, 1, 1));
+            qaInst.setMatrixAt(idx, m4);
+            if (typeof qaInst.setColorAt === 'function') qaInst.setColorAt(idx, c.setHex(it.col));
+          });
+          otherGrp.add(qaInst);
+        }
 
         // 4. MARKET STREET COLONNADE (#417–#422, west of St. Lawrence Market South):
-        //    Warm overhead festoon bistro lights & cast-iron colonnade awnings
+        //    3D cast-iron colonnade piers, projecting striped bistro awnings, warm festoon bulbs & outdoor tables!
+        const mktIronGB = new GeoBuilder(), mktAwnItems = [], mktBulbSpots = [], mktTableSpots = [];
         MARKET_ST_COLONNADE_IDS.forEach((bi, idx) => {
           const b = MAP.buildings[bi];
           if (!b) return;
@@ -11053,17 +11191,61 @@
           const [mx, mz] = centroid(pts);
           const h = 13.5 + (bi % 2) * 1.8;
           otherGrp.add(new THREE.Mesh(wallsGeo(scaledPoly(pts, 1.035), h - 0.55, () => h + 0.15, 6, 0.7), stoneTrimMat));
-          // Overhead festoon lights along Market Street patio lane (east side of buildings)
-          for (let k = -1; k <= 1; k++) {
-            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), festoonBulbMat);
-            bulb.position.set(mx + 6.5, 3.8, mz + k * 3.5);
-            otherGrp.add(bulb);
+          let eastEdge = null, bestX = -Infinity;
+          for (let i = 0; i < pts.length; i++) {
+            const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+            const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+            const exMid = (p1[0] + p2[0]) / 2;
+            if (L >= 4.5 && exMid > bestX) { bestX = exMid; eastEdge = { p1, p2, L, mx: exMid, mz: (p1[1] + p2[1]) / 2 }; }
+          }
+          if (eastEdge) {
+            const ex = (eastEdge.p2[0] - eastEdge.p1[0]) / eastEdge.L;
+            const ez = (eastEdge.p2[1] - eastEdge.p1[1]) / eastEdge.L;
+            let nx = ez, nz = -ex;
+            if (nx < 0) { nx = -nx; nz = -nz; }
+            const rotY = Math.atan2(nx, nz);
+            const sw = Math.min(eastEdge.L * 0.88, 12.0);
+            [-sw * 0.46, 0, sw * 0.46].forEach(lat => {
+              emitBoxToGB(mktIronGB, 0.28, 3.25, 0.28, eastEdge.mx + ex * lat + nx * 0.22, 1.625, eastEdge.mz + ez * lat + nz * 0.22, rotY);
+            });
+            mktAwnItems.push({ x: eastEdge.mx + nx * 0.82, y: 3.12, z: eastEdge.mz + nz * 0.82, w: sw, rotY, col: [0x991b1b, 0x065f46, 0x1e3a8a, 0x78350f][idx % 4] });
+            const tx = eastEdge.mx + nx * 2.1, tz = eastEdge.mz + nz * 2.1;
+            if (!onRoad(tx, tz, -0.4)) mktTableSpots.push({ x: tx, z: tz });
+            for (let k = -1; k <= 1; k++) {
+              mktBulbSpots.push([eastEdge.mx + ex * (k * sw * 0.32) + nx * 2.4, 3.85, eastEdge.mz + ez * (k * sw * 0.32) + nz * 2.4]);
+            }
+          } else {
+            for (let k = -1; k <= 1; k++) mktBulbSpots.push([mx + 6.5, 3.8, mz + k * 3.5]);
           }
           if (idx === 1) {
             const msSign = signMesh(['MARKET STREET'], 3.2, 0.6, { bg: '#1c1917', fg: '#e7e5e4', borderColor: '#78716c', size: 46 });
             signOnEdge(pts, [mx + 40, mz], msSign, 2.2, 8);
           }
         });
+        if (mktIronGB.pos.length) otherGrp.add(new THREE.Mesh(mktIronGB.build(), blackIronMat));
+        if (mktAwnItems.length) {
+          const maInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.14, 1.95), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), mktAwnItems.length);
+          const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, 'YXZ'), c = new THREE.Color();
+          mktAwnItems.forEach((it, idx) => {
+            e.set(0.22, it.rotY, 0); q.setFromEuler(e);
+            m4.compose(p.set(it.x, it.y, it.z), q, s.set(it.w, 1, 1));
+            maInst.setMatrixAt(idx, m4);
+            if (typeof maInst.setColorAt === 'function') maInst.setColorAt(idx, c.setHex(it.col));
+          });
+          otherGrp.add(maInst);
+        }
+        if (mktBulbSpots.length) {
+          const mbInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 6, 6), festoonBulbMat, mktBulbSpots.length);
+          const bm = new THREE.Matrix4();
+          mktBulbSpots.forEach(([bx, by, bz], idx) => { bm.makeTranslation(bx, by, bz); mbInst.setMatrixAt(idx, bm); });
+          otherGrp.add(mbInst);
+        }
+        if (mktTableSpots.length) {
+          const mtInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.74, 10), blackIronMat, mktTableSpots.length);
+          const tm = new THREE.Matrix4();
+          mktTableSpots.forEach((pt, idx) => { tm.makeTranslation(pt.x, 0.37, pt.z); mtInst.setMatrixAt(idx, tm); });
+          otherGrp.add(mtInst);
+        }
 
         scene.add(otherGrp);
       }

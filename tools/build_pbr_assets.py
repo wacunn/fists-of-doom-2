@@ -645,30 +645,364 @@ def build_toronto_facades(bases: dict[str, tuple[Image.Image, Image.Image, Image
         save_webp(rough, "facade_cbc_red_rough.webp", quality=82)
         print("   ✓ facade_cbc_red (CBC Broadcast Centre crimson structural grid)")
 
+    # 7. Citywide Toronto Yellow-Buff Brick (1880s-1910s Don Valley buff brick + red brick quoins + arched sandstone hoods)
+    def bake_toronto_buff():
+        b_arr = np.asarray(brick_t, dtype=np.float32)
+        # Shift red brick luminance into authentic Toronto Don Valley warm golden-buff ochre
+        lum = 0.299 * b_arr[..., 0] + 0.587 * b_arr[..., 1] + 0.114 * b_arr[..., 2]
+        buff = np.stack([
+            np.clip(lum * 1.48 + 42, 60, 232),
+            np.clip(lum * 1.30 + 28, 50, 208),
+            np.clip(lum * 0.92 + 12, 32, 162),
+        ], axis=-1).astype(np.uint8)
+        albedo = Image.fromarray(buff)
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 215)
+        height = np.full((SZ, SZ), 0.78, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(1885)
+        # Signature Toronto red-brick decorative corner quoins & belt courses
+        for fy in range(8):
+            sy = fy * CELL
+            ad.rectangle([0, sy, SZ, sy + 7], fill=(142, 66, 52))
+            height[sy : sy + 7, :] = 0.88
+            if fy % 2 == 0:
+                ad.rectangle([0, sy + 7, 20, sy + CELL], fill=(138, 60, 48))
+                ad.rectangle([SZ - 20, sy + 7, SZ, sy + CELL], fill=(138, 60, 48))
+            for fx in range(8):
+                wx = fx * CELL + 24
+                wy = sy + 24
+                ww = CELL - 48
+                wh = CELL - 38
+                # Credit Valley sandstone arched window hood + stone sill
+                ad.pieslice([wx - 5, wy - 14, wx + ww + 5, wy + 22], 180, 360, fill=(168, 134, 110))
+                ad.rectangle([wx - 6, wy + wh, wx + ww + 6, wy + wh + 9], fill=(186, 174, 152))
+                height[wy + wh : wy + wh + 9, wx - 6 : wx + ww + 6] = 0.94
+                # Recessed Victorian dark wood sash window
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(18, 24, 32))
+                ad.pieslice([wx, wy - 8, wx + ww, wy + 18], 180, 360, fill=(18, 24, 32))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=24)
+                height[wy : wy + wh, wx : wx + ww] = 0.14
+                # White/cream sash muntins
+                ad.line([(wx + ww // 2, wy), (wx + ww // 2, wy + wh)], fill=(215, 208, 194), width=3)
+                ad.line([(wx, wy + wh // 2), (wx + ww, wy + wh // 2)], fill=(215, 208, 194), width=3)
+                if rng.random() < 0.44:
+                    ed.rectangle([wx + 3, wy + 3, wx + ww - 3, wy + wh - 3], fill=(255, 202, 126))
+                    ed.line([(wx + ww // 2, wy), (wx + ww // 2, wy + wh)], fill=(0, 0, 0), width=3)
+                    ed.line([(wx, wy + wh // 2), (wx + ww, wy + wh // 2)], fill=(0, 0, 0), width=3)
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.6), brick_n, 0.35)
+        save_webp(albedo, "facade_toronto_buff_diff.webp", quality=86)
+        save_webp(emit, "facade_toronto_buff_emit.webp", quality=80)
+        save_webp(norm, "facade_toronto_buff_norm.webp", quality=88)
+        save_webp(rough, "facade_toronto_buff_rough.webp", quality=82)
+        print("   ✓ facade_toronto_buff (1880s Don Valley Toronto yellow-buff brick)")
+
+    # 8. Contemporary King West / Distillery Terracotta & Charcoal Steel Loft Mid-Rise
+    def bake_modern_terracotta():
+        b_arr = np.asarray(brick_t, dtype=np.float32)
+        terra = np.clip(b_arr * np.array([1.14, 0.88, 0.72]), 0, 255).astype(np.uint8)
+        albedo = Image.fromarray(terra)
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 196)
+        height = np.full((SZ, SZ), 0.82, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(101)
+        for fy in range(8):
+            sy = fy * CELL
+            ad.rectangle([0, sy, SZ, sy + 12], fill=(42, 44, 48))
+            height[sy : sy + 12, :] = 0.90
+            for fx in range(8):
+                wx = fx * CELL + 14
+                wy = sy + 16
+                ww = CELL - 28
+                wh = CELL - 24
+                ad.rectangle([wx - 3, wy - 3, wx + ww + 3, wy + wh + 3], fill=(28, 30, 34))
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(20, 28, 36))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=18)
+                height[wy : wy + wh, wx : wx + ww] = 0.14
+                # Industrial black steel loft muntins (3x2 grid)
+                for mx in (wx + ww // 3, wx + (2 * ww) // 3):
+                    ad.line([(mx, wy), (mx, wy + wh)], fill=(28, 30, 34), width=3)
+                ad.line([(wx, wy + wh // 2), (wx + ww, wy + wh // 2)], fill=(28, 30, 34), width=3)
+                if rng.random() < 0.46:
+                    ed.rectangle([wx + 2, wy + 2, wx + ww - 2, wy + wh - 2], fill=(255, 214, 150))
+                    for mx in (wx + ww // 3, wx + (2 * ww) // 3):
+                        ed.line([(mx, wy), (mx, wy + wh)], fill=(0, 0, 0), width=3)
+                    ed.line([(wx, wy + wh // 2), (wx + ww, wy + wh // 2)], fill=(0, 0, 0), width=3)
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.4), brick_n, 0.30)
+        save_webp(albedo, "facade_modern_terracotta_diff.webp", quality=86)
+        save_webp(emit, "facade_modern_terracotta_emit.webp", quality=80)
+        save_webp(norm, "facade_modern_terracotta_norm.webp", quality=88)
+        save_webp(rough, "facade_modern_terracotta_rough.webp", quality=82)
+        print("   ✓ facade_modern_terracotta (King West / Distillery modern brick loft)")
+
+    # 9. Signature Toronto Frosted-Balcony Glass Condo Tower (CityPlace / Harbourfront / King West)
+    def bake_harbour_condo():
+        albedo = Image.new("RGB", (SZ, SZ), (34, 58, 72))
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 16)
+        height = np.full((SZ, SZ), 0.22, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(2024)
+        for fy in range(8):
+            sy = fy * CELL
+            # Crisp white concrete balcony slab edge
+            ad.rectangle([0, sy, SZ, sy + 16], fill=(224, 228, 232))
+            rd.rectangle([0, sy, SZ, sy + 16], fill=175)
+            height[sy : sy + 16, :] = 0.96
+            # Frosted semi-translucent Toronto glass balcony guardrail (lower 42% of floor)
+            by0 = sy + CELL - 46
+            ad.rectangle([0, by0, SZ, sy + CELL], fill=(142, 178, 192))
+            ad.line([(0, by0), (SZ, by0)], fill=(214, 224, 232), width=3)
+            rd.rectangle([0, by0, SZ, sy + CELL], fill=54)
+            height[by0 : sy + CELL, :] = 0.72
+            for fx in range(8):
+                px = fx * CELL
+                # Balcony divider frosted privacy screen
+                ad.rectangle([px, sy + 16, px + 8, sy + CELL], fill=(182, 194, 204))
+                height[sy + 16 : sy + CELL, px : px + 8] = 0.82
+                if rng.random() < 0.42:
+                    warm = (255, 222, 168) if rng.random() < 0.72 else (210, 234, 255)
+                    ed.rectangle([px + 10, sy + 18, px + CELL - 4, by0 - 2], fill=warm)
+                    # Soft diffused glow behind frosted balcony glass
+                    ed.rectangle([px + 10, by0 + 2, px + CELL - 4, sy + CELL - 2], fill=(warm[0] // 3, warm[1] // 3, warm[2] // 3))
+        norm = height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.4)
+        save_webp(albedo, "facade_harbour_condo_diff.webp", quality=86)
+        save_webp(emit, "facade_harbour_condo_emit.webp", quality=80)
+        save_webp(norm, "facade_harbour_condo_norm.webp", quality=88)
+        save_webp(rough, "facade_harbour_condo_rough.webp", quality=82)
+        print("   ✓ facade_harbour_condo (Toronto frosted-balcony glass condo)")
+
+    # 10. Bespoke Historic Landmark PBR Facades (Gooderham Flatiron, St. Lawrence Market, St. Lawrence Hall, Royal Alex)
+    def bake_historic_landmarks():
+        # A. Gooderham Flatiron (1892) — Deep pressed Toronto red brick + Romanesque arched stone voussoirs
+        b_arr = np.asarray(brick_t, dtype=np.float32)
+        g_col = np.clip(b_arr * np.array([1.06, 0.68, 0.56]), 0, 255).astype(np.uint8)
+        albedo = Image.fromarray(g_col)
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 205)
+        height = np.full((SZ, SZ), 0.80, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng = np.random.default_rng(1892)
+        for fy in range(8):
+            sy = fy * CELL
+            # Sandstone stringcourse belt between floors
+            ad.rectangle([0, sy, SZ, sy + 10], fill=(184, 166, 144))
+            height[sy : sy + 10, :] = 0.94
+            for fx in range(8):
+                wx, wy, ww, wh = fx * CELL + 20, sy + 24, CELL - 40, CELL - 38
+                ad.pieslice([wx - 6, wy - 14, wx + ww + 6, wy + 24], 180, 360, fill=(176, 156, 134))
+                ad.rectangle([wx - 6, wy + wh, wx + ww + 6, wy + wh + 9], fill=(182, 164, 142))
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(16, 20, 26))
+                ad.pieslice([wx, wy - 8, wx + ww, wy + 18], 180, 360, fill=(16, 20, 26))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=20)
+                height[wy : wy + wh, wx : wx + ww] = 0.14
+                ad.line([(wx + ww // 2, wy), (wx + ww // 2, wy + wh)], fill=(214, 206, 192), width=3)
+                if rng.random() < 0.50:
+                    ed.rectangle([wx + 3, wy + 3, wx + ww - 3, wy + wh - 3], fill=(255, 204, 128))
+                    ed.line([(wx + ww // 2, wy), (wx + ww // 2, wy + wh)], fill=(0, 0, 0), width=3)
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.8), brick_n, 0.38)
+        save_webp(albedo, "facade_gooderham_diff.webp", quality=86)
+        save_webp(emit, "facade_gooderham_emit.webp", quality=80)
+        save_webp(norm, "facade_gooderham_norm.webp", quality=88)
+        save_webp(rough, "facade_gooderham_rough.webp", quality=82)
+
+        # B. St. Lawrence Market South (1904) — Grand Romanesque red-brick & Indiana limestone arched market bays
+        m_col = np.clip(b_arr * np.array([1.10, 0.74, 0.62]), 0, 255).astype(np.uint8)
+        albedo = Image.fromarray(m_col)
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 200)
+        height = np.full((SZ, SZ), 0.80, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        # 4 rows x 6 bays per 32x28m tile = authentic 7m grand arched market-hall bays!
+        ROW_H = SZ // 4
+        BAY_W = SZ // 6
+        for fy in range(4):
+            sy = fy * ROW_H
+            ad.rectangle([0, sy, SZ, sy + 14], fill=(204, 194, 174))
+            height[sy : sy + 14, :] = 0.96
+            for fx in range(6):
+                bx = fx * BAY_W
+                ad.rectangle([bx, sy + 14, bx + 16, sy + ROW_H], fill=(198, 188, 168))
+                height[sy + 14 : sy + ROW_H, bx : bx + 16] = 0.94
+                wx, wy, ww, wh = bx + 24, sy + 44, BAY_W - 44, ROW_H - 64
+                ad.pieslice([wx - 6, wy - 28, wx + ww + 6, wy + 34], 180, 360, fill=(210, 200, 180))
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(20, 24, 30))
+                ad.pieslice([wx, wy - 20, wx + ww, wy + 28], 180, 360, fill=(20, 24, 30))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=20)
+                height[wy : wy + wh, wx : wx + ww] = 0.14
+                ed.rectangle([wx + 3, wy + 3, wx + ww - 3, wy + wh - 3], fill=(255, 206, 132))
+                ed.pieslice([wx + 3, wy - 18, wx + ww - 3, wy + 26], 180, 360, fill=(255, 206, 132))
+                for k in range(1, 3):
+                    mx = wx + (ww * k) // 3
+                    ad.line([(mx, wy - 12), (mx, wy + wh)], fill=(220, 214, 204), width=3)
+                    ed.line([(mx, wy - 12), (mx, wy + wh)], fill=(0, 0, 0), width=3)
+                for k in range(1, 4):
+                    my = wy + (wh * k) // 4
+                    ad.line([(wx, my), (wx + ww, my)], fill=(220, 214, 204), width=3)
+                    ed.line([(wx, my), (wx + ww, my)], fill=(0, 0, 0), width=3)
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.6), brick_n, 0.32)
+        save_webp(albedo, "facade_st_lawrence_market_diff.webp", quality=86)
+        save_webp(emit, "facade_st_lawrence_market_emit.webp", quality=80)
+        save_webp(norm, "facade_st_lawrence_market_norm.webp", quality=88)
+        save_webp(rough, "facade_st_lawrence_market_rough.webp", quality=82)
+
+        # C. St. Lawrence Hall (1850), Beardmore Bldg (1872) & Royal Alex (1907) — True 3.5m Classical Stone Storeys!
+        s_arr = np.asarray(stone_t, dtype=np.float32)
+        h_col = np.clip(s_arr * np.array([1.10, 1.04, 0.90]), 0, 255).astype(np.uint8)
+        albedo = Image.fromarray(h_col)
+        emit = Image.new("RGB", (SZ, SZ), (0, 0, 0))
+        rough = Image.new("L", (SZ, SZ), 192)
+        height = np.full((SZ, SZ), 0.78, dtype=np.float32)
+        ad, ed, rd = ImageDraw.Draw(albedo), ImageDraw.Draw(emit), ImageDraw.Draw(rough)
+        rng_h = np.random.default_rng(1850)
+        for fy in range(8):
+            sy = fy * CELL
+            ad.rectangle([0, sy, SZ, sy + 10], fill=(214, 204, 184))
+            height[sy : sy + 10, :] = 0.96
+            for fx in range(8):
+                bx = fx * CELL
+                # Fluted classical stone pilaster between bays
+                ad.rectangle([bx, sy + 10, bx + 14, sy + CELL], fill=(218, 210, 190))
+                ad.line([(bx + 4, sy + 12), (bx + 4, sy + CELL - 2)], fill=(176, 168, 148), width=2)
+                ad.line([(bx + 9, sy + 12), (bx + 9, sy + CELL - 2)], fill=(176, 168, 148), width=2)
+                height[sy + 10 : sy + CELL, bx : bx + 14] = 0.94
+                wx, wy, ww, wh = bx + 24, sy + 26, CELL - 42, CELL - 38
+                # Carved triangular stone pediment hood over arched sash window
+                ad.polygon([(wx - 6, wy - 4), (wx + ww // 2, wy - 16), (wx + ww + 6, wy - 4)], fill=(226, 218, 198))
+                ad.rectangle([wx - 4, wy + wh, wx + ww + 4, wy + wh + 7], fill=(212, 202, 182))
+                ad.rectangle([wx, wy, wx + ww, wy + wh], fill=(18, 22, 28))
+                ad.pieslice([wx, wy - 8, wx + ww, wy + 18], 180, 360, fill=(18, 22, 28))
+                rd.rectangle([wx, wy, wx + ww, wy + wh], fill=18)
+                height[wy : wy + wh, wx : wx + ww] = 0.14
+                ad.line([(wx + ww // 2, wy - 4), (wx + ww // 2, wy + wh)], fill=(216, 210, 196), width=3)
+                ad.line([(wx, wy + wh // 2), (wx + ww, wy + wh // 2)], fill=(216, 210, 196), width=2)
+                if rng_h.random() < 0.48:
+                    ed.rectangle([wx + 3, wy + 3, wx + ww - 3, wy + wh - 3], fill=(255, 214, 142))
+                    ed.line([(wx + ww // 2, wy - 4), (wx + ww // 2, wy + wh)], fill=(0, 0, 0), width=3)
+                    ed.line([(wx, wy + wh // 2), (wx + ww, wy + wh // 2)], fill=(0, 0, 0), width=2)
+        norm = blend_normal_maps(height_to_normal(gaussian_filter(height, sigma=0.7), strength=3.6), stone_n, 0.30)
+        save_webp(albedo, "facade_st_lawrence_hall_diff.webp", quality=86)
+        save_webp(emit, "facade_st_lawrence_hall_emit.webp", quality=80)
+        save_webp(norm, "facade_st_lawrence_hall_norm.webp", quality=88)
+        save_webp(rough, "facade_st_lawrence_hall_rough.webp", quality=82)
+        print("   ✓ facade_gooderham, facade_st_lawrence_market, facade_st_lawrence_hall (Old Toronto landmarks)")
+
     bake_rbp_gold()
     bake_td_black()
     bake_fcp_marble()
     bake_scotia_red()
     bake_cibc_diagrid()
     bake_cbc_red()
+    bake_toronto_buff()
+    bake_modern_terracotta()
+    bake_harbour_condo()
+    bake_historic_landmarks()
 
-    # --- PHOTOREALISTIC 4K TORONTO STREET-LEVEL STOREFRONT PBR ATLAS ---
-    print("   Baking 4K Toronto streetscape storefront PBR atlas...")
-    SW, SH = 2048, 256
-    NBAYS = 8
-    BAY = SW // NBAYS
-    s_brick = bases["brick"][0].resize((512, 512), Image.Resampling.LANCZOS).crop((0, 0, 512, SH))
-    s_stone = bases["stone"][0].resize((512, 512), Image.Resampling.LANCZOS).crop((0, 0, 512, SH))
-    s_albedo = Image.new("RGB", (SW, SH), (42, 38, 34))
-    s_emit = Image.new("RGB", (SW, SH), (0, 0, 0))
-    s_rough = Image.new("L", (SW, SH), 210)
-    s_height = np.full((SH, SW), 0.78, dtype=np.float32)
+    # --- PHOTOREALISTIC 4K TORONTO DISTRICT STREETFRONT PBR ATLASES ---
+    shop_font = None
+    shop_font_sm = None
+    try:
+        from PIL import ImageFont
+        for fp in ("/System/Library/Fonts/Helvetica.ttc", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"):
+            if Path(fp).exists():
+                shop_font = ImageFont.truetype(fp, 20)
+                shop_font_sm = ImageFont.truetype(fp, 17)
+                break
+    except Exception:
+        shop_font = None
 
-    for bx in range(0, SW, 512):
-        s_albedo.paste(s_brick if (bx // 512) % 2 == 0 else s_stone, (bx, 0))
-    sa_d, se_d, sr_d = ImageDraw.Draw(s_albedo), ImageDraw.Draw(s_emit), ImageDraw.Draw(s_rough)
+    def bake_district_storefront(out_prefix: str, shops: list, style_mode: str = "standard", sw: int = 4096, sh: int = 320):
+        nbays = len(shops)
+        bay = sw // nbays
+        s_brick = bases["brick"][0].resize((512, 512), Image.Resampling.LANCZOS).crop((0, 0, 512, sh))
+        s_stone = bases["stone"][0].resize((512, 512), Image.Resampling.LANCZOS).crop((0, 0, 512, sh))
+        s_albedo = Image.new("RGB", (sw, sh), (42, 38, 34))
+        s_emit = Image.new("RGB", (sw, sh), (0, 0, 0))
+        s_rough = Image.new("L", (sw, sh), 208)
+        s_height = np.full((sh, sw), 0.78, dtype=np.float32)
 
-    TORONTO_SHOPS = [
+        for bx in range(0, sw, 512):
+            tile = s_stone if (style_mode == "stlawrence" and (bx // 512) % 3 == 0) else (s_brick if (bx // 512) % 2 == 0 else s_stone)
+            s_albedo.paste(tile, (bx, 0))
+        sa_d, se_d, sr_d = ImageDraw.Draw(s_albedo), ImageDraw.Draw(s_emit), ImageDraw.Draw(s_rough)
+
+        for bi, item in enumerate(shops):
+            label, fascia, fg, awning = item[:4]
+            neon = item[4] if len(item) > 4 else None
+            x0 = bi * bay
+            # Pier style: fluted cast-iron columns for Old St. Lawrence, painted heritage brick for King/Queen West
+            pier_col = (28, 32, 36) if style_mode == "stlawrence" else (40, 36, 36)
+            sa_d.rectangle([x0, 0, x0 + 18, sh], fill=pier_col)
+            if style_mode == "stlawrence":
+                # Fluted cast-iron vertical grooves & classical capital
+                for fl in (x0 + 4, x0 + 9, x0 + 14):
+                    sa_d.line([(fl, 14), (fl, sh - 18)], fill=(58, 64, 72), width=1)
+                sa_d.rectangle([x0 - 2, 10, x0 + 20, 24], fill=(64, 68, 74))
+            s_height[:, x0 : x0 + 18] = 0.96
+
+            # Projecting Victorian cornice & signboard fascia
+            sa_d.rectangle([x0 + 18, 0, x0 + bay, 14], fill=(32, 30, 30))
+            sa_d.rectangle([x0 + 20, 14, x0 + bay - 4, 68], fill=fascia)
+            sa_d.rectangle([x0 + 24, 18, x0 + bay - 8, 64], outline=fg, width=2)
+            se_d.rectangle([x0 + 26, 20, x0 + bay - 10, 62], fill=(fascia[0] // 2, fascia[1] // 2, fascia[2] // 2))
+            fnt = shop_font_sm if len(label) > 16 else shop_font
+            sa_d.text((x0 + bay // 2 + 6, 41), label, fill=fg, anchor="mm", font=fnt)
+            se_d.text((x0 + bay // 2 + 6, 41), label, fill=fg, anchor="mm", font=fnt)
+
+            # Striped canvas bistro awning with cast-iron cornice shadow
+            sa_d.rectangle([x0 + 20, 70, x0 + bay - 4, 106], fill=awning)
+            for sx in range(x0 + 26, x0 + bay - 6, 16):
+                sa_d.line([(sx, 70), (sx, 106)], fill=(238, 232, 220), width=3)
+            sa_d.rectangle([x0 + 20, 106, x0 + bay - 4, 114], fill=(16, 16, 18))
+            s_height[70:106, x0 + 20 : x0 + bay - 4] = 0.97
+
+            # Deep recessed reflective plate-glass storefront display window (dark daytime glass, warm bistro/pub night interior!)
+            wx0, wy0, wx1, wy1 = x0 + 24, 114, x0 + bay - 10, sh - 34
+            sa_d.rectangle([wx0, wy0, wx1, wy1], fill=(18, 24, 30))
+            if style_mode == "stlawrence":
+                # Arched Victorian transom fanlight above display glass
+                sa_d.pieslice([wx0, wy0 - 6, wx1 - 56, wy0 + 46], 180, 360, fill=(28, 34, 42))
+            # Subtle sky reflection diagonal streak in daytime
+            sa_d.polygon([(wx0 + 10, wy0), (wx0 + 52, wy0), (wx0 + 20, wy1), (wx0, wy1)], fill=(36, 48, 60))
+            sr_d.rectangle([wx0, wy0, wx1, wy1], fill=16)
+            s_height[wy0:wy1, wx0:wx1] = 0.12
+
+            # Rich warm bistro/pub interior strictly in emissive map (pendant Edison lamps + glowing bar shelves!)
+            se_d.rectangle([wx0 + 3, wy0 + 3, wx1 - 3, wy1 - 3], fill=(188, 126, 68))
+            se_d.rectangle([wx0 + 3, wy0 + 3, wx1 - 3, wy0 + 42], fill=(252, 206, 132))
+            # 3 warm hanging Edison restaurant pendant lamps inside the window
+            for lp in (0.22, 0.50, 0.76):
+                lx = int(wx0 + (wx1 - wx0 - 52) * lp)
+                se_d.line([(lx, wy0), (lx, wy0 + 30)], fill=(30, 20, 12), width=2)
+                se_d.ellipse([lx - 9, wy0 + 28, lx + 9, wy0 + 44], fill=(255, 240, 186))
+            # Optional Queen West / King West glowing window neon tube bar
+            if neon:
+                se_d.rectangle([wx0 + 16, wy0 + 58, wx0 + 88, wy0 + 74], outline=neon, width=3)
+                sa_d.rectangle([wx0 + 16, wy0 + 58, wx0 + 88, wy0 + 74], outline=neon, width=2)
+
+            # Recessed wooden/iron entrance door + Victorian mullions
+            dx0 = wx1 - 54
+            sa_d.rectangle([dx0, wy0 + 4, wx1 - 4, sh - 6], fill=(26, 20, 18))
+            sa_d.rectangle([dx0 + 8, wy0 + 16, wx1 - 12, sh - 50], fill=(22, 32, 40))
+            se_d.rectangle([dx0 + 8, wy0 + 16, wx1 - 12, sh - 50], fill=(238, 178, 102))
+            sa_d.rectangle([wx0, wy0, wx1, wy0 + 6], fill=(30, 26, 24))
+            sa_d.rectangle([wx0 + (dx0 - wx0) // 2, wy0, wx0 + (dx0 - wx0) // 2 + 5, wy1], fill=(30, 26, 24))
+            se_d.rectangle([wx0 + (dx0 - wx0) // 2, wy0, wx0 + (dx0 - wx0) // 2 + 5, wy1], fill=(0, 0, 0))
+
+            # Stone / tiled bulkhead kickplate below window
+            sa_d.rectangle([x0 + 20, sh - 34, x0 + bay - 4, sh], fill=(54, 48, 44))
+            s_height[sh - 34 : sh, x0 + 20 : x0 + bay - 4] = 0.90
+
+        s_norm = height_to_normal(gaussian_filter(s_height, sigma=0.7), strength=3.4)
+        save_webp(s_albedo, f"{out_prefix}_diff.webp", quality=86)
+        save_webp(s_emit, f"{out_prefix}_emit.webp", quality=82)
+        save_webp(s_norm, f"{out_prefix}_norm.webp", quality=86)
+        save_webp(s_rough, f"{out_prefix}_rough.webp", quality=82)
+        print(f"   ✓ {out_prefix} ({nbays}-bay {sw}x{sh} Toronto district streetfront)")
+
+    # 1. Citywide Toronto Storefront Atlas (Financial District, Front St W, Yonge)
+    bake_district_storefront("storefront_toronto", [
         ("TIM HORTONS",       (112, 22, 26),  (255, 250, 240), (142, 28, 32)),
         ("SHOPPERS DRUG",     (16, 44, 92),   (255, 255, 255), (186, 28, 34)),
         ("PAI - KING WEST",   (44, 18, 16),   (250, 214, 118), (120, 34, 24)),
@@ -677,61 +1011,67 @@ def build_toronto_facades(bases: dict[str, tuple[Image.Image, Image.Image, Image
         ("ST. LAWRENCE CAFE", (54, 34, 22),   (255, 240, 206), (86, 52, 32)),
         ("BUCA OSTERIA",      (28, 26, 28),   (236, 204, 134), (48, 42, 38)),
         ("QUEEN ST BOOKS",    (36, 28, 52),   (244, 238, 222), (56, 44, 78)),
-    ]
-    shop_font = None
-    try:
-        from PIL import ImageFont
-        for fp in ("/System/Library/Fonts/Helvetica.ttc", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"):
-            if Path(fp).exists():
-                shop_font = ImageFont.truetype(fp, 20)
-                break
-    except Exception:
-        shop_font = None
-    for bi, (label, fascia, fg, awning) in enumerate(TORONTO_SHOPS):
-        x0 = bi * BAY
-        # Dark cast-iron heritage pilasters between shops
-        sa_d.rectangle([x0, 0, x0 + 14, SH], fill=(38, 40, 44))
-        s_height[:, x0 : x0 + 14] = 0.94
-        # Architectural transom cornice + fascia signboard
-        sa_d.rectangle([x0 + 14, 0, x0 + BAY, 10], fill=(30, 32, 36))
-        sa_d.rectangle([x0 + 16, 10, x0 + BAY - 4, 56], fill=fascia)
-        sa_d.rectangle([x0 + 20, 14, x0 + BAY - 8, 52], outline=fg, width=2)
-        # Subtle backlit signage glow at night
-        se_d.rectangle([x0 + 22, 16, x0 + BAY - 10, 50], fill=(fascia[0] // 2, fascia[1] // 2, fascia[2] // 2))
-        sa_d.text((x0 + BAY // 2 + 4, 33), label, fill=fg, anchor="mm", font=shop_font)
-        se_d.text((x0 + BAY // 2 + 4, 33), label, fill=fg, anchor="mm", font=shop_font)
-        # Fabric canvas awning with ribs
-        sa_d.rectangle([x0 + 18, 58, x0 + BAY - 6, 86], fill=awning)
-        for sx in range(x0 + 24, x0 + BAY - 8, 16):
-            sa_d.line([(sx, 58), (sx, 86)], fill=(235, 230, 222), width=3)
-        s_height[58:86, x0 + 18 : x0 + BAY - 6] = 0.96
-        # Deep reflective plate-glass storefront display window (dark tinted in DAYTIME, warm bistro at NIGHT!)
-        wx0, wy0, wx1, wy1 = x0 + 22, 90, x0 + BAY - 12, SH - 28
-        sa_d.rectangle([wx0, wy0, wx1, wy1], fill=(22, 30, 38))
-        # Subtle window reflection streak in daytime
-        sa_d.polygon([(wx0 + 12, wy0), (wx0 + 54, wy0), (wx0 + 24, wy1), (wx0, wy1)], fill=(38, 52, 66))
-        sr_d.rectangle([wx0, wy0, wx1, wy1], fill=18)
-        s_height[wy0:wy1, wx0:wx1] = 0.14
-        # Warm glowing cafe/shop interior STRICTLY in emissive map!
-        se_d.rectangle([wx0 + 2, wy0 + 2, wx1 - 2, wy1 - 2], fill=(215, 152, 86))
-        se_d.rectangle([wx0 + 2, wy0 + 2, wx1 - 2, wy0 + 48], fill=(255, 212, 138))
-        # Recessed entrance door + mullion frames
-        dx0 = wx1 - 54
-        sa_d.rectangle([dx0, wy0 + 4, wx1 - 4, SH - 6], fill=(24, 22, 22))
-        sa_d.rectangle([dx0 + 8, wy0 + 14, wx1 - 12, SH - 42], fill=(28, 38, 46))
-        se_d.rectangle([dx0 + 8, wy0 + 14, wx1 - 12, SH - 42], fill=(240, 185, 112))
-        sa_d.rectangle([wx0, wy0, wx1, wy0 + 5], fill=(32, 30, 28))
-        sa_d.rectangle([wx0 + (dx0 - wx0) // 2, wy0, wx0 + (dx0 - wx0) // 2 + 4, wy1], fill=(32, 30, 28))
-        # Kickplate stone bulkhead
-        sa_d.rectangle([x0 + 16, SH - 28, x0 + BAY - 4, SH], fill=(48, 44, 42))
-        s_height[SH - 28 : SH, x0 + 16 : x0 + BAY - 4] = 0.88
+    ], style_mode="standard", sw=2048, sh=256)
 
-    s_norm = height_to_normal(gaussian_filter(s_height, sigma=0.7), strength=3.2)
-    save_webp(s_albedo, "storefront_toronto_diff.webp", quality=86)
-    save_webp(s_emit, "storefront_toronto_emit.webp", quality=82)
-    save_webp(s_norm, "storefront_toronto_norm.webp", quality=86)
-    save_webp(s_rough, "storefront_toronto_rough.webp", quality=82)
-    print("   ✓ storefront_toronto (4K photoreal Toronto streetscape)")
+    # 2. King Street West "Restaurant Row" & Entertainment District (16 iconic real Toronto restaurants!)
+    bake_district_storefront("storefront_king_west", [
+        ("FRED'S NOT HERE",   (96, 20, 24),   (255, 236, 178), (124, 26, 30),  (255, 110, 80)),
+        ("KIT KAT BAR GRILL", (22, 58, 36),   (255, 242, 198), (28, 82, 48),   (255, 215, 90)),
+        ("HEY LUCY TRATTORIA",(34, 24, 20),   (250, 222, 136), (138, 32, 28),  (255, 160, 70)),
+        ("GABBY'S KING WEST", (88, 42, 16),   (255, 244, 212), (118, 54, 20),  (255, 190, 60)),
+        ("ELEPHANT & CASTLE", (14, 46, 30),   (246, 224, 156), (18, 66, 42),   (110, 235, 140)),
+        ("LA CARNITA PATIO",  (108, 22, 26),  (254, 230, 148), (38, 34, 36),   (255, 90, 120)),
+        ("WILBUR MEXICANA",   (12, 68, 56),   (254, 232, 154), (18, 92, 74),   (64, 235, 196)),
+        ("PAI - KING WEST",   (46, 20, 18),   (252, 214, 114), (114, 34, 24),  (255, 175, 64)),
+        ("KHAO SAN ROAD",     (32, 26, 24),   (248, 216, 126), (92, 32, 24),   (255, 140, 64)),
+        ("GUSTO 101 KING W",  (24, 24, 26),   (246, 236, 212), (46, 42, 38),   (255, 210, 130)),
+        ("PATRIA TORONTO",    (68, 18, 22),   (248, 222, 152), (96, 24, 28),   (255, 120, 90)),
+        ("BARO KING WEST",    (22, 34, 46),   (242, 212, 138), (32, 48, 64),   (255, 180, 90)),
+        ("KING TAPS PATIO",   (26, 28, 32),   (250, 214, 110), (42, 46, 52),   (255, 200, 75)),
+        ("RODNEY'S OYSTER",   (16, 42, 68),   (238, 244, 252), (22, 62, 98),   (90, 210, 255)),
+        ("LEE RESTAURANT",    (28, 20, 24),   (244, 214, 146), (56, 26, 30),   (240, 170, 90)),
+        ("BELL LIGHTBOX CAFE",(18, 22, 28),   (255, 255, 255), (196, 72, 24),  (255, 130, 50)),
+    ], style_mode="kingwest", sw=4096, sh=320)
+
+    # 3. Old St. Lawrence / Front St E / Market St / King St E (16 real 1850s-1890s Old Town storefronts!)
+    bake_district_storefront("storefront_st_lawrence", [
+        ("BEARDMORE BLDG 1872",(42, 28, 22),  (242, 218, 152), (62, 38, 28)),
+        ("C'EST WHAT BREWPUB", (34, 24, 18),  (252, 212, 124), (88, 34, 22),   (255, 175, 65)),
+        ("BINDIA BISTRO",      (78, 22, 26),  (254, 226, 156), (110, 28, 34)),
+        ("PADDINGTON'S PUMP",  (20, 48, 34),  (248, 232, 174), (26, 68, 46)),
+        ("ST. LAWRENCE MARKET",(112, 24, 26), (255, 244, 212), (144, 30, 32)),
+        ("HOTHOUSE CAFE",      (22, 54, 40),  (246, 234, 186), (34, 78, 56)),
+        ("BIER MARKT FRONT E", (48, 24, 18),  (250, 218, 134), (96, 36, 24),   (255, 195, 80)),
+        ("TOM JONES STEAK",    (42, 16, 18),  (248, 220, 146), (68, 22, 24)),
+        ("SCOTLAND YARD PUB",  (18, 38, 58),  (246, 228, 168), (24, 54, 82),   (110, 200, 255)),
+        ("OLD SPAGHETTI FACT", (86, 26, 20),  (254, 236, 182), (118, 36, 26)),
+        ("LE PAPILLON FRONT",  (28, 38, 54),  (248, 236, 196), (42, 58, 82)),
+        ("MARKET ST CATCH",    (16, 48, 62),  (236, 246, 252), (24, 68, 86)),
+        ("CAROUSEL BAKERY",    (102, 28, 26), (255, 246, 218), (138, 38, 34)),
+        ("BUSTER'S SEA COVE",  (18, 44, 72),  (246, 232, 162), (28, 64, 102)),
+        ("KING EDWARD ARCADE", (32, 28, 24),  (246, 218, 144), (52, 44, 36)),
+        ("ST. LAWRENCE HALL",  (38, 34, 28),  (248, 226, 162), (62, 54, 44)),
+    ], style_mode="stlawrence", sw=4096, sh=320)
+
+    # 4. Queen Street West / Spadina / Chinatown Heritage Strip (16 iconic Toronto music, art & food venues!)
+    bake_district_storefront("storefront_queen_west", [
+        ("THE REX JAZZ BLUES", (22, 26, 58),  (254, 224, 112), (34, 42, 92),   (90, 190, 255)),
+        ("HORSESHOE TAVERN",   (96, 18, 22),  (255, 236, 152), (128, 24, 28),  (255, 90, 90)),
+        ("CAMERON HOUSE",      (44, 20, 48),  (252, 216, 146), (68, 28, 74),   (235, 110, 255)),
+        ("BLACK BULL PATIO",   (26, 26, 28),  (250, 220, 128), (94, 24, 26),   (255, 180, 70)),
+        ("QUEEN MOTHER CAFE",  (24, 52, 44),  (248, 236, 194), (36, 76, 64)),
+        ("SONIC BOOM RECORDS", (18, 34, 52),  (254, 216, 78),  (164, 42, 32),  (255, 220, 70)),
+        ("299 QUEEN WEST",     (18, 20, 28),  (112, 216, 255), (148, 24, 48),  (70, 210, 255)),
+        ("THE RIVOLI QUEEN W", (48, 22, 28),  (252, 228, 174), (78, 32, 42),   (255, 120, 160)),
+        ("SWATOW CHINATOWN",   (118, 20, 22), (255, 228, 118), (148, 28, 26),  (255, 100, 70)),
+        ("ROL SAN DIM SUM",    (108, 24, 24), (255, 238, 158), (138, 32, 30),  (255, 190, 70)),
+        ("KENSINGTON COFFEE",  (46, 32, 22),  (250, 236, 202), (76, 52, 34)),
+        ("PETER PAN BISTRO",   (26, 40, 46),  (244, 222, 158), (38, 60, 68)),
+        ("STEVE'S MUSIC",      (18, 22, 36),  (255, 196, 68),  (32, 40, 68),   (255, 185, 60)),
+        ("CURRY'S ART STORE",  (86, 30, 24),  (252, 244, 226), (118, 42, 32)),
+        ("QUEEN ST BOOKS",     (36, 28, 52),  (244, 238, 222), (56, 44, 78)),
+        ("OSSINGTON STRIP",    (28, 30, 34),  (244, 218, 154), (52, 54, 62),   (120, 235, 185)),
+    ], style_mode="queenwest", sw=4096, sh=320)
 
 
 def build_foliage_and_bio_maps() -> None:

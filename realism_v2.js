@@ -256,16 +256,18 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     const isGold = (style === 'rbp_gold');
     const isTd = (style === 'td_black');
     const isCibc = (style === 'cibc_diagrid');
-    const glassy = (style === 'glass' || style === 'condo' || style === 'dark' || isGold || isTd || isCibc);
-    const semiGlass = (style === 'office' || style === 'concrete' || style === 'fcp_marble' || style === 'scotia_red' || style === 'cbc_red');
+    const isHarbourCondo = (style === 'harbour_condo');
+    const isLandmarkArch = (style === 'st_lawrence_market' || style === 'st_lawrence_hall');
+    const glassy = (style === 'glass' || style === 'condo' || style === 'dark' || isGold || isTd || isCibc || isHarbourCondo);
+    const semiGlass = (style === 'office' || style === 'concrete' || style === 'fcp_marble' || style === 'scotia_red' || style === 'cbc_red' || isLandmarkArch);
     const diff = loadTex(`facade_${style}_diff.webp`, { srgb: true });
     const emit = loadTex(`facade_${style}_emit.webp`, { srgb: true });
     const norm = isLiteHW() ? null : loadTex(`facade_${style}_norm.webp`, { srgb: false });
     const rough = isLiteHW() ? null : loadTex(`facade_${style}_rough.webp`, { srgb: false });
 
-    const metalness = isGold ? 0.78 : (isTd ? 0.56 : (isCibc ? 0.52 : (glassy ? 0.42 : (semiGlass ? 0.18 : 0.04))));
-    const envIntensity = isGold ? 1.55 : (isCibc ? 1.38 : (isTd ? 1.05 : (glassy ? 1.15 : (semiGlass ? 0.52 : 0.35))));
-    const nScale = isGold ? 0.92 : (isTd ? 0.85 : (glassy ? 0.55 : 0.95));
+    const metalness = isGold ? 0.78 : (isTd ? 0.56 : (isCibc ? 0.52 : (isHarbourCondo ? 0.44 : (glassy ? 0.42 : (semiGlass ? 0.16 : 0.05)))));
+    const envIntensity = isGold ? 1.55 : (isCibc ? 1.38 : (isHarbourCondo ? 1.24 : (isTd ? 1.05 : (glassy ? 1.15 : (semiGlass ? 0.50 : 0.34)))));
+    const nScale = isGold ? 0.92 : (isTd ? 0.85 : (glassy ? 0.58 : 0.98));
 
     const mat = new THREE.MeshStandardMaterial({
       map: diff,
@@ -283,29 +285,30 @@ if (abs(vFodWorldNrm.y) < 0.75) {
       shadowSide: THREE.FrontSide
     });
     if (glassy || semiGlass) {
-      const gStr = isGold ? 0.74 : (isTd ? 0.70 : (isCibc ? 0.78 : (glassy ? 0.88 : 0.62)));
+      const gStr = isGold ? 0.74 : (isTd ? 0.70 : (isCibc ? 0.78 : (isHarbourCondo ? 0.76 : (isLandmarkArch ? 0.48 : (glassy ? 0.88 : 0.62)))));
       attachInteriorMapping(mat, { glassStrength: gStr });
     }
     return mat;
   }
 
-  function makePbrStorefrontMaterial() {
+  function makePbrStorefrontMaterial(district) {
+    const key = (district === 'king_west' || district === 'st_lawrence' || district === 'queen_west') ? district : 'toronto';
     // Exterior walls in city.js advance U right-to-left along CCW footprints, so repeatX: -1 reads crisp left-to-right!
-    const diff = loadTex('storefront_toronto_diff.webp', { srgb: true, repeatX: -1 });
-    const emit = loadTex('storefront_toronto_emit.webp', { srgb: true, repeatX: -1 });
-    const norm = isLiteHW() ? null : loadTex('storefront_toronto_norm.webp', { srgb: false, repeatX: -1 });
-    const rough = isLiteHW() ? null : loadTex('storefront_toronto_rough.webp', { srgb: false, repeatX: -1 });
+    const diff = loadTex(`storefront_${key}_diff.webp`, { srgb: true, repeatX: -1 });
+    const emit = loadTex(`storefront_${key}_emit.webp`, { srgb: true, repeatX: -1 });
+    const norm = isLiteHW() ? null : loadTex(`storefront_${key}_norm.webp`, { srgb: false, repeatX: -1 });
+    const rough = isLiteHW() ? null : loadTex(`storefront_${key}_rough.webp`, { srgb: false, repeatX: -1 });
     return new THREE.MeshStandardMaterial({
       map: diff,
       emissive: 0xffffff,
       emissiveMap: emit,
       emissiveIntensity: 1.0,
       normalMap: norm,
-      normalScale: new THREE.Vector2(0.55, 0.75),
+      normalScale: new THREE.Vector2(0.58, 0.78),
       roughnessMap: rough,
       roughness: rough ? 1.0 : 0.48,
-      metalness: 0.14,
-      envMapIntensity: 0.65,
+      metalness: key === 'st_lawrence' ? 0.20 : 0.14,
+      envMapIntensity: 0.66,
       side: THREE.FrontSide
     });
   }
@@ -1275,7 +1278,7 @@ if (abs(vFodWorldNrm.y) < 0.75) {
   }
 
   window.FOD2_PBR = {
-    version: '2.1.0',
+    version: '2.2.0',
     loadTex,
     loadEquirectSkyTex,
     applyPhotographicEnvMap,
