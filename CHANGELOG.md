@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0 — Multi-Block Street Pursuits, Patrolling NPC Heroes & Smooth Always-Run
+- **Multi-Block Emergency Pursuits (`game.js`):**
+  - Removed the tiny 18m leash around emergency drop zones — terrified citizens now scatter in different directions down real Toronto streets up to **2–3 city blocks (~170m)** away, turning corners smoothly around buildings!
+  - Rogue robots and alien abductors actively pursue fleeing citizens down surrounding streets (while Boss Monsters hold closer to the drop zone). Once you reach the drop zone, the HUD compass & minimap dynamically switch to **Pursuit Mode** (`🔎 TRACK FLEEING THREATS`) to guide you after any remaining stragglers blocks away.
+- **Always-Patrolling NPC Hero Allies (`game.js`):**
+  - All 10 Toronto Defender NPC Heroes now continuously patrol across downtown Toronto landmarks and streets instead of standing still between emergencies, and fan out down side streets to chase scattered attackers.
+- **Smooth Always-Run Movement (`game.js`):**
+  - Fixed the `isSprinting` `ReferenceError` on `W/A/S/D` movement and made all movement pure always-on running (`11.8 m/s`) at locked 60 FPS.
+
 ## 3.0.1 — Smooth Always-Run Movement Hotfix
 - **Fixed Jerky `W`/WASD Movement (`game.js`):** Fixed a `ReferenceError` (`isSprinting is not defined`) on the view-bobbing line in `updatePlayer()` left over from removing the `Shift`-sprint requirement, which had interrupted rendering while holding movement keys. Movement with `W/A/S/D` is now buttery-smooth at 60 FPS, and the minimap goal arrow now matches the corrected heading direction.
 

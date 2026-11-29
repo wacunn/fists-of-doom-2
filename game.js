@@ -4080,6 +4080,9 @@ function spawnEmergencySquad(centerPos, type, token) {
     if (cit) {
       cit.isEmergencyCitizen = true;
       cit.emergencyAnchor = { x: centerPos.x, z: centerPos.z };
+      // Give each citizen a distinct outward escape direction so they scatter down different streets!
+      cit.fleeHeading = a + (Math.random() - 0.5) * 0.45;
+      cit.fleeSteerCooldown = 0;
       cit.isFleeing = true;
       cit.fleeTimer = 999;
       cit.emergencyDistress = true;
@@ -4214,6 +4217,7 @@ function startNextMission() {
   missionState.landmark = nextLm;
   missionState.color = theme;
   missionState.pos = centerPos;
+  missionState.visitedDropZone = false;
   missionState.boss = null;
   missionState.beamedCount = 0;
   missionState._pendingBeamSpawns = 0;
@@ -4535,6 +4539,36 @@ const _missionHudCache = {
   titleEl: null, locEl: null, distEl: null, dirEl: null, statusPill: null,
   display: '', hex: '', glow: '', label: '', scoreTag: '', title: '', loc: '', distText: '', arrow: '', statusText: '', statusColor: ''
 };
+function getActiveEmergencyTrackPoint() {
+  if (!missionState || !missionState.active || !missionState.pos) return null;
+  const px = player && player.pos ? player.pos.x : 0;
+  const pz = player && player.pos ? player.pos.z : 0;
+  const dDrop = Math.hypot(missionState.pos.x - px, missionState.pos.z - pz);
+  if (dDrop < 55) missionState.visitedDropZone = true;
+
+  // Before reaching the drop zone (or while UFO is still landing), guide player to the Drop Zone!
+  const stillLanding = (missionState.type === 'ufo' || missionState.type === 'boss') &&
+    (missionState.ufoPhase === 'approaching' || missionState.ufoPhase === 'beaming');
+  if (!missionState.visitedDropZone || stillLanding) {
+    return { x: missionState.pos.x, z: missionState.pos.z, isScatteredChase: false };
+  }
+
+  // Once at the drop zone, track the nearest remaining active attacker across surrounding blocks!
+  let best = null, bestD = Infinity;
+  for (let i = 0; i < missionState.guards.length; i++) {
+    const g = missionState.guards[i];
+    if (!g || g.isDead || g.isKnockedOut || !g.rig || !g.rig.root) continue;
+    const gp = g.rig.root.position;
+    const d = Math.hypot(gp.x - px, gp.z - pz);
+    if (d < bestD) { bestD = d; best = gp; }
+  }
+  if (best) {
+    const fromDrop = Math.hypot(best.x - missionState.pos.x, best.z - missionState.pos.z);
+    return { x: best.x, z: best.z, isScatteredChase: fromDrop > 32 };
+  }
+  return { x: missionState.pos.x, z: missionState.pos.z, isScatteredChase: false };
+}
+
 function updateMissionHUD(dist) {
   if (!_missionHudCache.inited) {
     _missionHudCache.inited = true;
@@ -4564,7 +4598,8 @@ function updateMissionHUD(dist) {
     trackerEl.style.display = 'flex';
   }
 
-  const d = (dist !== undefined) ? dist : Math.hypot(player.pos.x - missionState.pos.x, player.pos.z - missionState.pos.z);
+  const trackPt = getActiveEmergencyTrackPoint() || { x: missionState.pos.x, z: missionState.pos.z, isScatteredChase: false };
+  const d = Math.hypot(player.pos.x - trackPt.x, player.pos.z - trackPt.z);
   const roundedDist = Math.round(d);
   const theme = missionState.color;
   const hex = theme.hex;
@@ -4581,7 +4616,9 @@ function updateMissionHUD(dist) {
   }
 
   if (c.labelEl) {
-    const nextLbl = missionState.type === 'boss' ? '👹 BOSS EMERGENCY' : (missionState.type === 'ufo' ? '🛸 ALIEN INCURSION' : '🚨 CITY DISTRESS');
+    const nextLbl = trackPt.isScatteredChase
+      ? '🔎 PURSUIT IN PROGRESS'
+      : (missionState.type === 'boss' ? '👹 BOSS EMERGENCY' : (missionState.type === 'ufo' ? '🛸 ALIEN INCURSION' : '🚨 CITY DISTRESS'));
     if (c.label !== nextLbl) { c.label = nextLbl; c.labelEl.innerText = nextLbl; }
   }
   if (c.scoreTagEl) {
@@ -4590,9 +4627,11 @@ function updateMissionHUD(dist) {
   }
 
   if (c.titleEl) {
-    const nextTitle = missionState.type === 'boss'
-      ? `DEFEAT BOSS & SAVE CITIZENS`
-      : (missionState.type === 'ufo' ? `STOP ALIEN DROPSHIP` : `SAVE CITIZENS FROM ROBOTS`);
+    const nextTitle = trackPt.isScatteredChase
+      ? `TRACK FLEEING THREATS`
+      : (missionState.type === 'boss'
+        ? `DEFEAT BOSS & SAVE CITIZENS`
+        : (missionState.type === 'ufo' ? `STOP ALIEN DROPSHIP` : `SAVE CITIZENS FROM ROBOTS`));
     if (c.title !== nextTitle) {
       c.title = nextTitle;
       c.titleEl.innerText = nextTitle;
@@ -4601,7 +4640,9 @@ function updateMissionHUD(dist) {
   }
 
   if (c.locEl) {
-    const nextLoc = `📍 ${missionState.landmark.name} (${missionState.landmark.sub})`;
+    const nextLoc = trackPt.isScatteredChase
+      ? `🔎 Chasing citizens near ${missionState.landmark.name}`
+      : `📍 ${missionState.landmark.name} (${missionState.landmark.sub})`;
     if (c.loc !== nextLoc) {
       c.loc = nextLoc;
       c.locEl.innerText = nextLoc;
@@ -4617,8 +4658,8 @@ function updateMissionHUD(dist) {
   }
 
   if (c.dirEl) {
-    const dx = missionState.pos.x - player.pos.x;
-    const dz = missionState.pos.z - player.pos.z;
+    const dx = trackPt.x - player.pos.x;
+    const dz = trackPt.z - player.pos.z;
     const rawRel = Math.atan2(-dx, -dz) - player.yaw;
     const norm = Math.atan2(Math.sin(rawRel), Math.cos(rawRel));
     let arrow = '↑ AHEAD';
@@ -10344,7 +10385,8 @@ function animate(now) {
       });
     }
     if (missionState.active && missionState.color && missionState.state === 'active') {
-      pushMinimapDot(missionState.pos.x, missionState.pos.z, missionState.color.hex, 6, false, '', 0, true);
+      const mTrack = getActiveEmergencyTrackPoint() || missionState.pos;
+      pushMinimapDot(mTrack.x, mTrack.z, missionState.color.hex, 6, false, '', 0, true);
     }
     if (traffic && traffic.cars) {
       for (let i = 0; i < traffic.cars.length; i++) {
@@ -10383,9 +10425,10 @@ function animate(now) {
     // 2. Pointer & distance to Mission Goal
     if (hc.goalLabelEl && hc.goalDistEl && hc.goalRowEl) {
       if (missionState.active && missionState.landmark && missionState.color && missionState.state === 'active') {
-        const mDist = Math.round(Math.hypot(player.pos.x - missionState.pos.x, player.pos.z - missionState.pos.z));
-        const dx = missionState.pos.x - player.pos.x;
-        const dz = missionState.pos.z - player.pos.z;
+        const mTrack = getActiveEmergencyTrackPoint() || missionState.pos;
+        const mDist = Math.round(Math.hypot(player.pos.x - mTrack.x, player.pos.z - mTrack.z));
+        const dx = mTrack.x - player.pos.x;
+        const dz = mTrack.z - player.pos.z;
         const rawRel = Math.atan2(-dx, -dz) - player.yaw;
         const norm = Math.atan2(Math.sin(rawRel), Math.cos(rawRel));
         let arrow = '↑';
@@ -11280,12 +11323,19 @@ function updateEnemies(dt) {
           }
         }
       } else {
-        // No foe right here: rally squad sprints to active emergency; patrol squad roams downtown!
+        // No foe right here: rally squad fans out toward live scattered emergency attackers; patrol squad roams downtown!
         let goalX = enemy.heroPatrolAnchor ? enemy.heroPatrolAnchor.x : 0;
         let goalZ = enemy.heroPatrolAnchor ? enemy.heroPatrolAnchor.z : -200;
         if (enemy.heroRallyGroup && missionState && missionState.active && missionState.pos) {
-          goalX = missionState.pos.x + Math.cos(enemy.heroSlotIdx * 1.4) * 14;
-          goalZ = missionState.pos.z + Math.sin(enemy.heroSlotIdx * 1.4) * 14;
+          const liveGuards = (missionState.guards || []).filter(g => g && !g.isDead && !g.isKnockedOut && g.rig && g.rig.root);
+          if (liveGuards.length > 0) {
+            const assigned = liveGuards[(enemy.heroSlotIdx || 0) % liveGuards.length];
+            goalX = assigned.rig.root.position.x;
+            goalZ = assigned.rig.root.position.z;
+          } else {
+            goalX = missionState.pos.x + Math.cos(enemy.heroSlotIdx * 1.4) * 14;
+            goalZ = missionState.pos.z + Math.sin(enemy.heroSlotIdx * 1.4) * 14;
+          }
         }
         const gdx = goalX - ePos.x, gdz = goalZ - ePos.z;
         const gDist = Math.hypot(gdx, gdz);
@@ -11298,31 +11348,59 @@ function updateEnemies(dt) {
             const sp = city && city.findOpenSpot ? city.findOpenSpot(sx, sz, 1, 16, 1.5) : { x: sx, z: sz };
             if (sp) { ePos.x = sp.x; ePos.z = sp.z; enemy._lastFloorX = undefined; }
           } else {
-            const spd = enemy.speed * 0.95;
-            const nx = ePos.x + (gdx / gDist) * spd * dt;
-            const nz = ePos.z + (gdz / gDist) * spd * dt;
-            if (!city || city.canMoveTo(nx, nz, 0.45, ePos.y)) {
-              ePos.x = nx; ePos.z = nz;
-            } else {
-              // Slide gently around buildings
-              const sx = ePos.x - (gdz / gDist) * spd * dt;
-              const sz = ePos.z + (gdx / gDist) * spd * dt;
-              if (!city || city.canMoveTo(sx, sz, 0.45, ePos.y)) { ePos.x = sx; ePos.z = sz; }
+            const isPatrolling = (!enemy.heroRallyGroup || !missionState || !missionState.active);
+            const spd = enemy.speed * (isPatrolling ? 0.68 : 0.96);
+            const baseAng = Math.atan2(gdx, gdz);
+            const steerOffsets = [0, 0.6, -0.6, 1.3, -1.3];
+            let moved = false;
+            for (let si = 0; si < steerOffsets.length; si++) {
+              const ang = baseAng + steerOffsets[si];
+              const nx = ePos.x + Math.sin(ang) * spd * dt;
+              const nz = ePos.z + Math.cos(ang) * spd * dt;
+              if (!city || city.canMoveTo(nx, nz, 0.45, ePos.y)) {
+                ePos.x = nx; ePos.z = nz;
+                enemy.rig.root.rotation.y = ang;
+                moved = true;
+                break;
+              }
             }
-            enemy.rig.root.rotation.y = Math.atan2(gdx, gdz);
+            if (!moved && isPatrolling) {
+              const nextIdx = ((enemy.heroPatrolIdx || 0) + 1) % NPC_HERO_PATROL_ANCHORS.length;
+              enemy.heroPatrolIdx = nextIdx;
+              enemy.heroPatrolAnchor = { x: NPC_HERO_PATROL_ANCHORS[nextIdx][0], z: NPC_HERO_PATROL_ANCHORS[nextIdx][1] };
+            }
             enemy.walkPhase += dt * spd * 3.5;
-            const legSwing = Math.sin(enemy.walkPhase) * 0.6;
+            const legSwing = Math.sin(enemy.walkPhase) * 0.58;
             enemy.rig.leftLegPivot.rotation.x = legSwing;
             enemy.rig.rightLegPivot.rotation.x = -legSwing;
             enemy.rig.leftArmPivot.rotation.set(-legSwing * 0.65, 0, 0.1);
             enemy.rig.rightArmPivot.rotation.set(legSwing * 0.65, 0, -0.1);
           }
         } else {
-          // Patrol jog / alert stance
-          enemy.rig.leftLegPivot.rotation.x = 0.08;
-          enemy.rig.rightLegPivot.rotation.x = -0.08;
-          enemy.rig.leftArmPivot.rotation.set(-0.9, 0.25, 0.12);
-          enemy.rig.rightArmPivot.rotation.set(-0.9, -0.25, -0.12);
+          // Reached current patrol landmark -> immediately pick a new Toronto patrol point so Heroes ALWAYS roam & patrol!
+          if (!enemy.heroRallyGroup || !missionState || !missionState.active) {
+            const nextIdx = ((enemy.heroPatrolIdx !== undefined ? enemy.heroPatrolIdx : (enemy.heroSlotIdx || 0)) + 1 + Math.floor(Math.random() * 3)) % NPC_HERO_PATROL_ANCHORS.length;
+            enemy.heroPatrolIdx = nextIdx;
+            const anc = NPC_HERO_PATROL_ANCHORS[nextIdx];
+            enemy.heroPatrolAnchor = {
+              x: anc[0] + (Math.random() - 0.5) * 35,
+              z: anc[1] + (Math.random() - 0.5) * 35
+            };
+          } else {
+            // Rally hero at drop zone actively sweeps around the block looking for fleeing threats
+            enemy.wanderAngle = (enemy.wanderAngle || 0) + dt * 0.7;
+            const swX = ePos.x + Math.sin(enemy.wanderAngle) * enemy.speed * 0.65 * dt;
+            const swZ = ePos.z + Math.cos(enemy.wanderAngle) * enemy.speed * 0.65 * dt;
+            if (!city || city.canMoveTo(swX, swZ, 0.45, ePos.y)) { ePos.x = swX; ePos.z = swZ; }
+            else enemy.wanderAngle += 1.4;
+            enemy.rig.root.rotation.y = enemy.wanderAngle;
+            enemy.walkPhase += dt * enemy.speed * 2.6;
+            const legSwing = Math.sin(enemy.walkPhase) * 0.5;
+            enemy.rig.leftLegPivot.rotation.x = legSwing;
+            enemy.rig.rightLegPivot.rotation.x = -legSwing;
+            enemy.rig.leftArmPivot.rotation.set(-legSwing * 0.5, 0, 0.1);
+            enemy.rig.rightArmPivot.rotation.set(legSwing * 0.5, 0, -0.1);
+          }
         }
       }
       continue;
@@ -11376,38 +11454,63 @@ function updateEnemies(dt) {
         if (fLen < 0.1) { fdx = 1; fdz = 0; }
         else { fdx /= fLen; fdz /= fLen; }
 
-        // Keep distressed emergency citizens circling within ~24m of the landmark so the rescue stays cohesive!
         if (enemy.isEmergencyCitizen && enemy.emergencyAnchor) {
+          // Let terrified citizens genuinely scatter 2-3 Toronto city blocks (~175m) down surrounding streets!
           const adx = enemy.emergencyAnchor.x - ePos.x;
           const adz = enemy.emergencyAnchor.z - ePos.z;
           const aDist = Math.hypot(adx, adz);
-          if (aDist > 18.0) {
-            // Curve sideways + gently back toward plaza center
-            const perpX = -adz / aDist, perpZ = adx / aDist;
-            fdx = fdx * 0.3 + (adx / aDist) * 0.55 + perpX * 0.45;
-            fdz = fdz * 0.3 + (adz / aDist) * 0.55 + perpZ * 0.45;
-            const nLen = Math.hypot(fdx, fdz) || 1;
-            fdx /= nLen; fdz /= nLen;
+
+          if (enemy.fleeHeading === undefined) enemy.fleeHeading = Math.atan2(fdx, fdz);
+          const threatAwayAng = Math.atan2(fdx, fdz);
+          // Blend their street-escape heading with running away from close pursuers
+          let dAng = threatAwayAng - enemy.fleeHeading;
+          dAng = Math.atan2(Math.sin(dAng), Math.cos(dAng));
+          enemy.fleeHeading += dAng * Math.min(1, dt * 1.4);
+
+          // Soft 2-3 block perimeter (~170m from drop zone) + keep north of harbourfront water (z < 440)
+          if (aDist > 168.0) {
+            const backAng = Math.atan2(adx, adz) + 0.55;
+            let bDiff = backAng - enemy.fleeHeading;
+            bDiff = Math.atan2(Math.sin(bDiff), Math.cos(bDiff));
+            enemy.fleeHeading += bDiff * Math.min(1, dt * 3.5);
+          } else if (ePos.z > 430) {
+            let nDiff = Math.PI - enemy.fleeHeading;
+            nDiff = Math.atan2(Math.sin(nDiff), Math.cos(nDiff));
+            enemy.fleeHeading += nDiff * Math.min(1, dt * 4.0);
           }
+
+          fdx = Math.sin(enemy.fleeHeading);
+          fdz = Math.cos(enemy.fleeHeading);
         }
 
-        const fleeSpd = enemy.isEmergencyCitizen ? Math.max(3.6, enemy.speed * 1.45) : (enemy.speed * 1.5);
-        const nextCx = ePos.x + fdx * fleeSpd * dt;
-        const nextCz = ePos.z + fdz * fleeSpd * dt;
-        const fleeRunway = (nextCx < -850 && nextCz > 840) && (
-          (typeof islands !== 'undefined' && islands && islands.isAirportRunway && islands.isAirportRunway(nextCx, nextCz)) ||
-          (typeof city !== 'undefined' && city && city.isAirportRunway && city.isAirportRunway(nextCx, nextCz))
-        );
-        if (!fleeRunway && (!city || city.canMoveTo(nextCx, nextCz, 0.4, ePos.y))) {
-          ePos.x = nextCx;
-          ePos.z = nextCz;
-        } else if (enemy.isEmergencyCitizen) {
-          // Sidestep wall cleanly while fleeing
-          const sx = ePos.x - fdz * fleeSpd * dt;
-          const sz = ePos.z + fdx * fleeSpd * dt;
-          if (!city || city.canMoveTo(sx, sz, 0.4, ePos.y)) { ePos.x = sx; ePos.z = sz; }
+        const fleeSpd = enemy.isEmergencyCitizen ? Math.max(3.8, enemy.speed * 1.48) : (enemy.speed * 1.5);
+        const tryMoveCitizen = (ang) => {
+          const mx = Math.sin(ang), mz = Math.cos(ang);
+          const nx = ePos.x + mx * fleeSpd * dt;
+          const nz = ePos.z + mz * fleeSpd * dt;
+          const fleeRunway = (nx < -850 && nz > 840) && (
+            (typeof islands !== 'undefined' && islands && islands.isAirportRunway && islands.isAirportRunway(nx, nz)) ||
+            (typeof city !== 'undefined' && city && city.isAirportRunway && city.isAirportRunway(nx, nz))
+          );
+          if (fleeRunway) return false;
+          if (city && city.isInsidePeaceZone && enemy.isEmergencyCitizen && city.isInsidePeaceZone(nx, nz)) return false;
+          if (!city || city.canMoveTo(nx, nz, 0.42, ePos.y)) {
+            ePos.x = nx; ePos.z = nz;
+            if (enemy.isEmergencyCitizen) enemy.fleeHeading = ang;
+            enemy.rig.root.rotation.y = ang;
+            return true;
+          }
+          return false;
+        };
+
+        const baseAng = enemy.isEmergencyCitizen ? enemy.fleeHeading : Math.atan2(fdx, fdz);
+        if (!tryMoveCitizen(baseAng)) {
+          // Turn corners smoothly down real Toronto streets & sidewalks!
+          const turnOffsets = [0.65, -0.65, 1.35, -1.35, 2.2, -2.2];
+          for (let ti = 0; ti < turnOffsets.length; ti++) {
+            if (tryMoveCitizen(baseAng + turnOffsets[ti])) break;
+          }
         }
-        enemy.rig.root.rotation.y = Math.atan2(fdx, fdz);
 
         enemy.walkPhase += dt * enemy.speed * 5.8;
         const legSwing = Math.sin(enemy.walkPhase) * 0.72;
@@ -11513,20 +11616,32 @@ function updateEnemies(dt) {
       const aggroLimit = enemy.aggroDist || 45;
       const engagedWithPlayer = !targetInPeace && !isDifferentFloor && distToTarget < (enemy.isEmergencyEnemy ? 24 : aggroLimit);
 
-      // If this robot/alien is in an emergency and no player is close yet, chase the fleeing Toronto citizen!
+      // If this robot/alien is in an emergency and no player is close yet, actively pursue fleeing Toronto citizens across city blocks!
       if (enemy.isEmergencyEnemy && !engagedWithPlayer && enemy.chaseCitizen && !enemy.chaseCitizen.isDead && enemy.chaseCitizen.rig && enemy.chaseCitizen.rig.root) {
         const cPos = enemy.chaseCitizen.rig.root.position;
-        const cdx = cPos.x - ePos.x;
-        const cdz = cPos.z - ePos.z;
+        // Boss Monsters hold closer (~65m) to the drop zone while regular bots & aliens chase citizens blocks away!
+        const bossTooFar = enemy.isCityBoss && enemy.guardAnchor &&
+          Math.hypot(ePos.x - enemy.guardAnchor.x, ePos.z - enemy.guardAnchor.z) > 65;
+        const tgtX = bossTooFar ? enemy.guardAnchor.x : cPos.x;
+        const tgtZ = bossTooFar ? enemy.guardAnchor.z : cPos.z;
+        const cdx = tgtX - ePos.x;
+        const cdz = tgtZ - ePos.z;
         const cDist = Math.hypot(cdx, cdz) || 1;
-        enemy.rig.root.rotation.y = Math.atan2(cdx, cdz);
-        if (cDist > 2.4) {
-          const chaseSpd = Math.min(enemy.speed * 0.96, 3.9);
-          const nextEx = ePos.x + (cdx / cDist) * chaseSpd * dt;
-          const nextEz = ePos.z + (cdz / cDist) * chaseSpd * dt;
-          if (!city || city.canMoveTo(nextEx, nextEz, 0.45, ePos.y)) {
-            ePos.x = nextEx;
-            ePos.z = nextEz;
+        const baseChaseAng = Math.atan2(cdx, cdz);
+        enemy.rig.root.rotation.y = baseChaseAng;
+        if (cDist > 2.6) {
+          const chaseSpd = Math.min(enemy.speed * 0.96, 3.85);
+          const steerAngles = [0, 0.55, -0.55, 1.2, -1.2];
+          for (let si = 0; si < steerAngles.length; si++) {
+            const ang = baseChaseAng + steerAngles[si];
+            const nextEx = ePos.x + Math.sin(ang) * chaseSpd * dt;
+            const nextEz = ePos.z + Math.cos(ang) * chaseSpd * dt;
+            if (!city || city.canMoveTo(nextEx, nextEz, 0.45, ePos.y)) {
+              ePos.x = nextEx;
+              ePos.z = nextEz;
+              enemy.rig.root.rotation.y = ang;
+              break;
+            }
           }
           enemy.walkPhase += dt * chaseSpd * 3.8;
           const legSwing = Math.sin(enemy.walkPhase) * 0.62;

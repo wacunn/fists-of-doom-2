@@ -77,15 +77,20 @@ def _vtuple(v: str) -> tuple:
     return tuple(out)
 
 
-def _get(url: str, timeout: int = 20) -> bytes:
+def _get(url: str, timeout: int = 20, extra_headers: dict | None = None) -> bytes:
     _ensure_ssl_certs()
-    req = urllib.request.Request(url, headers={"User-Agent": "fists-of-doom-updater"})
+    headers = {"User-Agent": "fists-of-doom-updater", "Cache-Control": "no-cache"}
+    if extra_headers:
+        headers.update(extra_headers)
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
 def check() -> dict:
     current = local_version()
+    api_ver_url = f"https://api.github.com/repos/{REPO}/contents/VERSION?ref={BRANCH}"
+    api_notes_url = f"https://api.github.com/repos/{REPO}/contents/CHANGELOG.md?ref={BRANCH}"
     ver_url = os.environ.get(
         "FOD_UPDATE_VERSION_URL",
         f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/VERSION?t={int(time.time())}",
@@ -94,24 +99,38 @@ def check() -> dict:
         "FOD_UPDATE_CHANGELOG_URL",
         f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/CHANGELOG.md?t={int(time.time())}",
     )
-    try:
-        latest = _get(ver_url).decode("utf-8").strip()
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return {"current": current, "latest": current, "available": False, "notes": ""}
-        return {"current": current, "latest": None, "available": False, "error": f"GitHub HTTP {e.code}."}
-    except Exception as e:
-        return {
-            "current": current,
-            "latest": None,
-            "available": False,
-            "error": f"Offline — playing local version ({e.__class__.__name__}).",
-        }
+    latest = None
+    # Try GitHub Contents API first (bypasses raw.githubusercontent.com's ~5-minute CDN cache!)
+    if "FOD_UPDATE_VERSION_URL" not in os.environ:
+        try:
+            latest = _get(api_ver_url, timeout=10, extra_headers={"Accept": "application/vnd.github.v3.raw"}).decode("utf-8").strip()
+        except Exception:
+            latest = None
+    if not latest:
+        try:
+            latest = _get(ver_url).decode("utf-8").strip()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return {"current": current, "latest": current, "available": False, "notes": ""}
+            return {"current": current, "latest": None, "available": False, "error": f"GitHub HTTP {e.code}."}
+        except Exception as e:
+            return {
+                "current": current,
+                "latest": None,
+                "available": False,
+                "error": f"Offline — playing local version ({e.__class__.__name__}).",
+            }
     notes = ""
     try:
-        notes = _get(notes_url).decode("utf-8")[:1500]
+        if "FOD_UPDATE_CHANGELOG_URL" not in os.environ:
+            notes = _get(api_notes_url, timeout=10, extra_headers={"Accept": "application/vnd.github.v3.raw"}).decode("utf-8")[:1500]
+        else:
+            notes = _get(notes_url).decode("utf-8")[:1500]
     except Exception:
-        pass
+        try:
+            notes = _get(notes_url).decode("utf-8")[:1500]
+        except Exception:
+            pass
     return {
         "current": current,
         "latest": latest,
