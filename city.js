@@ -980,11 +980,11 @@
     LM.nathanPhillipsSquare = [90.0, -820.0];
     LM.torontoSign = [75.0, -775.0];
     LM.eatonCentre = [355.0, -860.0];
-    LM.yongeDundasSquare = [420.0, -1065.0];
+    LM.yongeDundasSquare = [418.0, -1012.0];
     LM.masseyHall = [435.0, -890.0];
     LM.stMichaelsCathedral = [530.0, -925.0];
     LM.stMichaelsHospital = [475.0, -835.0];
-    LM.tmuSLC = [405.0, -990.0];
+    LM.tmuSLC = [392.0, -1137.0];
     LM.metropolitanChurch = [588.0, -815.0];
     LM.chinatown = [-580.0, -1050.0];
     LM.princesGates = [-1620.0, 320.0];
@@ -1597,7 +1597,7 @@
         }
 
         // Decks: latch to floor level so jumps (up to 1.7m) don't jump floors
-        // Level 4 EdgeWalk: 358.6m outdoor walkway ring (r: 22.0 to 24.5m)
+        // Level 4 EdgeWalk: 358.6m outdoor roof ledge completely outside concrete pod (r: 23.6 to 25.4m)
         if (feetY >= 356.5) return 358.6;
         if (Math.abs(feetY - 354.0) < 3.2 || feetY >= 351.0) return 354.0;
         if (Math.abs(feetY - 348.0) < 3.2 || (feetY >= 345.0 && feetY < 351.0)) return 348.0;
@@ -1695,8 +1695,8 @@
         // Up in the pod: only the core and the outer glass/rail matter
         const d = towerPolar(x, z).r;
         if (y > 356) {
-          // Level 4 EdgeWalk: 356m outdoor hands-free circular ledge (r: 22.0 to 24.4m)
-          return d >= 22.0 && d <= 24.4;
+          // Level 4 EdgeWalk: 356m outdoor hands-free exterior roof ledge completely outside pod wall (r: 23.7 to 25.3m)
+          return d >= 23.7 && d <= 25.3;
         }
         return d >= DECK_IN + r && d <= DECK_OUT - r;
       }
@@ -2499,11 +2499,11 @@
         { t: 'tertiary', w: 9, _noWellAnchor: true, p: [210.0, -846.0, 317.0, -846.0], n: 'Albert Street' },
         { t: 'tertiary', w: 8, _noWellAnchor: true, p: [317.0, -760.5, 317.0, -846.0], n: 'James Street' },
         // --- East of Eaton Centre & East-End Corridors (Queen to Dundas + Lake Shore E) ---
-        { t: 'secondary', w: 10, _noWellAnchor: true, p: [451.0, -760.0, 451.0, -909.0, 451.0, -1011.0, 451.0, -1050.0], n: 'Victoria Street' },
-        { t: 'tertiary', w: 10, _noWellAnchor: true, p: [520.0, -760.0, 520.0, -909.0, 520.0, -1011.0, 520.0, -1050.0], n: 'Bond Street' },
+        { t: 'secondary', w: 10, _noWellAnchor: true, p: [451.0, -760.0, 451.0, -909.0, 451.0, -1050.0, 451.0, -1114.0, 451.0, -1150.0], n: 'Victoria Street' },
+        { t: 'tertiary', w: 10, _noWellAnchor: true, p: [520.0, -760.0, 520.0, -909.0, 520.0, -1050.0, 520.0, -1114.0], n: 'Bond Street' },
         { t: 'primary', w: 13, _noWellAnchor: true, p: [714.8, -719.1, 702.6, -760.0, 658.2, -909.0, 628.1, -1011.0, 616.2, -1050.0, 586.4, -1150.0], n: 'Church Street' },
         { t: 'secondary', w: 10, _noWellAnchor: true, p: [383.0, -909.0, 451.0, -909.0, 520.0, -909.0, 658.2, -909.0, 876.6, -909.6, 1085.0, -950.0], n: 'Shuter Street' },
-        { t: 'pedestrian', w: 9, _noWellAnchor: true, p: [383.0, -1011.0, 451.0, -1011.0, 520.0, -1011.0, 628.1, -1011.0], n: 'Gould Street' },
+        { t: 'pedestrian', w: 9, _noWellAnchor: true, p: [364.0, -1114.0, 451.0, -1114.0, 520.0, -1114.0, 597.0, -1114.0], n: 'Gould Street' },
         { t: 'secondary', w: 12, _noWellAnchor: true, p: [937.3, -710.4, 922.9, -758.7, 903.5, -819.9, 876.6, -909.6, 836.0, -1045.0, 805.0, -1150.0], n: 'Jarvis Street' },
         { t: 'secondary', w: 12, _noWellAnchor: true, p: [989.3, -551.4, 1013.9, -468.8, 1070.0, -280.0, 1110.4, -145.0, 1157.5, 13.3], n: 'Lower Jarvis Street' },
         { t: 'secondary', w: 12, _noWellAnchor: true, p: [1025.2, -1150.0, 1055.0, -1050.0, 1105.6, -880.2, 1130.6, -776.6, 1166.5, -678.7, 1210.0, -530.0, 1298.0, -225.0, 1345.0, -72.0], n: 'Sherbourne Street' },
@@ -2735,9 +2735,13 @@
 
       groundRoads.forEach(r => {
         const rn = r.n || '';
-        if (/^King Street (West|East)$/.test(rn) || rn === 'Queens Quay West' || rn === 'Spadina Avenue') {
-          const laneOff = rn.indexOf('King') >= 0 ? 2.1 : 1.55;
-          [-1, 1].forEach(sd => ribbon(ttcRedGB, offsetLine(r.pts, sd * laneOff), 1.35, r.y + 0.007, 8));
+        // Only paint TTC red transit-priority pavement on King Street Transit Priority Corridor (downtown core: Spadina to Church)
+        // Regular streetcar streets (Queen, Dundas, Queens Quay, Spadina ROW) use natural asphalt/concrete with steel rails!
+        if (/^King Street (West|East)$/.test(rn) && r.pts && r.pts.length >= 2) {
+          const midPt = r.pts[Math.floor(r.pts.length / 2)];
+          if (midPt[0] >= -950 && midPt[0] <= 660) {
+            [-1, 1].forEach(sd => ribbon(ttcRedGB, offsetLine(r.pts, sd * 1.95), 1.05, r.y + 0.007, 8));
+          }
         }
         if (rn === 'Martin Goodman Trail') {
           ribbon(bikeGreenGB, r.pts, 2.1, r.y + 0.009, 8);
@@ -3850,6 +3854,9 @@
         }
         return;
       }
+      // Skip raw OSM footprints inside Roundhouse Park (Don Station, Cabin D, CP Railcars, Parking Kiosks)
+      // — replaced by custom-built heritage railway structures, vintage trains & glass parking pavilions!
+      if (cx >= -230 && cx <= -90 && cz >= 216 && cz <= 298) return;
 
       const isKingRestaurantRow = KING_RESTAURANT_ROW_IDS.has(bi);
       const isKingWestHeritage = KING_WEST_HERITAGE_IDS.has(bi);
@@ -4245,7 +4252,9 @@
       // Olympic Park
       if (x >= -390 && x <= -310 && z >= 170 && z <= 245) return true;
       // Harbour Square Park & Waterfront Promenade
-      if (x >= 488 && x <= 582 && z >= 492 && z <= 526) return true;
+      if (x >= 472 && x <= 596 && z >= 485 && z <= 526) return true;
+      // Roundhouse Park: exclude OSM heritage station/railcar/parking-ramp footprints from turning into generic little houses!
+      if (x >= -230 && x <= -90 && z >= 216 && z <= 298) return true;
       // Amsterdam Brewhouse Pier, HTO Park, Toronto Music Garden & Spadina Slip
       if (x >= -96 && x <= -40 && z >= 526 && z <= 586) return true;
       if (x >= -240 && x <= -92 && z >= 546 && z <= 608) return true;
@@ -4262,18 +4271,16 @@
       if (x >= -520 && x <= 725 && z >= -776 && z <= -746) return true;
       // Old City Hall
       if (x >= 225 && x <= 315 && z >= -850 && z <= -755) return true;
-      // Toronto Eaton Centre (West of Yonge)
-      if (x >= 310 && x <= 385 && z >= -1040 && z <= -680) return true;
-      // Yonge-Dundas Square (SE corner of Yonge & Dundas)
-      if (x >= 390 && x <= 445 && z >= -1090 && z <= -1035) return true;
+      // Toronto Eaton Centre & NW Corner of Yonge & Dundas (West of Yonge)
+      if (x >= 305 && x <= 385 && z >= -1115 && z <= -680) return true;
+      // Yonge-Dundas Square (SE), South Media Wall, 10 Dundas East (NE) & TMU SLC (Yonge & Gould)
+      if (x >= 372 && x <= 448 && z >= -1165 && z <= -950) return true;
       // Massey Hall & Allied Music Centre (Victoria & Shuter)
       if (x >= 420 && x <= 465 && z >= -925 && z <= -870) return true;
       // St. Michael's Cathedral Basilica & Bishop's Palace (Bond & Shuter)
       if (x >= 500 && x <= 560 && z >= -950 && z <= -890) return true;
       // St. Michael's Hospital & Peter Gilgan Tower (Queen & Victoria to Shuter)
       if (x >= 435 && x <= 505 && z >= -880 && z <= -780) return true;
-      // TMU Student Learning Centre (SLC) (Yonge & Gould)
-      if (x >= 390 && x <= 440 && z >= -1015 && z <= -970) return true;
       // Metropolitan United Church (Queen & Church)
       if (x >= 570 && x <= 645 && z >= -845 && z <= -765) return true;
       // Chinatown Gate & Commercial Core (Spadina & Dundas)
@@ -6784,7 +6791,8 @@
 
     // ----------------------------------------------------------------------
     // LEVEL 4: CN TOWER EDGEWALK (y = 358.6m)
-    // 356m / 1,168 ft World-Famous Open-Air Hands-Free Skywalk Ring
+    // 356m / 1,168 ft World-Famous Open-Air Hands-Free EXTERIOR Roof Ledge!
+    // Sits completely OUTSIDE the solid concrete pod roof (r = 23.6 to 25.4m) — never looking into the restaurant!
     // ----------------------------------------------------------------------
     const edgeWalkGroup = new THREE.Group();
     edgeWalkGroup.position.y = 358.6;
@@ -6793,56 +6801,73 @@
     const safetyYellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.6 });
     const grateWalkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8, metalness: 0.7 });
 
-    // 1. Hands-Free Open-Air Walkway Grate Ring (r: 22.0 to 24.4m, 1.5m wide outer ledge)
-    const ewGrateGeo = new THREE.RingGeometry(22.0, 24.4, 48);
+    // 0. Solid Opaque Concrete Pod Roof Cap & Sloped Exterior Shell sealing off the restaurant below completely
+    const roofSealCap = new THREE.Mesh(new THREE.CircleGeometry(23.65, 48), concreteCoreMat);
+    roofSealCap.rotation.x = -Math.PI / 2;
+    roofSealCap.position.y = -0.04;
+    edgeWalkGroup.add(roofSealCap);
+    const ewPodWall = new THREE.Mesh(new THREE.CylinderGeometry(21.6, 23.6, 5.8, 48, 1, true), concreteCoreMat);
+    ewPodWall.position.y = 2.9;
+    edgeWalkGroup.add(ewPodWall);
+
+    // 1. Hands-Free Open-Air Exterior Walkway Grate Ring (r: 23.6 to 25.4m, 1.8m wide cantilevered outer roof ledge)
+    const ewGrateGeo = new THREE.RingGeometry(23.6, 25.4, 48);
     ewGrateGeo.rotateX(-Math.PI / 2);
     const ewGrate = new THREE.Mesh(ewGrateGeo, grateWalkMat);
     edgeWalkGroup.add(ewGrate);
+    const ewUnderRing = new THREE.Mesh(new THREE.CylinderGeometry(25.4, 24.8, 0.42, 48, 1, true), steelDarkMat);
+    ewUnderRing.position.y = -0.21;
+    edgeWalkGroup.add(ewUnderRing);
 
-    // High-visibility safety orange perimeter curbs
-    const innerCurb = new THREE.Mesh(new THREE.TorusGeometry(22.0, 0.12, 6, 48), safetyOrangeMat);
+    // High-visibility safety orange inner & outer ledge curbs
+    const innerCurb = new THREE.Mesh(new THREE.TorusGeometry(23.65, 0.10, 6, 48), safetyOrangeMat);
     innerCurb.rotation.x = Math.PI / 2;
     edgeWalkGroup.add(innerCurb);
-    const outerCurb = new THREE.Mesh(new THREE.TorusGeometry(24.4, 0.14, 6, 48), safetyOrangeMat);
+    const outerCurb = new THREE.Mesh(new THREE.TorusGeometry(25.4, 0.13, 6, 48), safetyOrangeMat);
     outerCurb.rotation.x = Math.PI / 2;
     edgeWalkGroup.add(outerCurb);
 
-    // 2. Overhead Safety Tether Monorail Track at y = 2.6m (y = 361.2m world)
-    const tetherRail = new THREE.Mesh(new THREE.TorusGeometry(23.2, 0.1, 8, 48), safetyYellowMat);
+    // 2. Overhead Safety Tether Monorail Track outside the pod at r = 24.5m, y = 2.75m (y = 361.35m world)
+    const tetherRail = new THREE.Mesh(new THREE.TorusGeometry(24.5, 0.11, 8, 48), safetyYellowMat);
     tetherRail.rotation.x = Math.PI / 2;
-    tetherRail.position.y = 2.6;
+    tetherRail.position.y = 2.75;
     edgeWalkGroup.add(tetherRail);
 
-    // Overhead cantilever support beams anchoring the rail to the central pod wall every 15 degrees
+    // Overhead cantilever support beams anchored cleanly into the OUTSIDE concrete pod wall every 15 degrees
     for (let i = 0; i < 24; i++) {
       const a = (i * Math.PI * 2) / 24;
       const cosA = Math.cos(a), sinA = Math.sin(a);
-      // Horizontal cantilever beam
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 2.8), steelDarkMat);
-      arm.position.set(cosA * 22.0, 2.6, sinA * 22.0);
+      // Horizontal cantilever beam projecting from pod roof (r=22.4) out to overhead rail (r=24.6)
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 2.5), steelDarkMat);
+      arm.position.set(cosA * 23.5, 2.75, sinA * 23.5);
       arm.rotation.y = -a + Math.PI / 2;
       edgeWalkGroup.add(arm);
 
-      // Stanchion post down to inner curb
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 8), steelDarkMat);
-      post.position.set(cosA * 21.0, 1.3, sinA * 21.0);
-      edgeWalkGroup.add(post);
+      // Diagonal strut bracing beam back to outer concrete pod wall
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.8), steelDarkMat);
+      brace.position.set(cosA * 23.4, 2.05, sinA * 23.4);
+      brace.rotation.y = -a + Math.PI / 2;
+      brace.rotation.x = 0.65;
+      edgeWalkGroup.add(brace);
 
-      // Yellow safety trolley slider on the overhead rail
+      // Orange safety harness trolley slider on the overhead rail
       const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 0.2), safetyOrangeMat);
-      trolley.position.set(cosA * 23.2, 2.6, sinA * 23.2);
+      trolley.position.set(cosA * 24.5, 2.75, sinA * 24.5);
       edgeWalkGroup.add(trolley);
     }
 
-    // EdgeWalk Elevator Access Portal
+    // Exterior EdgeWalk Access Hatch Doorway mounted flush on the OUTSIDE of the concrete pod wall (r = 23.45m)
     const f4ElevPortal = new THREE.Group();
-    f4ElevPortal.position.set(3.25, 0, 5.63);
-    f4ElevPortal.rotation.y = -Math.PI / 3 + Math.PI / 2;
-    const f4ElevFrame = new THREE.Mesh(elevFrameGeo, safetyOrangeMat);
-    f4ElevFrame.position.set(0, 1.6, 0);
+    f4ElevPortal.position.set(23.45 * cosElev, 0, 23.45 * sinElev);
+    f4ElevPortal.rotation.y = -elevA + Math.PI / 2;
+    const f4ElevFrame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.28), safetyOrangeMat);
+    f4ElevFrame.position.set(0, 1.2, 0);
     f4ElevPortal.add(f4ElevFrame);
-    const f4Marquee = makeMarqueeCanvasMesh('CN TOWER EDGEWALK • 356M (1,168 FT)', 3.2, 0.45, '#f97316');
-    f4Marquee.position.set(0, 3.2, 0);
+    const f4Door = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.15, 0.32), steelDarkMat);
+    f4Door.position.set(0, 1.12, 0.02);
+    f4ElevPortal.add(f4Door);
+    const f4Marquee = makeMarqueeCanvasMesh('CN TOWER EDGEWALK • 356m OUTDOOR LEDGE', 3.4, 0.45, '#f97316');
+    f4Marquee.position.set(0, 2.75, 0.18);
     f4ElevPortal.add(f4Marquee);
     edgeWalkGroup.add(f4ElevPortal);
 
@@ -7737,6 +7762,242 @@
         s.position.set(mid[0] + toC[0] * 0.4, 7.2, mid[1] + toC[1] * 0.4);
         s.rotation.y = Math.atan2(toC[0], toC[1]);
         scene.add(s);
+      }
+
+      // ----- Authentic Roundhouse Park (Green Terraced Lawns, Gentle Bremner Hill Berm, Historic Don Station, Cabin D, Vintage Trains & Parking Ramps) -----
+      {
+        const rhp = new THREE.Group();
+        const rhGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({ color: 0x2c6424, roughness: 0.94 });
+        const rhGrassRaised = rhGrassMat.clone ? rhGrassMat.clone() : rhGrassMat;
+        rhGrassRaised.polygonOffset = true; rhGrassRaised.polygonOffsetFactor = -2; rhGrassRaised.polygonOffsetUnits = -2;
+        const rhPathMat = new THREE.MeshStandardMaterial({ color: 0xc2b7a5, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+        const rhStoneMat = new THREE.MeshStandardMaterial({ color: 0x7a7e86, roughness: 0.78 });
+        const rhBrickMat = new THREE.MeshStandardMaterial({ color: 0x8b3a2b, roughness: 0.82 });
+        const rhCreamMat = new THREE.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.72 });
+        const rhGreenRoofMat = new THREE.MeshStandardMaterial({ color: 0x2a6652, roughness: 0.52, metalness: 0.25 });
+        const rhSlateMat = new THREE.MeshStandardMaterial({ color: 0x2c333d, roughness: 0.65, metalness: 0.28 });
+        const rhGlassMat = new THREE.MeshStandardMaterial({ color: 0x162436, emissive: 0xffd18c, emissiveIntensity: 0.08, roughness: 0.10, metalness: 0.82 });
+        dayNightControllers.push((isDay) => { rhGlassMat.emissiveIntensity = isDay ? 0.05 : 0.72; });
+
+        // 1. Lush Green Park Lawns wrapping east & north of the Roundhouse (cleanly above concrete slab at y = 0.14)
+        const mainLawn = new THREE.Mesh(
+          capGeo([[-226, 224], [-94, 224], [-94, 296], [-134, 304], [-174, 282], [-226, 268]], () => 0.14),
+          rhGrassRaised
+        );
+        mainLawn.receiveShadow = true;
+        rhp.add(mainLawn);
+
+        // Gentle grassy park hills/berms transitioning along the Bremner Blvd / Simcoe elevation step!
+        [
+          { cx: -168, cz: 252, rx: 22, rz: 14, h: 2.1 },
+          { cx: -138, cz: 238, rx: 16, rz: 10, h: 1.5 },
+          { cx: -198, cz: 256, rx: 14, rz: 11, h: 1.65 }
+        ].forEach(bm => {
+          const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), rhGrassRaised);
+          hill.scale.set(bm.rx, bm.h, bm.rz);
+          hill.position.set(bm.cx, 0.12, bm.cz);
+          hill.receiveShadow = true;
+          rhp.add(hill);
+        });
+        // Low limestone retaining wall & park walkway steps along the north grassy slope
+        const retWall = new THREE.Mesh(new THREE.BoxGeometry(58, 1.05, 0.75), rhStoneMat);
+        retWall.position.set(-165, 0.56, 231);
+        retWall.rotation.y = 0.14;
+        rhp.add(retWall);
+        const parkPath = new THREE.Mesh(
+          capGeo([[-218, 258], [-112, 232], [-108, 238], [-214, 264]], () => 0.16),
+          rhPathMat
+        );
+        rhp.add(parkPath);
+
+        // 2. HISTORIC 1896 DON STATION (Real footprint at x=-122, z=276 — Victorian brick & verdigris green pitched gable roof!)
+        const don = new THREE.Group();
+        don.position.set(-122, 0, 276);
+        don.rotation.y = -0.32;
+        const donPlat = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.35, 11.5), rhCreamMat);
+        donPlat.position.y = 0.18; don.add(donPlat);
+        const donWalls = new THREE.Mesh(new THREE.BoxGeometry(12.2, 4.4, 7.6), rhBrickMat);
+        donWalls.position.y = 2.55; don.add(donWalls);
+        const donBay = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.0, 2.2), rhBrickMat);
+        donBay.position.set(0, 2.35, 4.4); don.add(donBay);
+        // Steep overhanging Victorian verdigris pitched gable roof + chimney + arched station windows
+        const donRoof = new THREE.Mesh(new THREE.ConeGeometry(8.8, 3.8, 4), rhGreenRoofMat);
+        donRoof.rotation.y = Math.PI / 4;
+        donRoof.scale.set(1.18, 1.0, 0.78);
+        donRoof.position.y = 6.55; don.add(donRoof);
+        const donEaves = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.22, 9.6), rhCreamMat);
+        donEaves.position.y = 4.72; don.add(donEaves);
+        const donChimney = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.2, 0.85), rhBrickMat);
+        donChimney.position.set(-3.4, 6.8, -1.2); don.add(donChimney);
+        [-3.8, 0, 3.8].forEach(wx => {
+          [-3.84, 3.84].forEach(wz => {
+            const w = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.1, 0.12), rhGlassMat);
+            w.position.set(wx, 2.7, wz); don.add(w);
+          });
+        });
+        const donSign = signMesh(['DON STATION • 1896'], 4.6, 0.65, { bg: '#163024', fg: '#fef3c7', borderColor: '#d4af37', size: 46 });
+        donSign.position.set(0, 4.55, 5.58); don.add(donSign);
+        rhp.add(don);
+        addSolid({ type: 'poly', pts: [[-130, 270], [-114, 270], [-114, 282], [-130, 282]], h: 7, name: 'Historic Don Station 1896' });
+
+        // 3. HISTORIC CABIN D INTERLOCKING SIGNAL TOWER (Real footprint at x=-117, z=248 — 2-storey railway signal tower!)
+        const cabD = new THREE.Group();
+        cabD.position.set(-117, 0, 248);
+        cabD.rotation.y = -0.32;
+        const cdBase = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.6, 8.2), rhBrickMat);
+        cdBase.position.y = 1.8; cabD.add(cdBase);
+        const cdUpper = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.2, 8.5), rhCreamMat);
+        cdUpper.position.y = 5.2; cabD.add(cdUpper);
+        const cdWinBand = new THREE.Mesh(new THREE.BoxGeometry(6.62, 1.55, 8.62), rhGlassMat);
+        cdWinBand.position.y = 5.55; cabD.add(cdWinBand);
+        const cdRoof = new THREE.Mesh(new THREE.ConeGeometry(6.2, 2.4, 4), rhSlateMat);
+        cdRoof.rotation.y = Math.PI / 4; cdRoof.scale.set(0.95, 1.0, 1.22);
+        cdRoof.position.y = 7.95; cabD.add(cdRoof);
+        const cdSign = signMesh(['CABIN D • SIGNAL TOWER'], 3.8, 0.55, { bg: '#1c1917', fg: '#fef08a', borderColor: '#d97706', size: 44 });
+        cdSign.position.set(0, 3.9, 4.35); cabD.add(cdSign);
+        rhp.add(cabD);
+        addSolid({ type: 'poly', pts: [[-122, 243], [-112, 243], [-112, 253], [-122, 253]], h: 8, name: 'Historic Cabin D Signal Tower' });
+
+        // 4. VINTAGE DISPLAY RAIL CARS ON STEEL TRACKS (Replaces OSM railcars that used to render as weird little houses!)
+        const railSteelMat = new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.42, metalness: 0.82 });
+        const tieWoodMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.92 });
+        const cpTuscanMat = new THREE.MeshStandardMaterial({ color: 0x7c1d24, roughness: 0.42, metalness: 0.22 });
+        const cpGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a638, roughness: 0.30, metalness: 0.72 });
+        const cnFreightMat = new THREE.MeshStandardMaterial({ color: 0x6b3222, roughness: 0.68, metalness: 0.14 });
+        const switcherGreenMat = new THREE.MeshStandardMaterial({ color: 0x1b4d3e, roughness: 0.45, metalness: 0.35 });
+        const switcherYelMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.36, metalness: 0.25 });
+
+        function addDisplayTrack(x, z, rotY, len) {
+          const tg = new THREE.Group();
+          tg.position.set(x, 0.16, z); tg.rotation.y = rotY;
+          [-0.72, 0.72].forEach(rx => {
+            const rl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, len), railSteelMat);
+            rl.position.set(rx, 0.08, 0); tg.add(rl);
+          });
+          for (let tz = -len * 0.48; tz <= len * 0.48; tz += 0.95) {
+            const tie = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 0.24), tieWoodMat);
+            tie.position.set(0, 0.02, tz); tg.add(tie);
+          }
+          rhp.add(tg);
+        }
+        function addCoachBogies(grp, len) {
+          const whGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.16, 12); whGeo.rotateZ(Math.PI / 2);
+          [-len * 0.34, -len * 0.24, len * 0.24, len * 0.34].forEach(wz => {
+            [-0.84, 0.84].forEach(wx => {
+              const wh = new THREE.Mesh(whGeo, railSteelMat);
+              wh.position.set(wx, 0.52, wz); grp.add(wh);
+            });
+          });
+        }
+
+        // 4A. Canadian Pacific Heritage Passenger Coach (real OSM #576 spot: x=-107, z=249)
+        {
+          const coach = new THREE.Group();
+          coach.position.set(-107, 0.16, 249); coach.rotation.y = -0.30;
+          addDisplayTrack(-107, 249, -0.30, 22);
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.35, 19.6), railSteelMat); frame.position.y = 1.05; coach.add(frame);
+          const body = new THREE.Mesh(new THREE.BoxGeometry(2.88, 2.55, 18.2), cpTuscanMat); body.position.y = 2.48; coach.add(body);
+          const goldBand = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.16, 18.25), cpGoldMat); goldBand.position.y = 1.72; coach.add(goldBand);
+          const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.52, 19.2, 12, 1, false, 0, Math.PI), rhSlateMat);
+          roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.scale.set(0.42, 1.0, 1.0);
+          roof.position.y = 3.74; coach.add(roof);
+          [-1, 1].forEach(sd => {
+            for (let wz = -6.8; wz <= 6.9; wz += 1.7) {
+              const w = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 1.05), rhGlassMat);
+              w.position.set(sd * 1.45, 2.65, wz); coach.add(w);
+            }
+            const badge = signMesh(['CANADIAN PACIFIC'], 7.2, 0.48, { bg: '#7c1d24', fg: '#fde047', borderColor: '#d4a638', size: 48 });
+            badge.position.set(sd * 1.46, 3.45, 0); badge.rotation.y = sd * Math.PI / 2; coach.add(badge);
+          });
+          addCoachBogies(coach, 18.2);
+          rhp.add(coach);
+          addSolid({ type: 'poly', pts: [[-113, 240], [-101, 240], [-101, 258], [-113, 258]], h: 4.5, name: 'Canadian Pacific Heritage Railcar' });
+        }
+
+        // 4B. Vintage CN Heritage Boxcar (real OSM #396 spot: x=-102, z=225)
+        {
+          const boxc = new THREE.Group();
+          boxc.position.set(-102, 0.16, 225); boxc.rotation.y = -0.30;
+          addDisplayTrack(-102, 225, -0.30, 16);
+          const bf = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.34, 13.6), railSteelMat); bf.position.y = 1.04; boxc.add(bf);
+          const bb = new THREE.Mesh(new THREE.BoxGeometry(2.84, 2.85, 13.2), cnFreightMat); bb.position.y = 2.62; boxc.add(bb);
+          const br = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.22, 13.4), rhSlateMat); br.position.y = 4.12; boxc.add(br);
+          [-1, 1].forEach(sd => {
+            const door = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.45, 2.4), railSteelMat);
+            door.position.set(sd * 1.44, 2.55, 0); boxc.add(door);
+          });
+          addCoachBogies(boxc, 13.2);
+          rhp.add(boxc);
+          addSolid({ type: 'poly', pts: [[-107, 218], [-97, 218], [-97, 232], [-107, 232]], h: 4.5, name: 'CN Heritage Boxcar' });
+        }
+
+        // 4C. Vintage CLC Diesel Switcher Locomotive #7020 (x=-146, z=264)
+        {
+          const sw = new THREE.Group();
+          sw.position.set(-146, 0.16, 264); sw.rotation.y = -0.55;
+          addDisplayTrack(-146, 264, -0.55, 13);
+          const sf = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.38, 10.6), railSteelMat); sf.position.y = 1.06; sw.add(sf);
+          const sHood = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.95, 6.4), switcherGreenMat); sHood.position.set(0, 2.2, 1.4); sw.add(sHood);
+          const sStripe = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.38, 6.46), switcherYelMat); sStripe.position.set(0, 1.65, 1.4); sw.add(sStripe);
+          const sCab = new THREE.Mesh(new THREE.BoxGeometry(2.72, 2.65, 2.8), switcherGreenMat); sCab.position.set(0, 2.55, -3.2); sw.add(sCab);
+          const sWin = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.92, 1.9), rhGlassMat); sWin.position.set(0, 3.05, -3.2); sw.add(sWin);
+          const sRoof = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.18, 3.1), rhSlateMat); sRoof.position.set(0, 3.92, -3.2); sw.add(sRoof);
+          addCoachBogies(sw, 9.8);
+          rhp.add(sw);
+        }
+
+        // 5. ARCHITECTURAL GLASS & CONCRETE UNDERGROUND PARKING GARAGE PAVILIONS & SLOPED GARAGE RAMP
+        //    (Replaces OSM #360/#361/#362/#497 that used to look like weird little houses!)
+        [[-182, 243], [-156, 235], [-214, 253]].forEach(([px, pz], pi) => {
+          const pg = new THREE.Group();
+          pg.position.set(px, 0.14, pz); pg.rotation.y = 0.22;
+          const pWalls = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.9, 4.4), rhGlassMat);
+          pWalls.position.y = 1.45; pg.add(pWalls);
+          const pFrame = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.28, 4.8), rhSlateMat);
+          pFrame.position.y = 2.95; pg.add(pFrame);
+          const pPlinth = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.55, 4.7), rhStoneMat);
+          pPlinth.position.y = 0.28; pg.add(pPlinth);
+          if (pi === 0) {
+            const pSign = signMesh(['P • ROUNDHOUSE GARAGE'], 3.6, 0.52, { bg: '#0c4a6e', fg: '#ffffff', borderColor: '#38bdf8', size: 42 });
+            pSign.position.set(0, 2.6, 2.42); pg.add(pSign);
+          }
+          rhp.add(pg);
+        });
+        // Sloped Concrete Underground Parking Ramp Entry walls beside Bremner (-196, 236)
+        {
+          const rampG = new THREE.Group();
+          rampG.position.set(-196, 0.14, 236); rampG.rotation.y = 0.22;
+          const rampDeck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.25, 11.5), rhSlateMat);
+          rampDeck.position.set(0, 0.55, 0); rampDeck.rotation.x = 0.14; rampG.add(rampDeck);
+          [-2.9, 2.9].forEach(rx => {
+            const rw = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.85, 11.5), rhStoneMat);
+            rw.position.set(rx, 0.92, 0); rampG.add(rw);
+          });
+          rhp.add(rampG);
+        }
+
+        // 6. Lush Multi-Leaf Park Trees (Broadleaf Maples + Eastern White Pines) & Picnic Benches across Roundhouse Park
+        const rhBroadTrees = [
+          [-216, 236], [-192, 254], [-174, 260], [-152, 246], [-134, 256],
+          [-146, 282], [-108, 278], [-98, 264], [-134, 228], [-164, 228]
+        ];
+        const rhPineTrees = [[-206, 262], [-184, 258], [-162, 268], [-136, 288]];
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          window.FOD2_PBR.addRealisticFoliage(rhp, rhBroadTrees.map(([tx, tz], i) => ({
+            x: tx, y: 0.12, z: tz, s: 1.05 + (i % 3) * 0.14, sy: 1.05 + (i % 2) * 0.16, ry: i * 1.3
+          })), 'broadleaf', { castTrunkShadow: true, autumnChance: 0.18 });
+          window.FOD2_PBR.addRealisticFoliage(rhp, rhPineTrees.map(([tx, tz], i) => ({
+            x: tx, y: 0.12, z: tz, s: 1.10 + (i % 2) * 0.15, sy: 1.18, ry: i * 1.7
+          })), 'pine', { castTrunkShadow: true });
+        }
+        // Timber park benches along Roundhouse Park path
+        const rhBenchMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.78 });
+        [[-188, 252, 0.25], [-168, 246, 0.25], [-142, 240, 0.25], [-128, 262, -0.4]].forEach(([bx, bz, bry]) => {
+          const bm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.48, 0.65), rhBenchMat);
+          bm.position.set(bx, 0.40, bz); bm.rotation.y = bry; rhp.add(bm);
+        });
+
+        scene.add(rhp);
       }
     }
 
@@ -12597,19 +12858,227 @@
       }
 
       // ------------------------------------------------------------------------
-      // 4. TORONTO EATON CENTRE & YONGE-DUNDAS SQUARE (Yonge St: Queen to Dundas)
+      // 4. CF TORONTO EATON CENTRE, YONGE-DUNDAS SQUARE (SANKOFA SQUARE),
+      //    10 DUNDAS EAST (THE TENOR) & YONGE-DUNDAS NW MEDIA CORNER
+      //    True Toronto Geography: +Z = South (Queen -760), -Z = North (Dundas -1050)
+      //    SW: Eaton Centre | SE: Yonge-Dundas Square | NE: 10 Dundas East | NW: 306 Yonge
       // ------------------------------------------------------------------------
       {
         const tec = new THREE.Group();
 
-        // 1. Hudson's Bay / Saks Flagship Department Store (Queen & Yonge, NW corner, z: -748..-712)
+        // Shared procedural architectural textures for Eaton Centre & Yonge-Dundas Square
+        function makeYdsTex(w, h, drawFn, repX, repY) {
+          const [cv, ctx] = canvas2(w, h);
+          drawFn(ctx, w, h);
+          const t = new THREE.CanvasTexture(cv);
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          if (repX || repY) t.repeat.set(repX || 1, repY || 1);
+          if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+          t.anisotropy = PERF_HW ? 1 : 4;
+          return t;
+        }
+        // Multi-level architectural glazed retail facade for Toronto Eaton Centre (warm lit interiors + charcoal mullions + limestone bands)
+        const eatonStorefrontTex = makeYdsTex(512, 256, (ctx, w, h) => {
+          // Warm limestone & architectural precast base frame
+          ctx.fillStyle = '#c8bfb0'; ctx.fillRect(0, 0, w, h);
+          // 3 distinct retail stories with warm lit shop interiors visible through mullioned low-iron glass
+          const floors = [
+            { y: 158, fh: 86, bg: '#1e2736', glow: 'rgba(255,228,178,0.42)' }, // Ground double-height flagship windows
+            { y: 80,  fh: 64, bg: '#182230', glow: 'rgba(245,218,165,0.34)' }, // Level 2 retail gallery
+            { y: 16,  fh: 50, bg: '#141e2b', glow: 'rgba(195,220,245,0.26)' }  // Level 3 clerestory & atrium
+          ];
+          floors.forEach((fl, fi) => {
+            // Spandrel aluminum fascia band
+            ctx.fillStyle = '#252c36'; ctx.fillRect(0, fl.y - 10, w, 10);
+            for (let bx = 12; bx < w; bx += 64) {
+              // Deep glazed display bay
+              ctx.fillStyle = fl.bg; ctx.fillRect(bx, fl.y, 54, fl.fh);
+              // Warm illuminated boutique ceiling & interior depth gradient
+              const ig = ctx.createLinearGradient(bx, fl.y, bx, fl.y + fl.fh);
+              ig.addColorStop(0.0, fl.glow);
+              ig.addColorStop(0.55, 'rgba(30,45,66,0.18)');
+              ig.addColorStop(1.0, fi === 0 ? 'rgba(255,235,200,0.24)' : 'rgba(15,23,36,0.35)');
+              ctx.fillStyle = ig; ctx.fillRect(bx + 2, fl.y + 2, 50, fl.fh - 4);
+              // Interior recessed ceiling track spots & display shelves
+              ctx.fillStyle = 'rgba(255,244,214,0.68)';
+              ctx.fillRect(bx + 8, fl.y + 5, 10, 3);
+              ctx.fillRect(bx + 34, fl.y + 5, 10, 3);
+              if (fi === 0) {
+                ctx.fillStyle = 'rgba(240,224,200,0.22)';
+                ctx.fillRect(bx + 10, fl.y + 42, 14, 34);
+                ctx.fillRect(bx + 30, fl.y + 48, 14, 28);
+              }
+              // Diagonal subtle sky glass reflection streak
+              ctx.fillStyle = 'rgba(186,230,253,0.11)';
+              ctx.beginPath();
+              ctx.moveTo(bx + 4, fl.y); ctx.lineTo(bx + 22, fl.y);
+              ctx.lineTo(bx + 8, fl.y + fl.fh); ctx.lineTo(bx, fl.y + fl.fh);
+              ctx.closePath(); ctx.fill();
+              // Slim charcoal aluminum vertical mullions
+              ctx.fillStyle = '#1f2630';
+              ctx.fillRect(bx - 2, fl.y, 3, fl.fh);
+              ctx.fillRect(bx + 26, fl.y, 2, fl.fh);
+            }
+          });
+          // Ground dark granite plinth
+          ctx.fillStyle = '#2b313a'; ctx.fillRect(0, h - 12, w, 12);
+        }, 8, 1);
+        const eatonFacadeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: eatonStorefrontTex, roughness: 0.28, metalness: 0.36 });
+        const eatonLimestoneMat = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.62, metalness: 0.06 });
+        const eatonCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x1e242e, roughness: 0.34, metalness: 0.78 });
+        const eatonSilverMat = new THREE.MeshStandardMaterial({ color: 0xdce3ec, roughness: 0.22, metalness: 0.86 });
+        const eatonWarmAtriumMat = new THREE.MeshStandardMaterial({ color: 0xf6e7cf, emissive: 0xffd394, emissiveIntensity: 0.28, roughness: 0.65 });
+        const eatonCanopyGlassMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.08, metalness: 0.65, transparent: true, opacity: 0.44, side: THREE.DoubleSide });
+
+        // Authentic Yonge-Dundas Square diagonal multi-tone granite paving texture
+        const ydsGraniteTex = makeYdsTex(512, 512, (ctx, w, h) => {
+          ctx.fillStyle = '#9aa0a8'; ctx.fillRect(0, 0, w, h);
+          // Signature Yonge-Dundas Square diagonal light/medium/charcoal granite bands
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate(-Math.PI / 4);
+          const tones = ['#b6bbc2', '#8f969f', '#6d747f', '#a6acb4', '#c5c9cf', '#7c838e'];
+          for (let x = -w; x < w; x += 36) {
+            const idx = Math.abs(Math.floor(x / 36)) % tones.length;
+            ctx.fillStyle = tones[idx];
+            ctx.fillRect(x, -h, 35, h * 2);
+            ctx.fillStyle = 'rgba(30,36,44,0.22)';
+            ctx.fillRect(x + 35, -h, 1, h * 2);
+          }
+          // Cross stone paver joints
+          ctx.fillStyle = 'rgba(30,36,44,0.16)';
+          for (let y = -h; y < h; y += 36) ctx.fillRect(-w, y, w * 2, 1);
+          ctx.restore();
+          // Subtle natural granite speckle
+          for (let i = 0; i < 1200; i++) {
+            const v = (i % 2 === 0) ? 'rgba(255,255,255,0.06)' : 'rgba(15,20,28,0.07)';
+            ctx.fillStyle = v;
+            ctx.fillRect((i * 73) % w, (i * 137) % h, 2, 2);
+          }
+        }, 6, 7);
+        const ydsGraniteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ydsGraniteTex, roughness: 0.68, metalness: 0.08 });
+        const ydsCurbMat = new THREE.MeshStandardMaterial({ color: 0x47505c, roughness: 0.62, metalness: 0.14 });
+        const ydsStageWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.42 });
+
+        // Rich Graphic-Design Digital LED Billboard Generator (artistic Toronto visual screens — NOT plain solid text boxes!)
+        function makeYdsGraphicScreen(theme) {
+          const [cv, ctx] = canvas2(512, 256);
+          if (theme === 'cinema') {
+            const g = ctx.createLinearGradient(0, 0, 512, 256);
+            g.addColorStop(0, '#070b1a'); g.addColorStop(0.55, '#1d1145'); g.addColorStop(1, '#3b0764');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+            // Sweeping golden cinema spotlight cones
+            ctx.fillStyle = 'rgba(250,204,21,0.18)';
+            ctx.beginPath(); ctx.moveTo(60, 256); ctx.lineTo(185, 0); ctx.lineTo(295, 0); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(56,189,248,0.18)';
+            ctx.beginPath(); ctx.moveTo(455, 256); ctx.lineTo(240, 0); ctx.lineTo(350, 0); ctx.closePath(); ctx.fill();
+            // Stylized film strip border
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 24); ctx.fillRect(0, 232, 512, 24);
+            ctx.fillStyle = '#fbbf24';
+            for (let x = 14; x < 500; x += 36) { ctx.fillRect(x, 6, 18, 12); ctx.fillRect(x, 238, 18, 12); }
+            ctx.fillStyle = '#fde047'; ctx.font = '900 44px "Chakra Petch", Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('CINEPLEX VIP • IMAX', 256, 118);
+            ctx.fillStyle = '#f8fafc'; ctx.font = '600 24px "Rajdhani", Arial, sans-serif';
+            ctx.fillText('10 DUNDAS EAST • NOW SHOWING', 256, 166);
+          } else if (theme === 'music') {
+            const g = ctx.createLinearGradient(0, 0, 512, 256);
+            g.addColorStop(0, '#09152b'); g.addColorStop(0.5, '#0f2d4a'); g.addColorStop(1, '#3a0e4d');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+            // Neon audio equalizer bars across lower half
+            for (let i = 0; i < 24; i++) {
+              const bh = 28 + Math.round(Math.abs(Math.sin(i * 0.65)) * 115);
+              const eg = ctx.createLinearGradient(0, 256 - bh, 0, 256);
+              eg.addColorStop(0, i % 2 === 0 ? '#22d3ee' : '#f472b6');
+              eg.addColorStop(1, '#312e81');
+              ctx.fillStyle = eg;
+              ctx.fillRect(16 + i * 20, 256 - bh, 14, bh);
+            }
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 42px "Chakra Petch", Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('LIVE AT THE SQUARE', 256, 86);
+            ctx.fillStyle = '#38bdf8'; ctx.font = '700 22px "Rajdhani", Arial, sans-serif';
+            ctx.fillText('TORONTO SUMMER CONCERTS • FREE STAGE', 256, 126);
+          } else if (theme === 'fashion') {
+            const g = ctx.createLinearGradient(0, 0, 512, 256);
+            g.addColorStop(0, '#faf8f4'); g.addColorStop(1, '#e8e2d8');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+            // High-fashion editorial geometric color-blocking
+            ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, 168, 256);
+            ctx.fillStyle = '#d4af37'; ctx.fillRect(168, 0, 10, 256);
+            ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(84, 128, 52, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#faf8f4'; ctx.font = '800 32px Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('220', 84, 124);
+            ctx.font = '600 16px Arial, sans-serif'; ctx.fillText('YONGE', 84, 150);
+            ctx.fillStyle = '#18181b'; ctx.font = '800 34px "Chakra Petch", Arial, sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('AUTUMN STYLE', 202, 106);
+            ctx.fillStyle = '#52525b'; ctx.font = '600 20px "Rajdhani", Arial, sans-serif';
+            ctx.fillText('FLAGSHIP GALLERIA • OVER 200 SHOPS', 202, 146);
+            ctx.fillStyle = '#18181b'; ctx.fillRect(202, 174, 155, 34);
+            ctx.fillStyle = '#fef08a'; ctx.font = '700 16px Arial, sans-serif';
+            ctx.fillText('NOW OPEN', 238, 197);
+          } else if (theme === 'skyline') {
+            const g = ctx.createLinearGradient(0, 0, 0, 256);
+            g.addColorStop(0, '#0c2448'); g.addColorStop(0.55, '#0ea5e9'); g.addColorStop(1, '#fb923c');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+            // Sunset glowing sun + stylized Toronto skyline & CN Tower silhouette
+            ctx.fillStyle = 'rgba(254,240,138,0.85)'; ctx.beginPath(); ctx.arc(388, 118, 44, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            [42, 74, 56, 98, 68, 118, 80, 54, 92, 66, 110, 74, 48].forEach((bh, bi) => {
+              ctx.fillRect(14 + bi * 38, 256 - bh, 30, bh);
+            });
+            // CN Tower spire silhouette
+            ctx.fillRect(298, 36, 10, 220);
+            ctx.beginPath(); ctx.ellipse(303, 98, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 40px "Chakra Petch", Arial, sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('DOWNTOWN YONGE', 26, 70);
+            ctx.fillStyle = '#fef08a'; ctx.font = '700 20px "Rajdhani", Arial, sans-serif';
+            ctx.fillText('HEART OF TORONTO', 28, 102);
+          } else if (theme === 'sports') {
+            const g = ctx.createLinearGradient(0, 0, 512, 256);
+            g.addColorStop(0, '#111827'); g.addColorStop(0.6, '#7f1d1d'); g.addColorStop(1, '#111827');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+            // Dynamic diagonal geometric slashes
+            ctx.fillStyle = 'rgba(239,68,68,0.34)';
+            ctx.beginPath(); ctx.moveTo(310, 0); ctx.lineTo(410, 0); ctx.lineTo(310, 256); ctx.lineTo(210, 256); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(415, 128, 72, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 36px "Chakra Petch", Arial, sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('TORONTO GAME NIGHT', 26, 114);
+            ctx.fillStyle = '#fca5a5'; ctx.font = '700 22px "Rajdhani", Arial, sans-serif';
+            ctx.fillText('LIVE BROADCAST • DOWNTOWN ARENA', 30, 158);
+          } else {
+            // Modern Arts & Culture Bauhaus graphic panel
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 256);
+            ctx.fillStyle = '#0d9488'; ctx.beginPath(); ctx.arc(98, 132, 82, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(145, 224); ctx.lineTo(225, 42); ctx.lineTo(305, 224); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#f43f5e'; ctx.fillRect(342, 42, 124, 124);
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 34px "Chakra Petch", Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('TORONTO ARTS & FILM', 256, 206);
+          }
+          // Subtle LED matrix sheen lines
+          ctx.fillStyle = 'rgba(0,0,0,0.14)';
+          for (let y = 0; y < 256; y += 4) ctx.fillRect(0, y, 512, 1);
+          const tex = new THREE.CanvasTexture(cv);
+          if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+          return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+        }
+        const ydsScreenMats = {
+          cinema: makeYdsGraphicScreen('cinema'),
+          music: makeYdsGraphicScreen('music'),
+          fashion: makeYdsGraphicScreen('fashion'),
+          skyline: makeYdsGraphicScreen('skyline'),
+          sports: makeYdsGraphicScreen('sports'),
+          arts: makeYdsGraphicScreen('arts')
+        };
+
+        // =====================================================================
+        // A. HUDSON'S BAY / SAKS FLAGSHIP & QUEEN ST TWISTING SKYBRIDGE
+        // =====================================================================
         const hbc = new THREE.Mesh(new THREE.BoxGeometry(60, 36, 36), sandstoneRomanesqueMat);
         hbc.position.set(342, 18, -730);
         tec.add(hbc);
         const hbcRoof = new THREE.Mesh(new THREE.BoxGeometry(62, 4, 38), copperRoofMat);
         hbcRoof.position.set(342, 37, -730);
         tec.add(hbcRoof);
-        // 2-storey arched display windows along Yonge and Queen
         const hbcWindows = new THREE.Mesh(new THREE.BoxGeometry(4, 9, 28), curtainWallMat);
         hbcWindows.position.set(372.5, 6, -730);
         tec.add(hbcWindows);
@@ -12618,7 +13087,6 @@
         hbcSign.rotation.y = Math.PI / 2;
         tec.add(hbcSign);
 
-        // 2. Queen Street Twisting Glass & Steel Sculptural Pedestrian Skybridge (spanning Queen St from HBC to Eaton Centre)
         const skybridgeGroup = new THREE.Group();
         skybridgeGroup.position.set(355, 8.6, -759);
         const skyArchMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 });
@@ -12640,135 +13108,496 @@
         }
         tec.add(skybridgeGroup);
 
-        // 3. Main Eaton Centre Retail Mall Body (z: -770..-1026, north of Queen St sidewalk)
-        const mallBody = new THREE.Mesh(new THREE.BoxGeometry(44, 24, 256), concreteMat);
-        mallBody.position.set(352, 12, -898);
+        // =====================================================================
+        // B. CF TORONTO EATON CENTRE (220 Yonge St: Queen -770 to Dundas -1041)
+        //    Architectural glazed retail podium, curved SW glass rotunda, corner
+        //    digital media tower & Eberhard Zeidler barrel-vaulted glass Galleria!
+        // =====================================================================
+        // 1. Main 3-Storey Architectural Retail Podium (z: -770..-1025, glazed storefronts + warm limestone trim)
+        const mallBody = new THREE.Mesh(new THREE.BoxGeometry(44, 18.8, 255), eatonFacadeMat);
+        mallBody.position.set(352, 9.4, -897.5);
         tec.add(mallBody);
+        const mallRoofDeck = new THREE.Mesh(new THREE.BoxGeometry(44.6, 0.9, 256), eatonLimestoneMat);
+        mallRoofDeck.position.set(352, 19.1, -897.5);
+        tec.add(mallRoofDeck);
+        const mallCornice = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.95, 256), eatonCharcoalMat);
+        mallCornice.position.set(374.2, 19.1, -897.5);
+        tec.add(mallCornice);
 
-        // 4. The Iconic Glass Barrel-Vaulted Galleria
-        const galleriaVault = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 252, 16, 1, false, 0, Math.PI), blueGlassMat);
-        galleriaVault.rotation.x = Math.PI / 2;
-        galleriaVault.position.set(352, 24, -898);
-        tec.add(galleriaVault);
-
-        // Arched Steel Galleria Ribs
-        for (let rz = -1015; rz <= -775; rz += 20) {
-          const rib = new THREE.Mesh(new THREE.TorusGeometry(13.2, 0.45, 8, 20, Math.PI), whiteSteelMat);
-          rib.position.set(352, 24, rz);
-          tec.add(rib);
+        // 16 Instanced Warm Limestone Vertical Architectural Piers along Yonge St facade (breaks up massing rhythmically!)
+        const pierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 19.2, 1.45), eatonLimestoneMat, 16);
+        {
+          const m4 = new THREE.Matrix4();
+          for (let pi = 0; pi < 16; pi++) {
+            m4.makeTranslation(374.15, 9.6, -776 - pi * 16);
+            pierInst.setMatrixAt(pi, m4);
+          }
+          pierInst.instanceMatrix.needsUpdate = true;
+          tec.add(pierInst);
         }
+        // Continuous Cantilevered Glass & Brushed-Steel Pedestrian Rain Canopy along Yonge St sidewalk
+        const yongeCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 246), eatonCanopyGlassMat);
+        yongeCanopy.position.set(375.3, 4.95, -897);
+        tec.add(yongeCanopy);
+        const yongeCanopyRim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 246), eatonCharcoalMat);
+        yongeCanopyRim.position.set(376.55, 4.95, -897);
+        tec.add(yongeCanopyRim);
 
-        // Michael Snow's "Flight Stop" flock of Canadian Geese suspended in mid-air in Galleria
-        for (let g = 0; g < 15; g++) {
-          const goose = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 4), whiteSteelMat);
-          goose.rotation.x = Math.PI / 2 + 0.3;
-          goose.position.set(350 + (g % 3 - 1) * 3, 18 + (g % 4) * 1.5, -898 + (g - 7) * 8);
-          tec.add(goose);
-        }
-
-        // 5. Cadillac Fairview Office Towers (Clad in high-detail curtain wall glass)
-        // 20 Queen St West (130m)
-        const tower20Q = new THREE.Mesh(new THREE.BoxGeometry(34, 130, 34), curtainWallMat);
-        tower20Q.position.set(325, 65, -730);
-        tec.add(tower20Q);
-
-        // 250 Yonge St (110m)
-        const tower250Y = new THREE.Mesh(new THREE.BoxGeometry(32, 110, 32), curtainWallMat);
-        tower250Y.position.set(325, 55, -860);
-        tec.add(tower250Y);
-
-        // 1 Dundas St West (125m)
-        const tower1D = new THREE.Mesh(new THREE.BoxGeometry(34, 125, 34), curtainWallMat);
-        tower1D.position.set(325, 62.5, -1015);
-        tec.add(tower1D);
-
-        // Eaton Centre Street-Level Portals along Yonge St
-        [-990, -880, -780].forEach(pz => {
-          const portal = new THREE.Mesh(new THREE.BoxGeometry(4, 5.5, 12), darkGlassMat);
-          portal.position.set(374, 2.75, pz);
-          tec.add(portal);
-          const eSign = signMesh(['EATON CENTRE'], 6.2, 0.85, { bg: '#18181b', fg: '#f8fafc', borderColor: '#94a3b8', size: 48 });
-          eSign.position.set(376.5, 4.1, pz);
+        // 3 Recessed Double-Height Glazed Galleria Entry Vestibules along Yonge St (subtle minimalist architectural signage)
+        [-996, -892, -788].forEach((pz, ei) => {
+          const portalFrame = new THREE.Mesh(new THREE.BoxGeometry(1.6, 6.2, 13.5), eatonCharcoalMat);
+          portalFrame.position.set(374.2, 3.1, pz);
+          tec.add(portalFrame);
+          const portalGlow = new THREE.Mesh(new THREE.BoxGeometry(1.75, 5.2, 11.4), eatonWarmAtriumMat);
+          portalGlow.position.set(374.2, 2.65, pz);
+          tec.add(portalGlow);
+          const portalGlass = new THREE.Mesh(new THREE.BoxGeometry(1.85, 5.2, 11.4), blueGlassMat);
+          portalGlass.position.set(374.35, 2.65, pz);
+          tec.add(portalGlass);
+          const eSign = signMesh(
+            ei === 0 ? ['CF TORONTO EATON CENTRE', '220 YONGE STREET'] : ['CF TORONTO EATON CENTRE'],
+            ei === 0 ? 7.4 : 6.0, 0.72,
+            { bg: '#161b22', fg: '#f8fafc', borderColor: '#cbd5e1', size: 42 }
+          );
+          eSign.position.set(376.68, 5.45, pz);
           eSign.rotation.y = Math.PI / 2;
           tec.add(eSign);
         });
 
-        // 6. Yonge-Dundas Square (SE corner of Yonge & Dundas, x: 395..455, z: -1035..-1095)
-        const ydsPlaza = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 }));
-        ydsPlaza.rotation.x = -Math.PI / 2;
-        ydsPlaza.position.set(425, 0.05, -1065);
-        tec.add(ydsPlaza);
+        // 2. ICONIC SW CORNER CURVED GLASS ROTUNDA AT YONGE & DUNDAS (220 Yonge St, x=358..374, z=-1041..-1025)
+        // Curved quarter-cylinder atrium facing NE directly into Yonge-Dundas Square (theta: PI/2 -> PI = +X to -Z)
+        const rotundaCx = 358, rotundaCz = -1025;
+        const rotundaGlass = new THREE.Mesh(
+          new THREE.CylinderGeometry(16.0, 16.0, 19.2, 20, 1, true, Math.PI / 2, Math.PI / 2),
+          blueGlassMat
+        );
+        rotundaGlass.position.set(rotundaCx, 9.6, rotundaCz);
+        tec.add(rotundaGlass);
+        // Illuminated interior curved atrium floors visible inside the glass rotunda!
+        [0.4, 5.4, 10.6, 15.8, 19.1].forEach((ry, fi) => {
+          const slab = new THREE.Mesh(
+            new THREE.CylinderGeometry(15.4, 15.4, fi === 4 ? 0.85 : 0.45, 20, 1, false, Math.PI / 2, Math.PI / 2),
+            fi === 4 ? eatonCharcoalMat : eatonWarmAtriumMat
+          );
+          slab.position.set(rotundaCx, ry, rotundaCz);
+          tec.add(slab);
+        });
+        // Interior warm glowing core behind curved glass + slim exterior architectural mullions
+        const rotundaCore = new THREE.Mesh(
+          new THREE.CylinderGeometry(13.2, 13.2, 18.6, 16, 1, false, Math.PI / 2, Math.PI / 2),
+          eatonWarmAtriumMat
+        );
+        rotundaCore.position.set(rotundaCx, 9.3, rotundaCz);
+        tec.add(rotundaCore);
+        for (let mi = 0; mi <= 8; mi++) {
+          const ma = Math.PI / 2 + (mi / 8) * (Math.PI / 2);
+          const mul = new THREE.Mesh(new THREE.BoxGeometry(0.24, 19.4, 0.36), eatonCharcoalMat);
+          mul.position.set(rotundaCx + Math.sin(ma) * 16.1, 9.7, rotundaCz + Math.cos(ma) * 16.1);
+          mul.rotation.y = ma;
+          tec.add(mul);
+        }
+        // Sweeping curved corner pedestrian canopy + minimalist CF Toronto Eaton Centre Dundas corner plaque
+        const rotundaCanopy = new THREE.Mesh(
+          new THREE.CylinderGeometry(17.9, 17.9, 0.24, 20, 1, true, Math.PI / 2, Math.PI / 2),
+          eatonCharcoalMat
+        );
+        rotundaCanopy.position.set(rotundaCx, 5.1, rotundaCz);
+        tec.add(rotundaCanopy);
+        const cornerSign = signMesh(['CF TORONTO EATON CENTRE'], 8.6, 0.82, { bg: '#11161f', fg: '#f8fafc', borderColor: '#d4af37', size: 46 });
+        cornerSign.position.set(rotundaCx + 12.6, 5.55, rotundaCz - 12.6);
+        cornerSign.rotation.y = Math.PI * 0.75;
+        tec.add(cornerSign);
 
-        // Animated splash fountain nozzles in square
-        for (let fx = 405; fx <= 445; fx += 10) {
-          for (let fz = -1085; fz <= -1045; fz += 10) {
-            const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.6, 6), blueGlassMat);
-            jet.position.set(fx, 0.8, fz);
-            tec.add(jet);
-          }
+        // Iconic Curved Eaton Centre Corner Digital Media Tower rising above the 220 Yonge glass rotunda (y = 19.5..39.5m)
+        const ecMediaBack = new THREE.Mesh(
+          new THREE.CylinderGeometry(14.5, 14.5, 19.6, 18, 1, false, Math.PI / 2, Math.PI / 2),
+          eatonCharcoalMat
+        );
+        ecMediaBack.position.set(rotundaCx, 29.4, rotundaCz);
+        tec.add(ecMediaBack);
+        const ecCurveScreenTop = new THREE.Mesh(
+          new THREE.CylinderGeometry(14.85, 14.85, 8.2, 18, 1, true, Math.PI / 2 + 0.06, Math.PI / 2 - 0.12),
+          ydsScreenMats.fashion
+        );
+        ecCurveScreenTop.position.set(rotundaCx, 34.0, rotundaCz);
+        tec.add(ecCurveScreenTop);
+        const ecCurveScreenLow = new THREE.Mesh(
+          new THREE.CylinderGeometry(14.85, 14.85, 7.6, 18, 1, true, Math.PI / 2 + 0.06, Math.PI / 2 - 0.12),
+          ydsScreenMats.skyline
+        );
+        ecCurveScreenLow.position.set(rotundaCx, 24.8, rotundaCz);
+        tec.add(ecCurveScreenLow);
+        // Dark-steel structural media crown & vertical ribs framing the curved screens
+        const ecCrown = new THREE.Mesh(
+          new THREE.CylinderGeometry(15.2, 15.2, 0.75, 18, 1, false, Math.PI / 2, Math.PI / 2),
+          eatonCharcoalMat
+        );
+        ecCrown.position.set(rotundaCx, 39.5, rotundaCz);
+        tec.add(ecCrown);
+        // West wing connecting rotunda back to 1 Dundas St W
+        const northWing = new THREE.Mesh(new THREE.BoxGeometry(28, 19.0, 16), eatonFacadeMat);
+        northWing.position.set(344, 9.5, -1033);
+        tec.add(northWing);
+
+        // 3. EBERHARD ZEIDLER ICONIC GLASS BARREL-VAULTED GALLERIA (y = 19.4..32m, z = -774..-1024)
+        const galleriaInnerGlow = new THREE.Mesh(new THREE.CylinderGeometry(11.4, 11.4, 248, 16, 1, false, 0, Math.PI), eatonWarmAtriumMat);
+        galleriaInnerGlow.rotation.x = Math.PI / 2;
+        galleriaInnerGlow.position.set(350, 19.4, -899);
+        tec.add(galleriaInnerGlow);
+        const galleriaVault = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.6, 250, 18, 1, false, 0, Math.PI), blueGlassMat);
+        galleriaVault.rotation.x = Math.PI / 2;
+        galleriaVault.position.set(350, 19.4, -899);
+        tec.add(galleriaVault);
+        // 19 Crisp White Structural Steel Arched Space-Frame Ribs + 5 Longitudinal Purlins
+        for (let rz = -1020; rz <= -778; rz += 13.5) {
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(12.85, 0.36, 8, 22, Math.PI), whiteSteelMat);
+          rib.position.set(350, 19.4, rz);
+          tec.add(rib);
+        }
+        [0.22, 0.36, 0.50, 0.64, 0.78].forEach(pf => {
+          const pa = pf * Math.PI;
+          const purlin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 250), whiteSteelMat);
+          purlin.position.set(350 + Math.cos(pa) * 12.85, 19.4 + Math.sin(pa) * 12.85, -899);
+          tec.add(purlin);
+        });
+        // Michael Snow's "Flight Stop" — 18 Sculptural White Canada Geese with outspread wings inside Galleria!
+        for (let g = 0; g < 18; g++) {
+          const gx = 350 + ((g % 3) - 1) * 3.4;
+          const gy = 25.0 + (g % 4) * 1.1;
+          const gz = -898 + (g - 8.5) * 9.0;
+          const gBody = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.45, 5), whiteSteelMat);
+          gBody.rotation.x = Math.PI / 2 + 0.18;
+          gBody.position.set(gx, gy, gz);
+          tec.add(gBody);
+          const gWings = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 0.55), whiteSteelMat);
+          gWings.position.set(gx, gy + 0.12, gz);
+          gWings.rotation.z = (g % 2 === 0 ? 0.22 : -0.18);
+          tec.add(gWings);
         }
 
-        // 10 Dundas East Curved Cinema Tower (north of Dundas, between Yonge & Victoria: x: 394..442, z: -1043..-1017)
-        const dundas10 = new THREE.Mesh(new THREE.BoxGeometry(48, 55, 26), curtainWallMat);
-        dundas10.position.set(418, 27.5, -1030);
-        tec.add(dundas10);
-
-        // Multi-level retail storefronts along Dundas (Cineplex, Jack Astor's, Milestones)
-        const dundasRetail = new THREE.Mesh(new THREE.BoxGeometry(46, 12, 2), darkGlassMat);
-        dundasRetail.position.set(418, 6, -1043.5);
-        tec.add(dundasRetail);
-
-        // Multi-panel Dynamic LED Media Wall & Vertical Steel Truss Fins on 10 Dundas East
-        const ydsFinMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.78 });
+        // 4. Cadillac Fairview Glass Office Towers rising behind west side of Galleria (with stepped crowns & fins)
         [
-          { lines: ['YONGE-DUNDAS SQUARE', 'CANADA\'S TIMES SQUARE • LIVE'], y: 39, h: 11, w: 46, bg: '#1e1b4b', fg: '#facc15', border: '#ec4899' },
-          { lines: ['CINEPLEX VIP • DINING', 'SHOPS AT DUNDAS EAST'], y: 26, h: 9.5, w: 46, bg: '#0f172a', fg: '#38bdf8', border: '#22d3ee' },
-          { lines: ['TORONTO ARTS & MUSIC', 'FREE CONCERTS TONIGHT'], y: 15.5, h: 7.5, w: 44, bg: '#7f1d1d', fg: '#fef08a', border: '#f97316' }
-        ].forEach(panel => {
-          const pMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(panel.w, panel.h, 1.4),
-            new THREE.MeshBasicMaterial({ map: makeLabelTexture(panel.lines, { bg: panel.bg, fg: panel.fg, borderColor: panel.border, size: 50 }), toneMapped: false })
-          );
-          pMesh.position.set(418, panel.y, -1044);
-          tec.add(pMesh);
+          { x: 324, z: -730, w: 34, d: 34, h: 130 },
+          { x: 324, z: -862, w: 32, d: 32, h: 112 },
+          { x: 324, z: -1012, w: 34, d: 34, h: 126 }
+        ].forEach(tw => {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(tw.w, tw.h, tw.d), curtainWallMat);
+          body.position.set(tw.x, tw.h * 0.5, tw.z);
+          tec.add(body);
+          const crown = new THREE.Mesh(new THREE.BoxGeometry(tw.w + 0.8, 3.2, tw.d + 0.8), eatonCharcoalMat);
+          crown.position.set(tw.x, tw.h - 1.2, tw.z);
+          tec.add(crown);
+          const mech = new THREE.Mesh(new THREE.BoxGeometry(tw.w * 0.62, 6.5, tw.d * 0.62), eatonSilverMat);
+          mech.position.set(tw.x, tw.h + 3.2, tw.z);
+          tec.add(mech);
         });
-        // Vertical architectural media tower steel blade fins flanking the screens
-        [-24, 0, 24].forEach(fx => {
-          const fin = new THREE.Mesh(new THREE.BoxGeometry(1.1, 46, 3.2), ydsFinMat);
-          fin.position.set(418 + fx, 23, -1044.2);
+
+        // =====================================================================
+        // C. YONGE-DUNDAS SQUARE (SANKOFA SQUARE) — AUTHENTIC SE CORNER!
+        //    Bounded cleanly by Yonge (383), Dundas (-1050), Victoria (451),
+        //    and the South Media Wall (-978) — ZERO road overlap!
+        // =====================================================================
+        const ydsPlaza = new THREE.Mesh(new THREE.PlaneGeometry(54, 62), ydsGraniteMat);
+        ydsPlaza.rotation.x = -Math.PI / 2;
+        ydsPlaza.position.set(418, 0.06, -1011);
+        tec.add(ydsPlaza);
+        // Clean dark-granite perimeter curbs framing the square
+        [
+          [418, -1042, 54.4, 0.55], [418, -980, 54.4, 0.55],
+          [391, -1011, 0.55, 62.4], [445, -1011, 0.55, 62.4]
+        ].forEach(([cx, cz, cw, cd]) => {
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.16, cd), ydsCurbMat);
+          curb.position.set(cx, 0.08, cz);
+          tec.add(curb);
+        });
+
+        // 1. ICONIC SWEEPING CURVED WHITE-STEEL & GLASS PERFORMANCE STAGE CANOPY (East / Victoria St side)
+        const stageDeck = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.92, 28.0), ydsCurbMat);
+        stageDeck.position.set(439.0, 0.46, -1011);
+        tec.add(stageDeck);
+        const stageSurface = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.08, 27.6), eatonCharcoalMat);
+        stageSurface.position.set(439.0, 0.94, -1011);
+        tec.add(stageSurface);
+        // 3 wide granite amphitheatre steps leading up to the stage from the plaza
+        for (let st = 0; st < 3; st++) {
+          const step = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 24.0), ydsCurbMat);
+          step.position.set(433.45 - st * 0.65, 0.72 - st * 0.28, -1011);
+          tec.add(step);
+        }
+        // Angled white tubular steel structural columns supporting the sweeping cantilevered stage canopy
+        [-1031, -1023, -1015, -1007, -999, -991].forEach(sz => {
+          const colBack = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 9.2, 8), ydsStageWhiteMat);
+          colBack.position.set(443.4, 4.6, sz);
+          tec.add(colBack);
+          const colFront = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 9.8, 8), ydsStageWhiteMat);
+          colFront.position.set(435.0, 4.85, sz);
+          colFront.rotation.z = 0.14;
+          tec.add(colFront);
+          // Sweeping arched canopy roof rib extending dramatically out over the stage
+          const archRib = new THREE.Mesh(new THREE.BoxGeometry(13.8, 0.34, 0.36), ydsStageWhiteMat);
+          archRib.position.set(437.8, 9.75, sz);
+          archRib.rotation.z = -0.14;
+          tec.add(archRib);
+        });
+        // Translucent curved glass & white-steel cantilevered canopy roof + warm stage lighting bar
+        const canopyGlass = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.14, 44.0), eatonCanopyGlassMat);
+        canopyGlass.position.set(437.8, 9.96, -1011);
+        canopyGlass.rotation.z = -0.14;
+        tec.add(canopyGlass);
+        const canopyTrimFront = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.42, 44.4), ydsStageWhiteMat);
+        canopyTrimFront.position.set(431.2, 10.90, -1011);
+        tec.add(canopyTrimFront);
+        const stageLightBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 36.0), new THREE.MeshBasicMaterial({ color: 0xfff3d1, toneMapped: false }));
+        stageLightBar.position.set(433.6, 9.95, -1011);
+        tec.add(stageLightBar);
+
+        // 2. 20 INTERACTIVE FLUSH GROUND SPLASH FOUNTAINS (feathered frothy water-jet plumes — NO solid sticks or hard cones!)
+        const fountainGrateMat = new THREE.MeshStandardMaterial({ color: 0x262c35, roughness: 0.55, metalness: 0.65 });
+        const fJetTex = makeYdsTex(64, 128, (ctx, w, h) => {
+          ctx.clearRect(0, 0, w, h);
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+          g.addColorStop(0.18, 'rgba(235,249,255,0.52)');
+          g.addColorStop(0.65, 'rgba(245,252,255,0.78)');
+          g.addColorStop(0.95, 'rgba(255,255,255,0.92)');
+          g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+          ctx.fillStyle = g;
+          for (let s = 0; s < 5; s++) {
+            ctx.fillRect(6 + s * 11, 0, 6, h);
+          }
+        }, 1, 1);
+        const fountainPlumeMat = new THREE.MeshBasicMaterial({ color: 0xf0fbff, map: fJetTex, transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide });
+        const fountainMistMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: fJetTex, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
+        const fountainCoords = [];
+        for (let row = 0; row < 2; row++) {
+          for (let j = 0; j < 10; j++) {
+            fountainCoords.push([403.5 + row * 9.0 + j * 1.45, -1033.5 + j * 3.8 + row * 2.4]);
+          }
+        }
+        const fGrateInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.46, 0.46, 0.04, 10), fountainGrateMat, fountainCoords.length);
+        const fCoreInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.06, 1.95, 8, 1, true), fountainPlumeMat, fountainCoords.length);
+        const fMistInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.30, 0.11, 1.70, 8, 1, true), fountainMistMat, fountainCoords.length);
+        {
+          const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(1, 1, 1);
+          fountainCoords.forEach(([fx, fz], i) => {
+            const hSc = 0.72 + ((i * 7) % 5) * 0.14;
+            m4.compose(pos.set(fx, 0.07, fz), quat, scl.set(1, 1, 1));
+            fGrateInst.setMatrixAt(i, m4);
+            m4.compose(pos.set(fx, 0.98 * hSc, fz), quat, scl.set(1, hSc, 1));
+            fCoreInst.setMatrixAt(i, m4);
+            m4.compose(pos.set(fx, 0.90 * hSc, fz), quat, scl.set(1.05, hSc * 0.95, 1.05));
+            fMistInst.setMatrixAt(i, m4);
+          });
+          [fGrateInst, fCoreInst, fMistInst].forEach(im => { im.instanceMatrix.needsUpdate = true; tec.add(im); });
+        }
+
+        // 3. ICONIC SLOPED GLASS TTC DUNDAS SUBWAY ENTRANCE PAVILION (NW corner of Square: x=393..401, z=-1039..-1029)
+        const ttcPav = new THREE.Group();
+        ttcPav.position.set(396.5, 0, -1034.5);
+        const ttcBase = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.05, 8.2), ydsCurbMat);
+        ttcBase.position.set(0, 0.52, 0);
+        ttcPav.add(ttcBase);
+        const ttcStairHole = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 6.8), eatonCharcoalMat);
+        ttcStairHole.position.set(0, 1.06, 0);
+        ttcPav.add(ttcStairHole);
+        // Slanted transparent glass hood + brushed stainless architectural frame
+        const ttcRoof = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.16, 8.8), eatonCanopyGlassMat);
+        ttcRoof.position.set(0, 3.35, -0.3);
+        ttcRoof.rotation.x = 0.18;
+        ttcPav.add(ttcRoof);
+        [-2.75, 2.75].forEach(sx => {
+          const glassWall = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.5, 8.2), eatonCanopyGlassMat);
+          glassWall.position.set(sx, 2.15, 0);
+          ttcPav.add(glassWall);
+          [-3.8, 0, 3.8].forEach(sz => {
+            const stPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 6), eatonSilverMat);
+            stPost.position.set(sx, 1.85, sz);
+            ttcPav.add(stPost);
+          });
+        });
+        const ttcSign = signMesh(['TTC • DUNDAS STATION'], 4.6, 0.62, { bg: '#b91c1c', fg: '#ffffff', borderColor: '#ffffff', size: 42 });
+        ttcSign.position.set(0, 3.45, 4.15);
+        ttcPav.add(ttcSign);
+        tec.add(ttcPav);
+
+        // 4. ICONIC SLANTED STAINLESS-STEEL YDS LIGHT PYLONS, BISTRO TABLES & GRANITE TREE PLANTERS
+        const pylonLampMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6, toneMapped: false });
+        [[393.5, -1022], [393.5, -1006], [393.5, -990], [406, -1040], [420, -1040], [434, -1040]].forEach(([px, pz]) => {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, 11.5, 8), eatonSilverMat);
+          pole.position.set(px, 5.75, pz);
+          pole.rotation.z = px < 400 ? -0.06 : 0;
+          pole.rotation.x = pz < -1036 ? 0.06 : 0;
+          tec.add(pole);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.45), pylonLampMat);
+          head.position.set(px + (px < 400 ? 0.45 : 0), 11.4, pz + (pz < -1036 ? 0.45 : 0));
+          tec.add(head);
+        });
+        // Iconic YDS black steel bistro café tables & chairs + low granite seating ledges
+        const bistroMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.42, metalness: 0.72 });
+        const bistroSpots = [[401, -1016], [408, -1012], [402, -1002], [410, -996], [421, -994], [426, -1004]];
+        const bTopInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 12), bistroMat, bistroSpots.length);
+        const bLegInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.16, 0.74, 8), bistroMat, bistroSpots.length);
+        const bChairInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.44, 0.46, 0.44), bistroMat, bistroSpots.length * 2);
+        {
+          const m4 = new THREE.Matrix4();
+          bistroSpots.forEach(([bx, bz], i) => {
+            m4.makeTranslation(bx, 0.76, bz); bTopInst.setMatrixAt(i, m4);
+            m4.makeTranslation(bx, 0.37, bz); bLegInst.setMatrixAt(i, m4);
+            m4.makeTranslation(bx - 0.78, 0.26, bz); bChairInst.setMatrixAt(i * 2, m4);
+            m4.makeTranslation(bx + 0.78, 0.26, bz); bChairInst.setMatrixAt(i * 2 + 1, m4);
+          });
+          [bTopInst, bLegInst, bChairInst].forEach(im => { im.instanceMatrix.needsUpdate = true; tec.add(im); });
+        }
+        // 4 Granite Plaza Planters along the south-west edge with lush broadleaf trees
+        const ydsTreeCoords = [[398, -985], [408, -985], [418, -985], [428, -985]];
+        ydsTreeCoords.forEach(([tx, tz]) => {
+          const planter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.58, 2.8), ydsCurbMat);
+          planter.position.set(tx, 0.29, tz);
+          tec.add(planter);
+        });
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          window.FOD2_PBR.addRealisticFoliage(scene, ydsTreeCoords.map(([tx, tz], i) => ({
+            x: tx, y: 0.52, z: tz, s: 0.92, sy: 0.98, ry: i * 1.4
+          })), 'broadleaf', { castTrunkShadow: true, autumnChance: 0.12 });
+        }
+
+        // 5. YDS SOUTH MEDIA WALL ("THE TORCH" / 277 Victoria St Backdrop, x: 392..445, z: -977..-957)
+        //    Frames the south edge of Yonge-Dundas Square facing NORTH directly across the plaza!
+        const torchPodium = new THREE.Mesh(new THREE.BoxGeometry(53, 17, 20), eatonFacadeMat);
+        torchPodium.position.set(418.5, 8.5, -967);
+        tec.add(torchPodium);
+        const torchTower = new THREE.Mesh(new THREE.BoxGeometry(19, 43, 16), eatonCharcoalMat);
+        torchTower.position.set(434, 21.5, -966);
+        tec.add(torchTower);
+        // Steel billboard truss frame & 3 vivid graphic digital billboards facing NORTH (-Z) into Yonge-Dundas Square!
+        [
+          { mat: ydsScreenMats.music, x: 434, y: 34.5, w: 17.5, h: 11.5 },
+          { mat: ydsScreenMats.sports, x: 434, y: 21.5, w: 17.5, h: 10.5 },
+          { mat: ydsScreenMats.arts, x: 409, y: 23.0, w: 26.0, h: 12.0 }
+        ].forEach(sc => {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(sc.w + 1.0, sc.h + 1.0, 1.0), eatonCharcoalMat);
+          frame.position.set(sc.x, sc.y, -977.4);
+          tec.add(frame);
+          const screen = new THREE.Mesh(new THREE.PlaneGeometry(sc.w, sc.h), sc.mat);
+          screen.position.set(sc.x, sc.y, -978.0);
+          screen.rotation.y = Math.PI;
+          tec.add(screen);
+        });
+        // Vertical architectural steel blade fins & rooftop beacon on "The Torch"
+        [395, 422.5, 444.5].forEach(fx => {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.85, 36, 2.2), eatonSilverMat);
+          fin.position.set(fx, 21, -977.5);
           tec.add(fin);
         });
 
-        // YDS South Multi-Panel Media Tower (x: 448, z: -1080) with north + west wrap screens
-        const southMedia = new THREE.Mesh(new THREE.BoxGeometry(16, 42, 16), ydsFinMat);
-        southMedia.position.set(448, 21, -1080);
-        tec.add(southMedia);
-        const southScreen = new THREE.Mesh(
-          new THREE.BoxGeometry(14, 15, 1),
-          new THREE.MeshBasicMaterial({ map: makeLabelTexture(['TORONTO', 'LIVE AT YDS • CONCERTS'], { bg: '#831843', fg: '#38bdf8', borderColor: '#f43f5e', size: 44 }), toneMapped: false })
+        // =====================================================================
+        // D. 10 DUNDAS EAST (THE TENOR / CINEPLEX) — AUTHENTIC NE CORNER!
+        //    North of Dundas (-1050), East of Yonge (383), West of Victoria (451)
+        //    Faces SOUTH directly onto Yonge-Dundas Square!
+        // =====================================================================
+        const d10Body = new THREE.Mesh(new THREE.BoxGeometry(46, 48, 38), curtainWallMat);
+        d10Body.position.set(419, 24, -1083);
+        tec.add(d10Body);
+        const d10Retail = new THREE.Mesh(new THREE.BoxGeometry(47, 13.5, 39), eatonFacadeMat);
+        d10Retail.position.set(419, 6.75, -1083);
+        tec.add(d10Retail);
+        // Signature Curved Silver-Aluminum & Glass SW Corner Drum of 10 Dundas East (facing SW into intersection: -PI/2 -> 0)
+        const d10DrumX = 403, d10DrumZ = -1072;
+        const d10Drum = new THREE.Mesh(
+          new THREE.CylinderGeometry(12.2, 12.2, 46, 20, 1, false, -Math.PI / 2, Math.PI / 2),
+          eatonSilverMat
         );
-        southScreen.position.set(448, 30, -1071.4);
-        tec.add(southScreen);
-        const southScreenLow = new THREE.Mesh(
-          new THREE.BoxGeometry(14, 12, 1),
-          new THREE.MeshBasicMaterial({ map: makeLabelTexture(['EATON CENTRE', 'YONGE ST FLAGSHIP'], { bg: '#0f172a', fg: '#facc15', borderColor: '#38bdf8', size: 42 }), toneMapped: false })
+        d10Drum.position.set(d10DrumX, 23, d10DrumZ);
+        tec.add(d10Drum);
+        const d10DrumGlass = new THREE.Mesh(
+          new THREE.CylinderGeometry(12.45, 12.45, 12.5, 20, 1, true, -Math.PI / 2, Math.PI / 2),
+          blueGlassMat
         );
-        southScreenLow.position.set(448, 14, -1071.4);
-        tec.add(southScreenLow);
-        const westMediaScreen = new THREE.Mesh(
-          new THREE.BoxGeometry(1, 24, 14),
-          new THREE.MeshBasicMaterial({ map: makeLabelTexture(['DUNDAS SQUARE', 'HEART OF DOWNTOWN'], { bg: '#1e1b4b', fg: '#ffffff', borderColor: '#f43f5e', size: 44 }), toneMapped: false })
+        d10DrumGlass.position.set(d10DrumX, 6.5, d10DrumZ);
+        tec.add(d10DrumGlass);
+        const d10Marquee = new THREE.Mesh(
+          new THREE.CylinderGeometry(13.8, 13.8, 0.35, 20, 1, true, -Math.PI / 2, Math.PI / 2),
+          eatonCharcoalMat
         );
-        westMediaScreen.position.set(439.4, 24, -1080);
-        tec.add(westMediaScreen);
+        d10Marquee.position.set(d10DrumX, 4.8, d10DrumZ);
+        tec.add(d10Marquee);
+        // Curved wrap-around LED billboards on 10 Dundas East SW drum (facing directly into Yonge-Dundas Square!)
+        const d10Curve1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(12.7, 12.7, 9.8, 20, 1, true, -Math.PI / 2 + 0.08, Math.PI / 2 - 0.16),
+          ydsScreenMats.cinema
+        );
+        d10Curve1.position.set(d10DrumX, 36.5, d10DrumZ);
+        tec.add(d10Curve1);
+        const d10Curve2 = new THREE.Mesh(
+          new THREE.CylinderGeometry(12.7, 12.7, 9.2, 20, 1, true, -Math.PI / 2 + 0.08, Math.PI / 2 - 0.16),
+          ydsScreenMats.music
+        );
+        d10Curve2.position.set(d10DrumX, 24.5, d10DrumZ);
+        tec.add(d10Curve2);
+        // Large South-Facing Multi-Panel Steel-Truss Digital Billboard Wall on 10 Dundas East (facing YDS across Dundas St!)
+        [
+          { mat: ydsScreenMats.skyline, x: 424, y: 36.5, w: 32, h: 11.5 },
+          { mat: ydsScreenMats.cinema, x: 424, y: 23.0, w: 32, h: 10.5 }
+        ].forEach(sc => {
+          const fr = new THREE.Mesh(new THREE.BoxGeometry(sc.w + 1.2, sc.h + 1.2, 1.2), eatonCharcoalMat);
+          fr.position.set(sc.x, sc.y, -1063.4);
+          tec.add(fr);
+          const pn = new THREE.Mesh(new THREE.PlaneGeometry(sc.w, sc.h), sc.mat);
+          pn.position.set(sc.x, sc.y, -1062.7);
+          tec.add(pn);
+        });
+        // Steel truss vertical fins flanking screens + rooftop illuminated architectural spire on 10 Dundas East
+        [407, 441.5].forEach(fx => {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.9, 44, 2.4), eatonCharcoalMat);
+          fin.position.set(fx, 25, -1063.2);
+          tec.add(fin);
+        });
+        const d10Spire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 16, 8), eatonSilverMat);
+        d10Spire.position.set(403, 54, -1072);
+        tec.add(d10Spire);
+
+        // =====================================================================
+        // E. YONGE & DUNDAS NW CORNER (306 Yonge St Heritage + Stacked Corner Billboards)
+        //    North of Dundas (-1050), West of angled Yonge St (x: 316..362, z: -1100..-1060)
+        // =====================================================================
+        const nwBrick = new THREE.Mesh(new THREE.BoxGeometry(44, 17, 38), historicBrickMat);
+        nwBrick.position.set(338, 8.5, -1080);
+        tec.add(nwBrick);
+        const nwStore = new THREE.Mesh(new THREE.BoxGeometry(44.6, 5.2, 38.6), eatonFacadeMat);
+        nwStore.position.set(338, 2.6, -1080);
+        tec.add(nwStore);
+        const nwCornice = new THREE.Mesh(new THREE.BoxGeometry(45.2, 0.9, 39.2), eatonLimestoneMat);
+        nwCornice.position.set(338, 17.2, -1080);
+        tec.add(nwCornice);
+        // Iconic Stacked Curved Corner Media Tower on NW Corner (facing SE: theta 0 -> PI/2)
+        const nwCx = 351, nwCz = -1070;
+        const nwMediaCore = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.6, 9.6, 22, 16, 1, false, 0, Math.PI / 2),
+          eatonCharcoalMat
+        );
+        nwMediaCore.position.set(nwCx, 28, nwCz);
+        tec.add(nwMediaCore);
+        const nwScreen1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.95, 9.95, 8.8, 16, 1, true, 0.08, Math.PI / 2 - 0.16),
+          ydsScreenMats.sports
+        );
+        nwScreen1.position.set(nwCx, 33.2, nwCz);
+        tec.add(nwScreen1);
+        const nwScreen2 = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.95, 9.95, 8.4, 16, 1, true, 0.08, Math.PI / 2 - 0.16),
+          ydsScreenMats.arts
+        );
+        nwScreen2.position.set(nwCx, 23.0, nwCz);
+        tec.add(nwScreen2);
 
         expGroup.add(tec);
 
-        // Solids for Eaton Centre & YDS
+        // Solids for Eaton Centre, YDS South Media Wall ("The Torch"), 10 Dundas East & NW Corner
         addSolid({ type: 'poly', pts: [[312, -748], [372, -748], [372, -712], [312, -712]], h: 36, name: 'Hudson\'s Bay Flagship' });
-        addSolid({ type: 'poly', pts: [[330, -1025], [374, -1025], [374, -770], [330, -770]], h: 24, name: 'Eaton Centre Galleria Body' });
-        addSolid({ type: 'poly', pts: [[394, -1043], [442, -1043], [442, -1017], [394, -1017]], h: 55, name: '10 Dundas East Cinema Complex' });
-        addSolid({ type: 'poly', pts: [[440, -1088], [456, -1088], [456, -1072], [440, -1072]], h: 42, name: 'YDS Media Tower' });
+        addSolid({ type: 'poly', pts: [[330, -1041], [374, -1041], [374, -770], [330, -770]], h: 24, name: 'CF Toronto Eaton Centre' });
+        addSolid({ type: 'poly', pts: [[392, -977], [445, -977], [445, -957], [392, -957]], h: 43, name: 'Yonge-Dundas South Media Tower' });
+        addSolid({ type: 'poly', pts: [[392, -1103], [444, -1103], [444, -1061], [392, -1061]], h: 48, name: '10 Dundas East Cinema Complex' });
+        addSolid({ type: 'poly', pts: [[316, -1099], [361, -1099], [361, -1061], [316, -1061]], h: 38, name: '306 Yonge St Media Corner' });
       }
 
       // ------------------------------------------------------------------------
@@ -12938,40 +13767,39 @@
         addSolid({ type: 'poly', pts: [[460, -859], [500, -859], [500, -821], [460, -821]], h: 72, name: 'St. Michael\'s Peter Gilgan Tower' });
         addSolid({ type: 'poly', pts: [[462, -821], [498, -821], [498, -785], [462, -785]], h: 30, name: 'St. Michael\'s Cardinal Carter Wing' });
 
-        // D. TMU STUDENT LEARNING CENTRE (SLC) (341 Yonge St at Gould, x: 406, z: -989)
+        // D. TMU STUDENT LEARNING CENTRE (SLC) (341 Yonge St at Gould, real NE corner of Yonge & Gould: x: 392, z: -1137)
         const slc = new THREE.Group();
-        slc.position.set(406, 0, -989);
+        slc.position.set(392, 0, -1137);
 
-        const slcBody = new THREE.Mesh(new THREE.BoxGeometry(28, 38, 30), snohettaFritMat);
+        const slcBody = new THREE.Mesh(new THREE.BoxGeometry(28, 38, 28), snohettaFritMat);
         slcBody.position.set(0, 19, 0);
         slc.add(slcBody);
 
-        // Snøhetta's Signature Angled Origami Folded Glass Canopy & "Urban Porch" along Yonge/Gould
-        const origamiMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.32, metalness: 0.85, side: THREE.DoubleSide });
-        const urbanPorch = new THREE.Mesh(new THREE.BoxGeometry(16, 3.2, 14), origamiMat);
-        urbanPorch.position.set(-10, 9.2, -7.5);
-        urbanPorch.rotation.set(0.18, 0.0, 0.24);
+        // Snøhetta's Signature Architectural Bronze & Glass Cantilevered "Urban Porch" along Yonge & Gould
+        const origamiMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.30, metalness: 0.82, side: THREE.DoubleSide });
+        const urbanPorch = new THREE.Mesh(new THREE.BoxGeometry(10, 1.4, 18), origamiMat);
+        urbanPorch.position.set(-14.5, 6.8, 3.5);
+        urbanPorch.rotation.z = 0.14;
         slc.add(urbanPorch);
-        const origamiWing = new THREE.Mesh(new THREE.ConeGeometry(8.5, 11, 3), blueGlassMat);
-        origamiWing.position.set(-12.5, 4.5, 3);
-        origamiWing.rotation.set(0.3, -0.4, 0.35);
-        slc.add(origamiWing);
-        // Amphitheatre stepped concrete plaza entrance terrace facing Yonge St (west edge clear of road)
+        const porchGlass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6.2, 16), blueGlassMat);
+        porchGlass.position.set(-14.2, 3.1, 3.5);
+        slc.add(porchGlass);
+        // Amphitheatre stepped concrete plaza entrance terrace facing Yonge St (east of angled Yonge St curb)
         for (let st = 0; st < 3; st++) {
-          const step = new THREE.Mesh(new THREE.BoxGeometry(2.6 - st * 0.5, 0.65, 18), concreteMat);
-          step.position.set(-14.6 + st * 0.7, 0.35 + st * 0.65, 2);
+          const step = new THREE.Mesh(new THREE.BoxGeometry(2.4 - st * 0.45, 0.55, 16), concreteMat);
+          step.position.set(-15.2 + st * 0.65, 0.28 + st * 0.55, 3.5);
           slc.add(step);
         }
 
-        const slcSign = signMesh(['TMU STUDENT LEARNING CENTRE'], 3.8, 0.7, { bg: '#0f172a', fg: '#e2e8f0', borderColor: '#38bdf8', size: 46 });
-        slcSign.position.set(-14.5, 2.8, -5);
+        const slcSign = signMesh(['TMU STUDENT LEARNING CENTRE', '341 YONGE ST'], 5.8, 0.85, { bg: '#0f172a', fg: '#e2e8f0', borderColor: '#38bdf8', size: 42 });
+        slcSign.position.set(-14.6, 5.2, -5.5);
         slcSign.rotation.y = -Math.PI / 2;
         slc.add(slcSign);
 
         eec.add(slc);
 
-        // Solids for TMU SLC (starts at z = -1004 to leave Gould St clear at z = -1010)
-        addSolid({ type: 'poly', pts: [[392, -1004], [420, -1004], [420, -974], [392, -974]], h: 38, name: 'TMU Student Learning Centre' });
+        // Solids for TMU SLC (north of Gould St at z = -1114, cleanly east of angled Yonge St)
+        addSolid({ type: 'poly', pts: [[378, -1151], [406, -1151], [406, -1123], [378, -1123]], h: 38, name: 'TMU Student Learning Centre' });
 
         // E. ED MIRVISH THEATRE / PANTAGES (244 Victoria St, x: 472, z: -965)
         const emt = new THREE.Group();
@@ -16216,125 +17044,190 @@
         scene.add(ppg);
       }
 
-      // ---------- Harbour Square Park (Waterfront Promenade, Sundial Plaza, Weeping Willows) ----------
-      // Placed cleanly on open waterfront parklands south & east of Harbour Sq loop (x=492..578, z=496..522).
+      // ---------- Harbour Square Park (Lush Waterfront Headland, Cedar Boardwalk, Sundial Plaza, Flower Beds & Weeping Willows) ----------
+      // Covers the full Harbour Square waterfront headland cleanly ABOVE the concrete apron (y=0.14..0.17, x=474..586, z=486..521).
       {
         const hspGrp = new THREE.Group();
 
-        // 1. Weathered Cedar Waterfront Boardwalk along the Quay edge (z=513 to 522)
+        // 1. Planked Weathered Cedar Waterfront Boardwalk along the Quay edge (z=511 to 521, y=0.15)
+        const [bwCv, bwCtx] = canvas2(256, 256);
+        bwCtx.fillStyle = '#8b7359'; bwCtx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 16) {
+          bwCtx.fillStyle = (y % 32 === 0) ? '#967c60' : '#7f684f';
+          bwCtx.fillRect(0, y, 256, 14);
+          bwCtx.fillStyle = 'rgba(28,20,14,0.45)';
+          bwCtx.fillRect(0, y + 14, 256, 2);
+        }
+        const bwTex = new THREE.CanvasTexture(bwCv);
+        bwTex.wrapS = bwTex.wrapT = THREE.RepeatWrapping; bwTex.repeat.set(14, 2);
+        if (THREE.sRGBEncoding !== undefined) bwTex.encoding = THREE.sRGBEncoding;
         const bwalkMat = new THREE.MeshStandardMaterial({
-          color: 0x857564, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+          color: 0xffffff, map: bwTex, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
         });
-        const bwalkMesh = new THREE.Mesh(capGeo([[492, 512], [576, 512], [576, 521], [492, 521]], () => 0.12), bwalkMat);
+        const bwalkMesh = new THREE.Mesh(capGeo([[474, 511], [586, 511], [586, 521], [474, 521]], () => 0.15), bwalkMat);
         bwalkMesh.receiveShadow = true;
         hspGrp.add(bwalkMesh);
 
-        // Instanced cast-iron mooring bollards & marine safety cable posts along boardwalk edge
+        // Instanced cast-iron mooring bollards & marine safety cable posts + horizontal stainless cables along boardwalk edge
         const bollardMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.3 });
         const cableMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
         const bollXs = [];
-        for (let bx = 496; bx <= 574; bx += 16) bollXs.push(bx);
+        for (let bx = 478; bx <= 582; bx += 16) bollXs.push(bx);
         const hspBollInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.28, 0.75, 12), bollardMat, bollXs.length);
         const hm4 = new THREE.Matrix4();
-        bollXs.forEach((bx, idx) => { hm4.makeTranslation(bx, 0.48, 519.8); hspBollInst.setMatrixAt(idx, hm4); });
+        bollXs.forEach((bx, idx) => { hm4.makeTranslation(bx, 0.50, 519.8); hspBollInst.setMatrixAt(idx, hm4); });
         hspGrp.add(hspBollInst);
 
         const postXs = [];
-        for (let rx = 494; rx <= 574; rx += 6) postXs.push(rx);
+        for (let rx = 476; rx <= 584; rx += 6) postXs.push(rx);
         const hspPostInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 8), cableMat, postXs.length);
-        postXs.forEach((rx, idx) => { hm4.makeTranslation(rx, 0.65, 520.2); hspPostInst.setMatrixAt(idx, hm4); });
+        postXs.forEach((rx, idx) => { hm4.makeTranslation(rx, 0.68, 520.3); hspPostInst.setMatrixAt(idx, hm4); });
         hspGrp.add(hspPostInst);
-
-        // 2. Sculpted Rolling Green Lawn Berms (z=498 to 513)
-        const hspGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
-          color: 0x26551e, roughness: 0.95
+        [0.48, 0.82, 1.14].forEach(ry => {
+          const cable = new THREE.Mesh(new THREE.BoxGeometry(108, 0.03, 0.03), cableMat);
+          cable.position.set(530, ry, 520.3);
+          hspGrp.add(cable);
         });
+
+        // 2. Lush Elevated Rolling Green Park Lawns (y=0.14 — cleanly ABOVE the concrete quay apron so zero grey concrete bleed!)
+        const baseGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
+          color: 0x2c6822, roughness: 0.94
+        });
+        const hspGrassMat = baseGrassMat.clone ? baseGrassMat.clone() : baseGrassMat;
+        hspGrassMat.polygonOffset = true; hspGrassMat.polygonOffsetFactor = -1; hspGrassMat.polygonOffsetUnits = -1;
         const hspGrassMesh = new THREE.Mesh(
-          capGeo([[492, 498], [576, 498], [576, 513], [492, 513]], () => 0.020),
+          capGeo([[474, 486], [586, 486], [586, 511.5], [474, 511.5]], () => 0.14),
           hspGrassMat
         );
         hspGrassMesh.receiveShadow = true;
         hspGrp.add(hspGrassMesh);
 
-        // Undulating grassy berms
-        const bermGrassMat = hspGrassMat;
+        // Low granite park perimeter curb framing the lush green lawns
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
+        const northCurb = new THREE.Mesh(new THREE.BoxGeometry(112, 0.24, 0.45), curbMat);
+        northCurb.position.set(530, 0.18, 486);
+        hspGrp.add(northCurb);
+
+        // 3 Undulating Grassy Waterfront Berms
         [
-          { cx: 500, cz: 506, rx: 10, rz: 5.5, h: 0.85 },
-          { cx: 556, cz: 505, rx: 14, rz: 6.0, h: 1.0 }
+          { cx: 492, cz: 500, rx: 14, rz: 8.5, h: 1.15 },
+          { cx: 554, cz: 499, rx: 16, rz: 9.0, h: 1.35 },
+          { cx: 576, cz: 502, rx: 9, rz: 6.5, h: 0.90 }
         ].forEach(bm => {
-          const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), bermGrassMat);
+          const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hspGrassMat);
           mound.scale.set(bm.rx, bm.h, bm.rz);
-          mound.position.set(bm.cx, 0.02, bm.cz);
+          mound.position.set(bm.cx, 0.12, bm.cz);
+          mound.receiveShadow = true;
           hspGrp.add(mound);
         });
 
-        // 3. Circular Salt-and-Pepper Granite Sundial Plaza at [522, 509]
-        const spx = 522.0, spz = 509.0;
-        const sundialPlazaMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
+        // 3. Expanded Salt-and-Pepper Granite Sundial Plaza & Stone Park Walkways at [524, 502] (y=0.17)
+        const spx = 524.0, spz = 502.0;
+        const basePathMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
           color: 0xd1d5db, roughness: 0.75
         });
-        const sdPlaza = new THREE.Mesh(new THREE.CircleGeometry(7.2, 32), sundialPlazaMat);
+        const sundialPlazaMat = basePathMat.clone ? basePathMat.clone() : basePathMat;
+        sundialPlazaMat.polygonOffset = true; sundialPlazaMat.polygonOffsetFactor = -3; sundialPlazaMat.polygonOffsetUnits = -3;
+        const sdPlaza = new THREE.Mesh(new THREE.CircleGeometry(8.6, 32), sundialPlazaMat);
         sdPlaza.rotation.x = -Math.PI / 2;
-        sdPlaza.position.set(spx, 0.028, spz);
+        sdPlaza.position.set(spx, 0.17, spz);
         sdPlaza.receiveShadow = true;
         hspGrp.add(sdPlaza);
+        // Connecting stone park paths radiating from Sundial Plaza to Boardwalk, West Lawn & East Lawn
+        const pathNS = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 26), sundialPlazaMat);
+        pathNS.rotation.x = -Math.PI / 2; pathNS.position.set(spx, 0.165, 499); hspGrp.add(pathNS);
+        const pathEW = new THREE.Mesh(new THREE.PlaneGeometry(86, 3.0), sundialPlazaMat);
+        pathEW.rotation.x = -Math.PI / 2; pathEW.position.set(528, 0.162, 507.5); hspGrp.add(pathEW);
 
-        // Circular granite seating curb around the plaza
-        const curbMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
-        const sdCurb = new THREE.Mesh(new THREE.TorusGeometry(7.0, 0.24, 8, 32), curbMat);
+        // Circular granite seating curb around Sundial Plaza
+        const sdCurb = new THREE.Mesh(new THREE.TorusGeometry(8.4, 0.28, 8, 36), curbMat);
         sdCurb.rotation.x = Math.PI / 2;
-        sdCurb.position.set(spx, 0.32, spz);
+        sdCurb.position.set(spx, 0.36, spz);
         hspGrp.add(sdCurb);
 
-        // Monumental Bronze Sundial Sculpture (2.4m tall angled gnomon at 43.6° latitude)
+        // Monumental Bronze Sundial Sculpture (2.6m tall angled gnomon at 43.6° latitude)
         const gnomonBronzeMat = new THREE.MeshStandardMaterial({
           color: 0xd4af37, metalness: 0.85, roughness: 0.25
         });
-        const dialRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.12, 8, 24), gnomonBronzeMat);
+        const dialRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.14, 8, 28), gnomonBronzeMat);
         dialRing.rotation.x = Math.PI / 2;
-        dialRing.position.set(spx, 0.18, spz);
+        dialRing.position.set(spx, 0.24, spz);
         hspGrp.add(dialRing);
 
         const gnomonShape = new THREE.Shape();
-        gnomonShape.moveTo(-1.5, 0);
-        gnomonShape.lineTo(1.5, 0);
-        gnomonShape.lineTo(-1.5, 2.3);
+        gnomonShape.moveTo(-1.6, 0);
+        gnomonShape.lineTo(1.6, 0);
+        gnomonShape.lineTo(-1.6, 2.6);
         gnomonShape.closePath();
         const gnomonGeo = new THREE.ExtrudeGeometry(gnomonShape, { depth: 0.18, bevelEnabled: false });
         gnomonGeo.translate(0, 0, -0.09);
         const gnomonSculpture = new THREE.Mesh(gnomonGeo, gnomonBronzeMat);
-        gnomonSculpture.position.set(spx, 0.18, spz);
+        gnomonSculpture.position.set(spx, 0.24, spz);
         gnomonSculpture.rotation.y = -0.35;
         hspGrp.add(gnomonSculpture);
 
-        // 4. Weeping Willow Trees (Salix babylonica) draping gracefully toward the lake (multi-leaf PBR!)
-        const willowPositions = [
-          [496, 511, 3.8], [508, 511, 3.6], [538, 511, 3.8], [556, 510, 4.0],
-          [572, 505, 3.6], [546, 502, 3.4]
-        ];
-        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
-          window.FOD2_PBR.addRealisticFoliage(hspGrp, willowPositions.map(([wx, wz, rad], wi) => ({
-            x: wx, y: 0, z: wz, s: rad * 0.36, sy: rad * 0.34, ry: wi * 1.45
-          })), 'willow');
-        } else {
-          const willowFoliageMat = new THREE.MeshStandardMaterial({ color: 0x3d7a2e, roughness: 0.9 });
-          const willowTrunkMat = new THREE.MeshStandardMaterial({ color: 0x473c35, roughness: 0.8 });
-          willowPositions.forEach(([wx, wz, rad]) => {
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 4.0, 8), willowTrunkMat);
-            trunk.position.set(wx, 2.0, wz);
-            hspGrp.add(trunk);
-            const dome = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.7), willowFoliageMat);
-            dome.position.set(wx, 4.6, wz);
-            hspGrp.add(dome);
+        // Ornamental Waterfront Perennial Flower Beds (dark garden mulch, stone border, lush foliage & tiny blossoms) & Cedar Viewing Pergola
+        const bedSoilMat = new THREE.MeshStandardMaterial({ color: 0x261a11, roughness: 0.96 });
+        const bedLeafMat = new THREE.MeshStandardMaterial({ color: 0x245622, roughness: 0.88 });
+        const flowerCols = [0xdc2626, 0xeab308, 0xc026d3, 0xf97316, 0xfef08a];
+        const flMats = flowerCols.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
+        [[511, 494], [537, 494], [511, 509], [537, 509], [486, 507], [564, 507]].forEach(([fx, fz], fi) => {
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.14, 6, 18), curbMat);
+          rim.rotation.x = Math.PI / 2; rim.position.set(fx, 0.20, fz); hspGrp.add(rim);
+          const bed = new THREE.Mesh(new THREE.CylinderGeometry(2.18, 2.22, 0.16, 16), bedSoilMat);
+          bed.position.set(fx, 0.18, fz); hspGrp.add(bed);
+          for (let bl = 0; bl < 9; bl++) {
+            const ba = (bl * Math.PI * 2) / 9 + fi * 0.4;
+            const br = (bl % 2 === 0) ? 1.25 : 0.62;
+            const bx = fx + Math.cos(ba) * br, bz = fz + Math.sin(ba) * br;
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), bedLeafMat);
+            bush.scale.set(1.1, 0.62, 1.1); bush.position.set(bx, 0.34, bz); hspGrp.add(bush);
+            const fl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), flMats[(fi + bl) % flMats.length]);
+            fl.position.set(bx, 0.56, bz); hspGrp.add(fl);
+          }
+        });
+        // Cedar Waterfront Shade Pergola overlooking Toronto Harbour (x=554, z=515)
+        const pergolaWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.78 });
+        [548, 554, 560].forEach(px => {
+          [513.2, 517.2].forEach(pz => {
+            const pCol = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.2, 0.24), pergolaWoodMat);
+            pCol.position.set(px, 1.72, pz);
+            hspGrp.add(pCol);
           });
+        });
+        for (let rz = 512.8; rz <= 517.6; rz += 0.8) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.16, 0.14), pergolaWoodMat);
+          slat.position.set(554, 3.35, rz);
+          hspGrp.add(slat);
         }
 
-        // 5. Marine-grade Teak Benches & Lighting facing the water
+        // 4. Lush Multi-Leaf Weeping Willows, Broadleaf Maples & Ornamental Shrubs draping toward the lake!
+        const willowPositions = [
+          [480, 508, 3.8], [496, 509, 3.9], [509, 508, 3.6], [539, 509, 3.9],
+          [556, 506, 4.0], [574, 506, 3.8], [582, 495, 3.5]
+        ];
+        const maplePositions = [[484, 492], [502, 492], [546, 492], [566, 492], [578, 490]];
+        const shrubPositions = [[515, 496], [533, 496], [492, 504], [552, 503], [570, 504], [478, 496]];
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          window.FOD2_PBR.addRealisticFoliage(hspGrp, willowPositions.map(([wx, wz, rad], wi) => ({
+            x: wx, y: 0.12, z: wz, s: rad * 0.36, sy: rad * 0.34, ry: wi * 1.45
+          })), 'willow');
+          window.FOD2_PBR.addRealisticFoliage(hspGrp, maplePositions.map(([mx, mz], mi) => ({
+            x: mx, y: 0.12, z: mz, s: 1.15 + (mi % 2) * 0.18, sy: 1.18, ry: mi * 1.2
+          })), 'broadleaf', { castTrunkShadow: true, autumnChance: 0.22 });
+          window.FOD2_PBR.addRealisticFoliage(hspGrp, shrubPositions.map(([sx, sz], si) => ({
+            x: sx, y: 0.12, z: sz, s: 0.85, sy: 0.78, ry: si * 1.1
+          })), 'shrub');
+        }
+
+        // 5. Marine-grade Teak Benches & Warm Waterfront Lamp Posts facing Toronto Harbour
         const teakSeatMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.75 });
         const sSteelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+        const lampGlobeMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, toneMapped: false });
         [
-          [504, 516, Math.PI], [518, 516, Math.PI], [534, 516, Math.PI], [552, 516, Math.PI],
-          [512, 504, 0.8], [532, 504, -0.8]
+          [486, 515.5, Math.PI], [504, 515.5, Math.PI], [518, 515.5, Math.PI],
+          [534, 515.5, Math.PI], [554, 515.5, Math.PI], [572, 515.5, Math.PI],
+          [512, 498, 0.8], [536, 498, -0.8]
         ].forEach(([bx, bz, rotY]) => {
           const bg = new THREE.Group();
           const frame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.45, 0.7), sSteelMat);
@@ -16343,14 +17236,22 @@
           const seat = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.12, 0.65), teakSeatMat);
           seat.position.y = 0.5;
           bg.add(seat);
-          bg.position.set(bx, 0.12, bz);
+          bg.position.set(bx, 0.15, bz);
           bg.rotation.y = rotY;
           hspGrp.add(bg);
         });
+        [482, 502, 524, 546, 568, 582].forEach(lx => {
+          const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 4.1, 8), bollardMat);
+          lPole.position.set(lx, 2.2, 512.2);
+          hspGrp.add(lPole);
+          const lGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), lampGlobeMat);
+          lGlobe.position.set(lx, 4.35, 512.2);
+          hspGrp.add(lGlobe);
+        });
 
-        // Discrete park trailhead sign along Queens Quay Promenade
+        // Discrete park trailhead sign along Harbour Square Park entrance
         const hspSign = signMesh(['HARBOUR SQUARE PARK'], 2.8, 0.58, { bg: '#1c1917', fg: '#e7e5e4', borderColor: '#78716c', size: 46 });
-        hspSign.position.set(522, 1.45, 500.5);
+        hspSign.position.set(524, 1.55, 488.5);
         hspSign.rotation.y = Math.PI;
         hspGrp.add(hspSign);
 
@@ -19688,9 +20589,9 @@
       {
         id: 'yongeDundasSquare',
         name: 'Yonge-Dundas Square & Eaton Centre',
-        desc: 'Canada\'s Times Square with digital billboard towers, splash fountains & Eaton Centre galleria',
-        pos: { x: 420.0, y: 1.7, z: -1065.0 },
-        yaw: 0
+        desc: 'Diagonal granite plaza, curved stage canopy, splash fountains, digital media towers & Eaton Centre galleria',
+        pos: { x: 418.0, y: 1.7, z: -1012.0 },
+        yaw: 0.45
       },
       {
         id: 'masseyHall',
@@ -19710,8 +20611,8 @@
         id: 'tmuSLC',
         name: 'TMU Student Learning Centre',
         desc: 'Snøhetta faceted crystalline digital-fritted glass landmark & cantilevered Urban Porch at Yonge & Gould',
-        pos: { x: 395.0, y: 1.7, z: -1010.0 },
-        yaw: 0
+        pos: { x: 368.0, y: 1.7, z: -1122.0 },
+        yaw: -0.6
       },
       {
         id: 'chinatown',
@@ -22153,7 +23054,7 @@
     const PARK_ZONES = [
       { name: 'Nathan Phillips Square', x0: 15, x1: 205, z0: -878, z1: -772 },
       { name: 'Old City Hall Plaza', x0: 220, x1: 310, z0: -838, z1: -770 },
-      { name: 'Yonge-Dundas Square', x0: 391, x1: 438, z0: -1105, z1: -1058 },
+      { name: 'Yonge-Dundas Square', x0: 391, x1: 445, z0: -1042, z1: -980 },
       { name: 'Berczy Park', x0: 590, x1: 705, z0: -472, z1: -395 },
       { name: 'St. James Park', x0: 785, x1: 915, z0: -753, z1: -655 },
       { name: 'St. Lawrence Market Plaza', x0: 785, x1: 895, z0: -512, z1: -410 },
@@ -22164,7 +23065,7 @@
       { name: "Ripley's Aquarium Plaza", x0: -250, x1: -120, z0: 110, z1: 215 },
       { name: 'Clarence Square Park', x0: -855, x1: -755, z0: -60, z1: 35 },
       { name: 'David Pecaut Square', x0: -362, x1: -232, z0: -315, z1: -205 },
-      { name: 'Roundhouse Park', x0: -145, x1: -12, z0: 45, z1: 225 },
+      { name: 'Roundhouse Park', x0: -295, x1: -90, z0: 215, z1: 405 },
       { name: 'Harbour Square Park', x0: 420, x1: 655, z0: 435, z1: 565 },
       { name: 'Jack Layton Ferry Terminal', x0: 655, x1: 762, z0: 255, z1: 360 },
       { name: 'HTO Park', x0: -255, x1: -65, z0: 566, z1: 625 },
@@ -22366,8 +23267,8 @@
             return { x: pavX + 3.2 * cosElev, z: pavZ + 3.2 * sinElev, feet: 0, yaw: Math.atan2(cosElev, sinElev) };
           }
           if (idx === 4) {
-            const ewR = 23.2;
-            return { x: LM.cnTower[0] + ewR * cosElev, z: LM.cnTower[1] + ewR * sinElev, feet: 358.6, yaw: Math.atan2(cosElev, sinElev) };
+            const ewR = 24.5;
+            return { x: LM.cnTower[0] + ewR * cosElev, z: LM.cnTower[1] + ewR * sinElev, feet: 358.6, yaw: Math.atan2(-cosElev, -sinElev) + Math.PI };
           }
           return { x: railX + 3.2 * cosElev, z: railZ + 3.2 * sinElev, feet, yaw: Math.atan2(cosElev, sinElev) };
         },

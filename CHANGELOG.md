@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.9.0 — Authentic Yonge-Dundas & Eaton Centre, Harbour Square Park, Roundhouse Park, Exterior CN Tower EdgeWalk & Calm Realistic Traffic
+- **Yonge-Dundas Square (Sankofa Square) & CF Toronto Eaton Centre Rebuild (`city.js`):**
+  - Corrected the north-south layout across Dundas Street so **Yonge-Dundas Square** sits cleanly on the authentic SE corner (zero road overlap), **10 Dundas East (The Tenor / Cineplex)** sits on the NE corner overlooking the square, **TMU Student Learning Centre & Gould St** sit north of 10 Dundas East, and a brick heritage corner + curved billboard tower anchors the NW corner.
+  - Replaced the blank grey Eaton Centre facade with a 3-storey glazed architectural retail curtain wall, 16 limestone vertical piers, continuous cantilevered glass rain canopy, 3 glazed Galleria portals with subtle architectural signage, the curved 4-storey **220 Yonge St** glass rotunda & corner digital media tower, and an upgraded barrel-vaulted glass Galleria with winged Canada Geese (*Flight Stop*).
+  - Built an authentic **Yonge-Dundas Square** with diagonal multi-tone granite paving, the iconic sweeping curved white-steel & glass performance stage canopy along Victoria St, 20 feathered ground splash fountains, the sloped glass TTC Dundas Station pavilion, slanted stainless-steel light pylons, bistro tables, granite tree planters, and **"The Torch"** South Media Wall with custom graphic-design billboards.
+- **Harbour Square Park Waterfront Redesign (`city.js`):**
+  - Elevated the full Harbour Square headland lawns cleanly above the concrete quay apron (fixing the empty concrete slab look), with planked weathered-cedar boardwalk, stainless cable railings, rolling grassy berms, expanded granite Sundial Plaza, ornamental perennial flower beds, cedar shade pergola, warm waterfront lamp posts, and 18 weeping willows, maples & shrubs.
+- **Roundhouse Park & Historic Railway Museum (`city.js`):**
+  - Excluded the 10 OSM railcar/station/parking-kiosk footprints from rendering as generic little houses and replaced them with lush Roundhouse Park lawns, gentle grassy Bremner hill berms, limestone retaining walls, **Historic 1896 Don Station** (verdigris pitched roof), **Historic Cabin D Interlocking Signal Tower**, **3 vintage rail cars on steel display tracks** (Canadian Pacific Tuscan-Red Passenger Coach, CN Heritage Boxcar, CLC Diesel Switcher #7020), architectural glass/concrete underground parking pavilions & sloped garage ramp, park benches, and broadleaf/pine trees.
+- **CN Tower Exterior EdgeWalk (`city.js`, `game.js`):**
+  - Moved the 356m EdgeWalk outdoor metal-grate ledge completely **outside** the solid opaque concrete pod roof (`r = 23.6–25.4m`), sealed the restaurant roof below so EdgeWalk no longer looks down into the restaurant, anchored the yellow overhead safety tether monorail into the outer concrete pod wall, and added the exterior return hatch doorway with `[E]` elevator access.
+- **Realistic Car Braking, Pedestrian Safety & True 3D Spatial Audio (`traffic.js`):**
+  - Upgraded vehicle forward/lateral pedestrian sensing and decisive kinematic emergency braking for all Toronto citizens and the player, preventing ambient citizens from being constantly run over.
+  - Added full 3D Euclidean distance attenuation (including vertical `Y` height!) and anti-spam cooldowns to car horns, impacts, pass-by whooshes, streetcar gongs, crosswalk chirps, and engine rumble — keeping the CN Tower decks, aircraft, and underground stations completely free of street horn/crash spam.
+- **Accurate TTC Red Streetcar Lane Markings (`city.js`):**
+  - Restricted red transit-priority pavement paint exclusively to the downtown **King Street Transit Priority Corridor** (removing red lanes from Queens Quay West and Spadina Avenue).
+
 ## 2.8.0 — Upgraded Toronto Harbour Ferries & Boats + Full CN Tower Interior Renovation
 - **Upgraded Ferries, Sailboats, Yachts, Water Taxis & Canoes (`city.js`, `islands.js`):**
   - **Classic Toronto Island Ferries (`Sam McBride` & `Thomas Rennie`):** Added planked marine teak decking (with caulking seams) on main & upper promenade decks, open panoramic upper-deck stainless stanchion railings with horizontal safety bars, clear marine plexi windbreaks & teak cap rails (replacing opaque solid walls), slatted benches with backrests, white inflatable life-raft canisters, red/green port & starboard navigation sidelights, brass bow/stern bollards, and feathered foaming V-wakes.

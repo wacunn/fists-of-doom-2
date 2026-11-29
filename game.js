@@ -1198,7 +1198,7 @@ try {
   if (_savedTier === _curTier && Number.isFinite(_savedDpr) && _savedDpr >= 0.70 && _savedDpr <= 1.45) {
     _adaptivePr = _savedDpr;
   }
-} catch (_) {}
+} catch (_) { }
 renderer.setPixelRatio(_adaptivePr);
 if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = !IS_PERF_HW;
@@ -1466,7 +1466,7 @@ function ensureTrafficLoaded() {
   // Pre-compile active WebGL shader programs behind the Start Screen so first camera pans never stutter!
   if (!window._fodShadersWarmed && typeof renderer !== 'undefined' && renderer.compile) {
     window._fodShadersWarmed = true;
-    setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) {} }, 120);
+    setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { } }, 120);
   }
   return traffic;
 }
@@ -6970,7 +6970,20 @@ function updateObservationDeck(dt) {
 
     hideGlassFloorIndicator();
 
-    if (dElev < elevCallR && [342, 348, 354, 358.6].some(y => Math.abs(feet - y) < 0.8)) {
+    if (state.deckFloor === 4) {
+      const ewDoor = city.cnElevator.exitFor ? city.cnElevator.exitFor(4) : null;
+      const dEwDoor = ewDoor ? Math.hypot(player.pos.x - ewDoor.x, player.pos.z - ewDoor.z) : dElev;
+      if (dEwDoor < 4.5) {
+        activeDeckAction = 'elevator';
+        setDeckPrompt('[E]', 'CN TOWER ELEVATOR (ENTER)');
+        return;
+      }
+      if (dEwDoor > 8.0) closeElevatorPanel();
+      hideDeckPrompt();
+      return;
+    }
+
+    if (dElev < elevCallR && [342, 348, 354].some(y => Math.abs(feet - y) < 0.8)) {
       activeDeckAction = 'elevator';
       setDeckPrompt('[E]', 'CN TOWER ELEVATOR');
       return;
@@ -6978,11 +6991,6 @@ function updateObservationDeck(dt) {
     // Only auto-close if player has walked away (> 8m)
     if (dElev > 8.0) {
       closeElevatorPanel();
-    }
-
-    if (state.deckFloor === 4) {
-      hideDeckPrompt();
-      return;
     }
 
     if (state.deckFloor === 2 && city.cnElevator.viewfinders && !state.telescopeActive) {
@@ -7675,7 +7683,7 @@ let mouseSensitivity = IS_WINDOWS ? 0.0020 : 0.0024;
 try {
   const savedSens = parseFloat(localStorage.getItem('fod_sens') || '');
   if (Number.isFinite(savedSens) && savedSens >= 0.0006 && savedSens <= 0.008) mouseSensitivity = savedSens;
-} catch (_) {}
+} catch (_) { }
 
 // Request Pointer Lock with unadjustedMovement on Windows Chrome/Edge (bypasses erratic Windows touchpad acceleration!)
 function requestSafePointerLock(el) {
@@ -7683,10 +7691,10 @@ function requestSafePointerLock(el) {
   try {
     const res = el.requestPointerLock({ unadjustedMovement: true });
     if (res && typeof res.catch === 'function') {
-      res.catch(() => { try { el.requestPointerLock(); } catch (_) {} });
+      res.catch(() => { try { el.requestPointerLock(); } catch (_) { } });
     }
   } catch (_) {
-    try { el.requestPointerLock(); } catch (_) {}
+    try { el.requestPointerLock(); } catch (_) { }
   }
 }
 
@@ -11493,7 +11501,7 @@ window.addEventListener('resize', () => {
       return;
     }
     let meta = null;
-    try { meta = JSON.parse(localStorage.getItem('fod_bench_meta') || 'null'); } catch (_) {}
+    try { meta = JSON.parse(localStorage.getItem('fod_bench_meta') || 'null'); } catch (_) { }
     const gpuShort = cleanGpuName(window.FOD_HW && window.FOD_HW.gpu);
     if (meta && meta.tier === tier && meta.mode === 'bench') {
       statusEl.innerText = `✓ OPTIMAL: ${tierNames[tier]} (${meta.rawMs} ms/f • ${meta.fps} FPS • ${Math.round((meta.dpr || _adaptivePr) * 100)}% RES)`;
@@ -11512,7 +11520,7 @@ window.addEventListener('resize', () => {
       localStorage.setItem('fod_quality', next);
       localStorage.removeItem('fod_dpr');
       localStorage.setItem('fod_bench_meta', JSON.stringify({ mode: 'manual', tier: next, at: Date.now() }));
-    } catch (_) {}
+    } catch (_) { }
     if (next === tier) {
       _adaptivePr = IS_LITE_HW ? 0.85 : (IS_BALANCED_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35));
       renderer.setPixelRatio(_adaptivePr);
@@ -11530,7 +11538,7 @@ window.addEventListener('resize', () => {
       localStorage.removeItem('fod_quality');
       localStorage.removeItem('fod_dpr');
       localStorage.removeItem('fod_bench_meta');
-    } catch (_) {}
+    } catch (_) { }
     const url = new URL(window.location.href);
     url.searchParams.delete('quality');
     window.location.href = url.toString();
@@ -11671,7 +11679,7 @@ window.addEventListener('resize', () => {
         localStorage.setItem('fod_quality', bestTier);
         localStorage.setItem('fod_dpr', String(bestDpr));
         localStorage.setItem('fod_bench_meta', JSON.stringify(meta));
-      } catch (_) {}
+      } catch (_) { }
 
       if (progBar) progBar.style.width = '100%';
 
@@ -11737,7 +11745,7 @@ window.addEventListener('resize', () => {
     if (e.code === 'Minus' || e.code === 'Equal') {
       const mult = e.code === 'Equal' ? 1.18 : 0.85;
       mouseSensitivity = Math.max(0.0007, Math.min(0.0065, mouseSensitivity * mult));
-      try { localStorage.setItem('fod_sens', String(mouseSensitivity)); } catch (_) {}
+      try { localStorage.setItem('fod_sens', String(mouseSensitivity)); } catch (_) { }
       const pct = Math.round((mouseSensitivity / 0.0022) * 100);
       if (typeof showAnnouncement === 'function') showAnnouncement(`TRACKPAD / MOUSE SENSITIVITY: ${pct}%`, 1200);
     }

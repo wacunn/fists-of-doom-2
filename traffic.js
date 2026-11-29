@@ -1419,7 +1419,8 @@
 
     function streetcarGong(dist) {
       if (!audio || !audio.ctx || audio.isMuted) return;
-      const ctx = audio.ctx, t0 = ctx.currentTime, vol = 0.25 / (1 + dist / 15);
+      if (dist > 48) return;
+      const ctx = audio.ctx, t0 = ctx.currentTime, vol = 0.22 / (1 + dist / 12);
       [0, 0.22].forEach(off => {
         const t = t0 + off;
         [1318, 1975].forEach((f, k) => {
@@ -1804,8 +1805,9 @@
           if (sc.timer <= 0) {
             sc.mode = 'run';
             if (!isUndergroundOrIsland && sc.gongCd <= 0) {
-              streetcarGong(Math.hypot(sc.vx - P.x, sc.vz - P.z));
-              sc.gongCd = 4;
+              const scDist3 = Math.hypot(sc.vx - P.x, P.y, sc.vz - P.z);
+              if (scDist3 < 45) streetcarGong(scDist3);
+              sc.gongCd = 6;
             }
           }
         }
@@ -1900,18 +1902,20 @@
           const R = p.isPlayer ? 0.45 : 0.5;
           if (Math.abs(_relA.f) > hx + R || Math.abs(_relA.l) > hz + R) continue;
           if (p.isPlayer && city.isInsidePeaceZone(p.x, p.z)) continue;
-          if (sc.speed > 3 && sc.hitCd <= 0) {
+          const isPeacefulCitizen = !p.isPlayer && p.enemy && p.enemy.isCitizen;
+          if (!isPeacefulCitizen && sc.speed > 4.2 && sc.hitCd <= 0) {
             const side = _relA.l >= 0 ? 1 : -1;
             const kx = sc.fx * sc.speed * 1.1 + -sc.fz * side * 4, kz = sc.fz * sc.speed * 1.1 + sc.fx * side * 4;
             const dmg = Math.round(12 + sc.speed * 3);
             if (p.isPlayer) ctx.onHitPlayer(dmg, kx, kz, sc);
             else ctx.onHitEnemy(p.enemy, dmg * 2, kx * 1.3, kz * 1.3, sc);
-            crunch(); streetcarGong(0);
-            sc.hitCd = 0.8; sc.gongCd = 3; sc.speed *= 0.5;
+            const scDist3 = Math.hypot(sc.vx - P.x, P.y, sc.vz - P.z);
+            crunch(scDist3); streetcarGong(scDist3);
+            sc.hitCd = 0.9; sc.gongCd = 5; sc.speed *= 0.45;
           } else {
             const pf = hx + R - Math.abs(_relA.f), pl = hz + R - Math.abs(_relA.l);
-            if (pl < pf) { const s = (_relA.l >= 0 ? 1 : -1) * pl; ctx.pushOut(p, -sc.fz * s, sc.fx * s); }
-            else { const s = (_relA.f >= 0 ? 1 : -1) * pf; ctx.pushOut(p, sc.fx * s, sc.fz * s); }
+            if (pl < pf) { const s = (_relA.l >= 0 ? 1 : -1) * (pl + 0.15); ctx.pushOut(p, -sc.fz * s, sc.fx * s); }
+            else { const s = (_relA.f >= 0 ? 1 : -1) * (pf + 0.15); ctx.pushOut(p, sc.fx * s, sc.fz * s); }
           }
         }
       }
@@ -2011,19 +2015,25 @@
       osc.start(); osc2.start();
       engine = { osc, osc2, gain, filt };
     }
+    let globalHonkCd = 0;
+    let globalCrunchCd = 0;
     function honk(dist) {
       if (!audio || !audio.ctx || audio.isMuted) return;
-      const ctx = audio.ctx, t = ctx.currentTime, vol = 0.22 / (1 + dist / 12);
-      [415, 523].forEach(f => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'square'; o.frequency.value = f;
+      if (dist > 36 || globalHonkCd > 0) return;
+      globalHonkCd = 6.0;
+      const ctx = audio.ctx, t = ctx.currentTime, vol = 0.13 / (1 + dist / 8);
+      [392, 494].forEach(f => {
+        const o = ctx.createOscillator(), filt = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.value = f;
+        filt.type = 'lowpass'; filt.frequency.value = 1250;
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02);
-        g.gain.setValueAtTime(vol, t + 0.32); g.gain.linearRampToValueAtTime(0, t + 0.38);
-        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.4);
+        g.gain.setValueAtTime(vol, t + 0.24); g.gain.linearRampToValueAtTime(0, t + 0.30);
+        o.connect(filt); filt.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.32);
       });
     }
     function whoosh(dist, speed) {
       if (!audio || !audio.ctx || audio.isMuted) return;
+      if (dist > 14) return;
       const ctx = audio.ctx, t = ctx.currentTime, len = 0.7;
       const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
       if (!buf || typeof buf.getChannelData !== 'function') return;
@@ -2031,11 +2041,13 @@
       for (let i = 0; i < data.length; i++) { const k = i / data.length; data[i] = (rnd() * 2 - 1) * Math.sin(Math.PI * k) * (1 - k * 0.5); }
       const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(300, t + len);
-      g.gain.value = Math.min(0.3, speed / 50) / (1 + dist / 4);
+      g.gain.value = Math.min(0.24, speed / 55) / (1 + dist / 4);
       src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t);
     }
-    function crunch() {
+    function crunch(dist) {
       if (!audio || !audio.ctx || audio.isMuted) return;
+      if ((dist !== undefined && dist > 24) || globalCrunchCd > 0) return;
+      globalCrunchCd = 1.2;
       if (audio.playImpact) audio.playImpact('heavy');
     }
 
@@ -2094,6 +2106,8 @@
 
     function update(dt, ctx) {
       dt = Math.min(dt, 0.05);
+      globalHonkCd = Math.max(0, globalHonkCd - dt);
+      globalCrunchCd = Math.max(0, globalCrunchCd - dt);
       const P = ctx.player.pos;
 
       // Update Toronto Traffic Signals (12.5 Hz + dirty-checked GPU color buffer uploads)
@@ -2191,9 +2205,9 @@
 
           // ---- look ahead: cars + streetcars + people in our path ----
           const L = c.design.L * c.lenScale;
-          const look = Math.max(9, Math.min(28, 5 + c.speed * 1.7));
+          const look = Math.max(14, Math.min(34, 7 + c.speed * 2.1));
           const maxCarLook2 = (look + 12) * (look + 12);
-          let gap = Infinity, personAhead = false, queueBlocking = false;
+          let gap = Infinity, personAhead = false, anyPersonAhead = false, queueBlocking = false;
           if (c.ghost <= 0) {
             for (let oi = 0; oi < cars.length; oi++) {
               const o = cars[oi];
@@ -2272,9 +2286,9 @@
             const p = peoplePool[pi];
             if (c.ghost > 0 && !p.isPlayer) continue;
             relInto(c, p.x, p.z, _relA);
-            if (_relA.f > 0 && _relA.f < look && Math.abs(_relA.l) < c.design.W * 0.5 + 0.7) {
-              const g = _relA.f - L * 0.5 - 0.4;
-              if (g < gap) { gap = g; personAhead = !!p.isPlayer; }
+            if (_relA.f > 0 && _relA.f < look && Math.abs(_relA.l) < c.design.W * 0.5 + 1.05) {
+              const g = _relA.f - L * 0.5 - 0.55;
+              if (g < gap) { gap = g; anyPersonAhead = true; personAhead = !!p.isPlayer; }
             }
           }
 
@@ -2300,21 +2314,24 @@
             }
           }
 
-          // ---- speed control (simple intelligent-driver model) ----
+          // ---- speed control (intelligent driver model with decisive braking for ALL pedestrians & streetcars) ----
           const limit = c.road.limit;
           let target = limit;
-          if (gap < Infinity) target = Math.min(limit, Math.max(0, (gap - 2.8) * 1.1));
+          if (gap < Infinity) target = Math.min(limit, Math.max(0, (gap - 2.6) * 1.1));
           if (c.holdAtJunction) target = 0;
-          const maxDecel = streetcarAhead ? 24.0 : 9.0; // emergency brake harder for streetcars
+          const maxDecel = (streetcarAhead || anyPersonAhead) ? 26.0 : 11.0;
           c.speed += Math.max(-maxDecel * dt, Math.min(3.2 * dt, target - c.speed));
           if (c.holdAtJunction) c.speed = 0;
-          if (streetcarAhead) {
-            c.speed = Math.min(c.speed, Math.sqrt(Math.max(0, 2 * 14 * Math.max(0, gap - 2.0))));
-            if (gap <= 2.0) c.speed = 0;
+          if (streetcarAhead || anyPersonAhead) {
+            c.speed = Math.min(c.speed, Math.sqrt(Math.max(0, 2 * 18 * Math.max(0, gap - 1.5))));
+            if (gap <= 1.7) c.speed = 0;
           }
           c.speed = Math.max(0, c.speed);
           c.braking = target < c.speed - 0.5 || (c.speed < 0.5 && gap < 6) || !!c.holdAtJunction;
-          if (personAhead && gap < 10 && c.speed > 2 && c.honkCd <= 0) { honk(Math.hypot(c.vx - P.x, c.vz - P.z)); c.honkCd = 2.5; }
+          const carDist3 = Math.hypot(c.vx - P.x, (c.road.y || 0) - P.y, c.vz - P.z);
+          if (personAhead && gap < 8.5 && c.speed > 3.5 && c.honkCd <= 0 && !isPlayerSky && !isPlayerUnderground) {
+            honk(carDist3); c.honkCd = 7.0;
+          }
 
           c.waitingForStreetcar = streetcarAhead || queueBlocking || !!c.holdAtJunction;
           let relocatedWait = false;
@@ -2369,30 +2386,32 @@
             if (Math.abs(_relA.f) > hx + R || Math.abs(_relA.l) > hz + R) continue;
             if (p.isPlayer && p.y - 1.7 > c.design.H - 0.1) continue;          // jumped over it!
             if (p.isPlayer && city.isInsidePeaceZone(p.x, p.z)) continue;
-            const fast = c.speed > 3;
+            const isPeacefulCitizen = !p.isPlayer && p.enemy && p.enemy.isCitizen;
+            const fast = c.speed > 4.2 && !isPeacefulCitizen;
             if (fast && c.hitCd <= 0) {
               const side = _relA.l >= 0 ? 1 : -1;
               const kx = c.fx * c.speed * 0.95 + -c.fz * side * 3, kz = c.fz * c.speed * 0.95 + c.fx * side * 3;
               const dmg = Math.round(8 + c.speed * 2.4);
               if (p.isPlayer) ctx.onHitPlayer(dmg, kx, kz, c);
               else ctx.onHitEnemy(p.enemy, dmg * 2, kx * 1.3, kz * 1.3, c);
-              crunch();
-              c.hitCd = 0.6;
-              c.speed *= 0.35;                 // the impact slows the car hard...
-              c.honkCd = 0; honk(0);           // ...and the driver leans on the horn
-              c.honkCd = 3;
-            } else if (!fast) {
-              // slow contact: car is solid, push the person out the shortest way
+              if (!isPlayerSky && !isPlayerUnderground) {
+                crunch(carDist3);
+                if (c.honkCd <= 0) { honk(carDist3); c.honkCd = 7.0; }
+              }
+              c.hitCd = 0.8;
+              c.speed *= 0.25;
+            } else {
+              // slow contact or peaceful pedestrian yield: stop car & gently step person clear of bumper
+              if (isPeacefulCitizen) c.speed = Math.min(c.speed, 0.8);
               const pf = hx + R - Math.abs(_relA.f), pl = hz + R - Math.abs(_relA.l);
-              if (pl < pf) { const s = (_relA.l >= 0 ? 1 : -1) * pl; ctx.pushOut(p, -c.fz * s, c.fx * s); }
-              else { const s = (_relA.f >= 0 ? 1 : -1) * pf; ctx.pushOut(p, c.fx * s, c.fz * s); }
+              if (pl < pf) { const s = (_relA.l >= 0 ? 1 : -1) * (pl + 0.2); ctx.pushOut(p, -c.fz * s, c.fx * s); }
+              else { const s = (_relA.f >= 0 ? 1 : -1) * (pf + 0.2); ctx.pushOut(p, c.fx * s, c.fz * s); }
             }
           }
 
-          // pass-by whoosh
-          const dP = Math.hypot(c.vx - P.x, c.vz - P.z);
-          if (dP < 6 && c.speed > 8 && c.whooshCd <= 0) { whoosh(dP, c.speed); c.whooshCd = 1.5; }
-          if (dP < nearest) { nearest = dP; nearestSpeed = c.speed; }
+          // pass-by whoosh & nearest-car engine distance (full 3D distance including vertical height!)
+          if (!isPlayerSky && !isPlayerUnderground && carDist3 < 6 && c.speed > 8 && c.whooshCd <= 0) { whoosh(carDist3, c.speed); c.whooshCd = 2.0; }
+          if (carDist3 < nearest) { nearest = carDist3; nearestSpeed = c.speed; }
 
           if (writeCar(c, updateBeams)) anyTailDirty = true;
         }
@@ -2420,14 +2439,14 @@
         blobs.instanceMatrix.needsUpdate = true;
         if (anyTailDirty && tailGlow.instanceColor) tailGlow.instanceColor.needsUpdate = true;
 
-        // Accessible Pedestrian Signal (APS) Audio chirp
+        // Accessible Pedestrian Signal (APS) Audio chirp (strictly silent when high in CN Tower or underground!)
         pedAudioTimer += dt;
-        if (pedAudioTimer >= 1.15) {
+        if (pedAudioTimer >= 1.15 && !isPlayerSky && !isPlayerUnderground) {
           pedAudioTimer = 0;
-          let nearDist = 32, nearSig = null;
+          let nearDist = 28, nearSig = null;
           for (let si = 0; si < signals.length; si++) {
             const s = signals[si];
-            const d = Math.hypot(s.x - P.x, s.z - P.z);
+            const d = Math.hypot(s.x - P.x, P.y, s.z - P.z);
             if (d < nearDist) { nearDist = d; nearSig = s; }
           }
           if (nearSig && nearSig.ped === 'walk') {
@@ -2436,11 +2455,11 @@
         }
       }
 
-      // engine rumble from the nearest car
+      // engine rumble from the nearest car (strictly silent high up in CN Tower, plane, underground, or islands!)
       ensureEngine();
       if (engine) {
         const t = audio.ctx.currentTime;
-        const vol = (onIslands || audio.isMuted) ? 0 : Math.min(0.08, 0.6 / (1 + nearest * nearest * 0.05)) * (0.4 + nearestSpeed / 14);
+        const vol = (onIslands || isPlayerSky || isPlayerUnderground || audio.isMuted) ? 0 : Math.min(0.08, 0.6 / (1 + nearest * nearest * 0.05)) * (0.4 + nearestSpeed / 14);
         engine.gain.gain.setTargetAtTime(vol, t, 0.15);
         engine.osc.frequency.setTargetAtTime(38 + nearestSpeed * 4.2, t, 0.2);
         engine.osc2.frequency.setTargetAtTime(38 + nearestSpeed * 4.2, t, 0.2);
