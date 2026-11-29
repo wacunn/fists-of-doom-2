@@ -1191,6 +1191,14 @@ const renderer = new THREE.WebGLRenderer({ antialias: !IS_PERF_HW, powerPreferen
 renderer.setSize(window.innerWidth, window.innerHeight);
 // Cap pixel ratio cleanly: 0.85 Lite, 1.0 Windows integrated laptops (e.g. Lenovo Yoga 2.8K), <=1.35 Ultra
 let _adaptivePr = IS_LITE_HW ? 0.85 : (IS_BALANCED_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35));
+try {
+  const _savedTier = localStorage.getItem('fod_quality');
+  const _savedDpr = parseFloat(localStorage.getItem('fod_dpr') || '');
+  const _curTier = (window.FOD_HW && window.FOD_HW.tier) || 'ultra';
+  if (_savedTier === _curTier && Number.isFinite(_savedDpr) && _savedDpr >= 0.70 && _savedDpr <= 1.45) {
+    _adaptivePr = _savedDpr;
+  }
+} catch (_) {}
 renderer.setPixelRatio(_adaptivePr);
 if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = !IS_PERF_HW;
@@ -9727,6 +9735,10 @@ const _kickOff = new THREE.Vector3();
 
 function animate(now) {
   requestAnimationFrame(animate);
+  if (window._fodBenchActive) {
+    lastTime = now;
+    return;
+  }
   initHudAnimCache();
   const hc = _hudAnimCache;
 
@@ -11444,24 +11456,282 @@ window.addEventListener('resize', () => {
   }
 });
 
-// Graphics Tier Badge & Trackpad Sensitivity Hotkeys (- / +)
+// Graphics Tier Badge, Start-Screen Auto-Tune GPU Benchmark & Trackpad Sensitivity Hotkeys (- / +)
 (function initGfxAndSensControls() {
   const badge = document.getElementById('gfx-tier-badge');
+  const statusEl = document.getElementById('gfx-bench-status');
+  const autoBtn = document.getElementById('gfx-autotune-btn');
+  const resetBtn = document.getElementById('gfx-reset-btn');
+  const progWrap = document.getElementById('gfx-bench-progress');
+  const progBar = document.getElementById('gfx-bench-bar');
+  const tierBtns = Array.from(document.querySelectorAll('.perf-tier-btn[data-gfx-tier]'));
+
   const tier = (window.FOD_HW && window.FOD_HW.tier) || 'ultra';
+  const tierNames = { ultra: 'ULTRA', balanced: 'LAPTOP', lite: 'LITE' };
+  const tierLabels = { ultra: '⚡ GFX: ULTRA', balanced: '⚡ GFX: LAPTOP', lite: '⚡ GFX: LITE' };
+
+  function cleanGpuName(raw) {
+    if (!raw) return '';
+    let s = String(raw).replace(/^ANGLE\s*\(/i, '').replace(/\)\s*$/, '');
+    const m = s.match(/(Apple\s+M\d[^,)]*|NVIDIA[^,)]*|GeForce[^,)]*|RTX\s*\d+[^,)]*|GTX\s*\d+[^,)]*|Intel[^,)]*|AMD[^,)]*|Radeon[^,)]*|Qualcomm[^,)]*|Adreno[^,)]*|SwiftShader[^,)]*)/i);
+    if (m) s = m[1];
+    return s.replace(/Direct3D\d+[^,]*/i, '').replace(/vs_\d+_\d+.*/i, '').trim().slice(0, 28);
+  }
+
+  function refreshGfxUI(overrideText, modeClass) {
+    if (badge) {
+      badge.innerText = tierLabels[tier] || '⚡ GFX: AUTO';
+      badge.className = 'tag ' + (tier === 'ultra' ? 'tag-cyan' : (tier === 'balanced' ? 'tag-green' : 'tag-dim'));
+    }
+    tierBtns.forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-gfx-tier') === tier);
+    });
+    if (!statusEl) return;
+    if (overrideText) {
+      statusEl.innerText = overrideText;
+      statusEl.className = 'perf-status' + (modeClass ? (' ' + modeClass) : '');
+      return;
+    }
+    let meta = null;
+    try { meta = JSON.parse(localStorage.getItem('fod_bench_meta') || 'null'); } catch (_) {}
+    const gpuShort = cleanGpuName(window.FOD_HW && window.FOD_HW.gpu);
+    if (meta && meta.tier === tier && meta.mode === 'bench') {
+      statusEl.innerText = `✓ OPTIMAL: ${tierNames[tier]} (${meta.rawMs} ms/f • ${meta.fps} FPS • ${Math.round((meta.dpr || _adaptivePr) * 100)}% RES)`;
+      statusEl.className = 'perf-status ok';
+    } else if (meta && meta.tier === tier && meta.mode === 'manual') {
+      statusEl.innerText = `MANUAL: ${tierNames[tier]}${gpuShort ? ' • ' + gpuShort : ''}`;
+      statusEl.className = 'perf-status';
+    } else {
+      statusEl.innerText = `AUTO: ${tierNames[tier]}${gpuShort ? ' • ' + gpuShort : ''}`;
+      statusEl.className = 'perf-status ok';
+    }
+  }
+
+  function applyManualTier(next) {
+    try {
+      localStorage.setItem('fod_quality', next);
+      localStorage.removeItem('fod_dpr');
+      localStorage.setItem('fod_bench_meta', JSON.stringify({ mode: 'manual', tier: next, at: Date.now() }));
+    } catch (_) {}
+    if (next === tier) {
+      _adaptivePr = IS_LITE_HW ? 0.85 : (IS_BALANCED_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35));
+      renderer.setPixelRatio(_adaptivePr);
+      if (composer) composer.setPixelRatio(_adaptivePr);
+      refreshGfxUI();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('quality', next);
+    window.location.href = url.toString();
+  }
+
+  function resetGfxSettings() {
+    try {
+      localStorage.removeItem('fod_quality');
+      localStorage.removeItem('fod_dpr');
+      localStorage.removeItem('fod_bench_meta');
+    } catch (_) {}
+    const url = new URL(window.location.href);
+    url.searchParams.delete('quality');
+    window.location.href = url.toString();
+  }
+
+  let _benchRunning = false;
+  async function runGraphicsAutoTune(opts) {
+    if (_benchRunning) return null;
+    if (state.inGame && !state.isPaused) return null;
+    _benchRunning = true;
+    const noReload = !!(opts && opts.noReload);
+
+    if (autoBtn) { autoBtn.disabled = true; autoBtn.innerText = '⏳ TESTING GPU...'; }
+    if (progWrap) progWrap.classList.remove('hidden');
+    if (progBar) progBar.style.width = '12%';
+    refreshGfxUI('BENCHMARKING LIVE TORONTO 3D SCENE...', 'busy');
+
+    const savedPos = camera.position.clone();
+    const savedRot = camera.rotation.clone();
+    const savedPr = renderer.getPixelRatio();
+    const nextRaf = () => new Promise((r) => requestAnimationFrame(r));
+
+    window._fodBenchActive = true;
+    try {
+      await nextRaf();
+      const renderOnce = () => {
+        if (composer && getCityTimeOfDay() !== 'day') composer.render(0.016);
+        else renderer.render(scene, camera);
+      };
+
+      // Standard downtown skyline test viewpoint
+      camera.position.set(0, 14, 95);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.set(-0.04, 0, 0);
+
+      // Warmup 3 frames so shader/pipeline is hot
+      for (let w = 0; w < 3; w++) {
+        renderOnce();
+        await nextRaf();
+      }
+      if (progBar) progBar.style.width = '25%';
+
+      // Phase 1: 24 live rAF frames (1x normal workload) -> true real-world FPS & p90 frame time
+      const dts1 = [];
+      let prevT = performance.now();
+      for (let i = 0; i < 24; i++) {
+        await nextRaf();
+        const nowT = performance.now();
+        camera.rotation.y = (i - 12) * 0.032;
+        renderOnce();
+        dts1.push(nowT - prevT);
+        prevT = nowT;
+        if (progBar && (i % 6 === 5)) progBar.style.width = `${25 + Math.round(((i + 1) / 24) * 38)}%`;
+      }
+      dts1.sort((a, b) => a - b);
+      const med1 = dts1[Math.floor(dts1.length * 0.5)] || 16.7;
+      const p90Ms = dts1[Math.floor(dts1.length * 0.9)] || med1;
+      const singleFps = Math.min(120, 1000 / Math.max(1, med1));
+
+      // Phase 2: 14 live rAF frames rendering 2x per frame -> measures GPU headroom above VSync!
+      const dts2 = [];
+      prevT = performance.now();
+      for (let i = 0; i < 14; i++) {
+        await nextRaf();
+        const nowT = performance.now();
+        camera.rotation.y = (i - 7) * 0.04;
+        renderOnce();
+        camera.rotation.y += 0.01;
+        renderOnce();
+        dts2.push(nowT - prevT);
+        prevT = nowT;
+        if (progBar && (i % 4 === 3)) progBar.style.width = `${63 + Math.round(((i + 1) / 14) * 32)}%`;
+      }
+      dts2.sort((a, b) => a - b);
+      const med2 = dts2[Math.floor(dts2.length * 0.5)] || 33.4;
+      const doubleFps = Math.min(120, 1000 / Math.max(1, med2));
+
+      // Decide optimal tier & resolution scale cleanly from real 1x pacing + 2x headroom
+      const isSw = !!(window.FOD_HW && window.FOD_HW.isSoftwareGpu);
+      const isWinInt = !!(window.FOD_HW && window.FOD_HW.isWindows && !/RTX|GTX|Radeon RX|Radeon Pro|Quadro|GeForce/i.test(window.FOD_HW.gpu || ''));
+      let bestTier = tier;
+      let bestDpr = savedPr;
+
+      if (isSw) {
+        bestTier = 'lite';
+        bestDpr = 0.72;
+      } else if (tier === 'ultra') {
+        if (singleFps >= 50 && p90Ms <= 28) {
+          bestTier = 'ultra';
+          bestDpr = Math.min(window.devicePixelRatio || 1, 1.35);
+        } else if (singleFps >= 36) {
+          bestTier = 'balanced';
+          bestDpr = 1.0;
+        } else {
+          bestTier = 'lite';
+          bestDpr = singleFps < 26 ? 0.72 : 0.85;
+        }
+      } else if (tier === 'balanced') {
+        if (singleFps < 42 || p90Ms > 30) {
+          bestTier = 'lite';
+          bestDpr = singleFps < 28 ? 0.72 : 0.85;
+        } else if (!isWinInt && singleFps >= 54 && doubleFps >= 38) {
+          bestTier = 'ultra';
+          bestDpr = Math.min(window.devicePixelRatio || 1, 1.35);
+        } else {
+          bestTier = 'balanced';
+          bestDpr = (singleFps >= 52 && p90Ms <= 25) ? 1.0 : 0.88;
+        }
+      } else {
+        // Currently 'lite'
+        if (singleFps < 45 || p90Ms > 26) {
+          bestTier = 'lite';
+          bestDpr = singleFps < 30 ? 0.72 : 0.85;
+        } else if (!isWinInt && singleFps >= 55 && doubleFps >= 52) {
+          bestTier = 'ultra';
+          bestDpr = Math.min(window.devicePixelRatio || 1, 1.35);
+        } else if (singleFps >= 52 && doubleFps >= 38) {
+          bestTier = 'balanced';
+          bestDpr = 1.0;
+        } else {
+          bestTier = 'lite';
+          bestDpr = 0.85;
+        }
+      }
+      bestDpr = Math.round(bestDpr * 100) / 100;
+
+      const meta = {
+        mode: 'bench',
+        tier: bestTier,
+        dpr: bestDpr,
+        rawMs: +med1.toFixed(1),
+        p90Ms: +p90Ms.toFixed(1),
+        fps: Math.round(singleFps),
+        doubleFps: Math.round(doubleFps),
+        at: Date.now(),
+      };
+      try {
+        localStorage.setItem('fod_quality', bestTier);
+        localStorage.setItem('fod_dpr', String(bestDpr));
+        localStorage.setItem('fod_bench_meta', JSON.stringify(meta));
+      } catch (_) {}
+
+      if (progBar) progBar.style.width = '100%';
+
+      if (bestTier === tier) {
+        _adaptivePr = bestDpr;
+        renderer.setPixelRatio(_adaptivePr);
+        if (composer) composer.setPixelRatio(_adaptivePr);
+        refreshGfxUI(`✓ OPTIMAL: ${tierNames[bestTier]} (${meta.rawMs} ms/f • ${meta.fps} FPS • ${Math.round(bestDpr * 100)}% RES)`, 'ok');
+        setTimeout(() => { if (progWrap) progWrap.classList.add('hidden'); }, 900);
+      } else {
+        refreshGfxUI(`✓ OPTIMAL: ${tierNames[bestTier]} (${meta.rawMs} ms/f • ${meta.fps} FPS) — APPLYING...`, 'ok');
+        if (!noReload) {
+          setTimeout(() => {
+            const url = new URL(window.location.href);
+            url.searchParams.set('quality', bestTier);
+            window.location.href = url.toString();
+          }, 650);
+        }
+      }
+      return meta;
+    } finally {
+      camera.position.copy(savedPos);
+      camera.rotation.copy(savedRot);
+      renderer.setPixelRatio(_adaptivePr);
+      if (composer) composer.setPixelRatio(_adaptivePr);
+      window._fodBenchActive = false;
+      _benchRunning = false;
+      if (autoBtn) { autoBtn.disabled = false; autoBtn.innerText = '⚡ AUTO-TUNE OPTIMAL'; }
+    }
+  }
+  window.runGraphicsAutoTune = runGraphicsAutoTune;
+
+  refreshGfxUI();
+
   if (badge) {
-    const labels = { ultra: '⚡ GFX: ULTRA', balanced: '⚡ GFX: LAPTOP', lite: '⚡ GFX: LITE' };
-    badge.innerText = labels[tier] || '⚡ GFX: AUTO';
-    badge.className = 'tag ' + (tier === 'ultra' ? 'tag-cyan' : (tier === 'balanced' ? 'tag-green' : 'tag-dim'));
     badge.addEventListener('click', (e) => {
       e.stopPropagation();
       const order = ['balanced', 'lite', 'ultra'];
-      const next = order[(order.indexOf(tier) + 1) % order.length];
-      try { localStorage.setItem('fod_quality', next); } catch (_) {}
-      const url = new URL(window.location.href);
-      url.searchParams.set('quality', next);
-      window.location.href = url.toString();
+      applyManualTier(order[(order.indexOf(tier) + 1) % order.length]);
     });
   }
+  if (autoBtn) {
+    autoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      runGraphicsAutoTune();
+    });
+  }
+  tierBtns.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      applyManualTier(btn.getAttribute('data-gfx-tier'));
+    });
+  });
+  if (resetBtn) {
+    resetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetGfxSettings();
+    });
+  }
+
   window.addEventListener('keydown', (e) => {
     if (!state.inGame || state.isPaused || state.telescopeActive || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) return;
     if (e.code === 'Minus' || e.code === 'Equal') {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 — 1-Click Start Screen Hardware Auto-Tune Benchmark & Manual Quality Controls
+- **Start Screen `⚡ AUTO-TUNE OPTIMAL` GPU Benchmark (`index.html`, `styles.css`, `game.js`):**
+  - Added a sleek Graphics & Hardware Auto-Tune strip directly on the Start Screen across all platforms (Windows, macOS, Chromebook, Linux) featuring a 1-click **`⚡ AUTO-TUNE OPTIMAL`** button, manual **`ULTRA` / `LAPTOP` / `LITE`** selector pills, and **`↺ RESET`** to restore automatic hardware defaults.
+  - Runs a ~1.2s live GPU benchmark right on the real Toronto 3D scene (3×4 off-VSync GPU-flushed frames via `gl.readPixels` sync + 18 live display pacing frames), calibrates optimal tier + resolution scaling (`fod_quality`, `fod_dpr`, `fod_bench_meta` persisted in `localStorage`), and applies immediately with zero reload if already on the optimal tier.
+
 ## 2.5.0 — Windows Laptop / Lenovo Yoga GPU, VRAM & Precision Trackpad Optimization
 - **Windows Integrated GPU Auto-Tiering & ~60% VRAM Reduction (`city.js`, `realism_v2.js`, `game.js`, `styles.css`, `launch.py`, `index.html`):**
   - Added live WebGL `UNMASKED_RENDERER_WEBGL` GPU probing in `FOD_HW` with 3 tiers (`ultra` / `balanced` / `lite`), automatically selecting **`balanced` (`⚡ GFX: LAPTOP`)** on Windows integrated GPUs (Lenovo Yoga Intel UHD / Iris Xe / Arc / AMD Radeon iGPU / Qualcomm Adreno) and **`lite`** on SwiftShader/Chromebooks while keeping **`ultra`** 100% untouched on Apple Silicon Macs and Windows RTX/RX GPUs.
