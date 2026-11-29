@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.0.1 — Smooth Always-Run Movement Hotfix
+- **Fixed Jerky `W`/WASD Movement (`game.js`):** Fixed a `ReferenceError` (`isSprinting is not defined`) on the view-bobbing line in `updatePlayer()` left over from removing the `Shift`-sprint requirement, which had interrupted rendering while holding movement keys. Movement with `W/A/S/D` is now buttery-smooth at 60 FPS, and the minimap goal arrow now matches the corrected heading direction.
+
 ## 3.0.0 — "Save Toronto" Gameplay Overhaul (Dynamic Citizen Rescues, Alien Spaceships, Boss Monsters, Street-Hailed Beck Cabs, Always-Run & 10 NPC Hero Allies)
 - **Replaced Colored Box Missions with Dynamic City Rescues (`game.js`, `index.html`, `realism_v2.js`):**
   - Removed all static loot crates and "Get the Colored Box" missions; unlocked the full 4-move martial-arts arsenal (`Jab`, `Hook`, `Kick`, `Jump Slam`) immediately and replaced `CRATES SMASHED` with `CITIZENS SAVED`.

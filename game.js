@@ -9841,8 +9841,8 @@ function updateArmsRig(dt) {
   vm.wasGrounded = player.isGrounded;
   vm.landDip *= Math.exp(-dt * 9);
 
-  // --- Walk / sprint bob (figure-eight) + breathing ---
-  const sprinting = keys['ShiftLeft'] || keys['ShiftRight'];
+  // --- Run bob (figure-eight) + breathing ---
+  const sprinting = true;
   const bobAmt = Math.min(1, Math.abs(Math.sin(player.bobTimer)) + Math.abs(Math.cos(player.bobTimer))) * (player.bobTimer > 0.05 ? 1 : 0);
   const bobX = Math.sin(player.bobTimer * 0.5) * 0.012 * bobAmt;
   const bobY = -Math.abs(Math.sin(player.bobTimer * 0.5)) * 0.016 * bobAmt;
@@ -10386,14 +10386,14 @@ function animate(now) {
         const mDist = Math.round(Math.hypot(player.pos.x - missionState.pos.x, player.pos.z - missionState.pos.z));
         const dx = missionState.pos.x - player.pos.x;
         const dz = missionState.pos.z - player.pos.z;
-        const relAngle = Math.atan2(dx, dz) - player.yaw;
-        const norm = (relAngle + Math.PI) % (Math.PI * 2) - Math.PI;
+        const rawRel = Math.atan2(-dx, -dz) - player.yaw;
+        const norm = Math.atan2(Math.sin(rawRel), Math.cos(rawRel));
         let arrow = '↑';
         if (norm > Math.PI * 0.75 || norm < -Math.PI * 0.75) arrow = '↓';
-        else if (norm > Math.PI * 0.25) arrow = '→';
-        else if (norm < -Math.PI * 0.25) arrow = '←';
-        else if (norm > 0.1) arrow = '↗';
-        else if (norm < -0.1) arrow = '↖';
+        else if (norm > Math.PI * 0.25) arrow = '←';
+        else if (norm < -Math.PI * 0.25) arrow = '→';
+        else if (norm > 0.14) arrow = '↖';
+        else if (norm < -0.14) arrow = '↗';
 
         const shortName = missionState.landmark.name.length > 10 ? missionState.landmark.name.slice(0, 9) + '.' : missionState.landmark.name;
         const nextLabel = `${shortName.toUpperCase()}:`;
@@ -10588,11 +10588,9 @@ function updatePlayer(dt) {
     state.peamealBoostTimer = Math.max(0, state.peamealBoostTimer - dt);
   }
 
-  const aiActive = window.aiCopilot && window.aiCopilot.isActive;
-  // Always-run by default across Toronto! Holding Shift optionally slows down for scenic strolling.
-  const isSlowWalk = !aiActive && (keys['ShiftLeft'] || keys['ShiftRight']) && !state.isBerserk && !(state.peamealBoostTimer > 0);
+  // Always-run across Toronto (holding W/A/S/D always runs smoothly at full speed!)
   const peamealMult = (state.peamealBoostTimer > 0) ? 1.40 : (state.isBerserk ? 1.15 : 1.0);
-  const curSpeed = (isSlowWalk ? (player.walkSpeed || 5.4) : player.speed) * peamealMult;
+  const curSpeed = player.speed * peamealMult;
 
   // Jump
   if (keys['Space'] && player.isGrounded) {
@@ -10679,7 +10677,7 @@ function updatePlayer(dt) {
   }
 
   if (isMoving && player.isGrounded) {
-    player.bobTimer += dt * (isSprinting ? 16 : 10);
+    player.bobTimer += dt * 14;
   } else {
     player.bobTimer *= 0.8;
   }
