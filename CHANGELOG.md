@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0 — "Save Toronto" Gameplay Overhaul (Dynamic Citizen Rescues, Alien Spaceships, Boss Monsters, Street-Hailed Beck Cabs, Always-Run & 10 NPC Hero Allies)
+- **Replaced Colored Box Missions with Dynamic City Rescues (`game.js`, `index.html`, `realism_v2.js`):**
+  - Removed all static loot crates and "Get the Colored Box" missions; unlocked the full 4-move martial-arts arsenal (`Jab`, `Hook`, `Kick`, `Jump Slam`) immediately and replaced `CRATES SMASHED` with `CITIZENS SAVED`.
+  - Pure heroic wins with **zero failure stakes**: Toronto stays mostly calm and citizen-filled (only 2–4 stray troublemakers outside active emergencies), while Distress Calls erupt across 16 iconic Toronto landmarks with minimap beacons and sky flares.
+  - **Robots & Aliens Chase Fleeing Citizens:** Distressed Torontonians sprint away waving their arms (`HELP!!`) while attackers actively pursue them — step in to fight them off, earn Hero Ranks (*City Protector → Street Defender → Downtown Guardian → Shield of the 6ix → Legend of Toronto*), and watch rescued citizens cheer (`SAVED! THANKS!`).
+- **Skyline Alien Spaceships & Tougher Boss Monsters (`game.js`):**
+  - **Alien Dropship Incursions:** Sculpted 3D glowing alien saucers visibly glide across the Toronto skyline above the towers, hover overhead with a shimmering tractor beam, and beam alien abductors straight down to the street; clear the squad to watch the saucer spark and warp away.
+  - **Boss Monster Sieges (every 3rd emergency):** Massive 2.55x-scale City Bosses (*Goliath Siege-Bot* & *Xeno Overlord*) descend from a Mothership with a live Boss Health Bar and telegraphed shockwave ground slams you jump (`Space`) to dodge.
+- **Organic Roaming Beck Taxi Street-Hailing (`traffic.js`, `game.js`):**
+  - Reduced roaming Beck Taxis to a realistic scarce share (~5% of downtown traffic) so spotting one feels like a true *"OMG! YES! A cab!"* moment.
+  - Hail any passing Beck Taxi you spot nearby with `[E]` — the cab brakes to a stop and offers **`🚨 Close to Emergency`** (dropping you safely ~85–100m out so the cabbie doesn't drive into a laser beam!) plus classic Toronto landmarks.
+- **Always-Run Movement (`game.js`):**
+  - Removed the need to hold `Shift` to sprint across the massive Toronto map — brisk hero running (`11.8 m/s`) is now always on by default (holding `Shift` optionally slows to a scenic stroll).
+- **10 Multiplayer-Aware NPC Hero Allies (`game.js`, `realism_v2.js`):**
+  - Added 10 named Toronto Defender NPC Heroes (*Captain 6ix, Spadina Striker, Bloor Blitz, Queen W Vanguard*, etc.) with cyan minimap dots and hero combat AI who rally to active emergencies and battle alongside you — automatically replaced 1-for-1 as human friends join in Multiplayer Co-op!
+
 ## 2.10.0 — Full Toronto City Walkthrough Polish (Historic Masonry, 3D TORONTO Sign, Chinatown, Sugar Beach, Berczy Park, Trinity Bellwoods, Grange Park & Music Garden)
 - **Historic Masonry & Architectural Facade Scale Fix (`city.js`):**
   - Re-authored `makeSandstoneRomanesqueTexture`, `makeHistoricBrickTexture`, and `makeGothicStoneTexture` with realistic architectural proportions (3 properly scaled tall Romanesque/Victorian/Gothic arched windows per tile instead of overly tiled microscopic grids) and authentic warm buff-grey Gothic limestone on **St. Michael's Cathedral Basilica** & **Metropolitan United Church**, dramatically improving **Old City Hall**, **Massey Hall**, **Ed Mirvish Theatre**, **Hudson's Bay**, and **Chinatown**.

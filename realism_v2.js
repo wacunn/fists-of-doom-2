@@ -1356,16 +1356,28 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     }
 
     let accent = '#ef4444';
-    let label = 'COMBAT UNIT';
+    let label = 'ROGUE ROBOT';
     if (isStaggered) {
       accent = '#facc15';
-      label = 'STUNNED';
+      label = 'STUNNED!';
+    } else if (kind === 'hero') {
+      accent = '#38bdf8';
+      label = 'HERO ALLY';
+    } else if (kind === 'boss') {
+      accent = '#f59e0b';
+      label = 'CITY BOSS';
+    } else if (kind === 'distressed') {
+      accent = '#fb923c';
+      label = 'HELP!!';
+    } else if (kind === 'saved') {
+      accent = '#34d399';
+      label = 'SAVED! THANKS!';
     } else if (kind === 'civilian') {
       accent = '#22c55e';
       label = 'CITIZEN';
     } else if (kind === 'snatcher') {
       accent = isUnmasked ? '#f43f5e' : '#a855f7';
-      label = isUnmasked ? 'XENO HOSTILE' : 'SUSPECT';
+      label = isUnmasked ? 'ALIEN HOSTILE' : 'SUSPECT';
     }
 
     npCtx.lineWidth = 3;

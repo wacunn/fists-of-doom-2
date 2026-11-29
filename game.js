@@ -1028,70 +1028,70 @@ const DIFFICULTY_CONFIGS = {
   easy: {
     key: 'easy',
     name: 'EASY',
-    sub: 'TOURIST (75% CITIZENS)',
+    sub: 'LIGHT PATROL (CALM CITY)',
     tagClass: 'tag-green',
-    targetEnemies: 50,
-    civilianRatio: 0.75,
-    robotRatio: 0.18,
-    snatcherRatio: 0.07,
+    targetEnemies: 38,
+    civilianRatio: 0.96,
+    robotRatio: 0.03,
+    snatcherRatio: 0.01,
     hpMult: 0.85,
     speedMult: 0.9,
     damageMult: 0.7,
     attackCooldownMult: 1.3,
     aggroDist: 28,
-    spawnInterval: 4.5,
-    maxAlive: 50
+    spawnInterval: 6.0,
+    maxAlive: 44
   },
   medium: {
     key: 'medium',
     name: 'MEDIUM',
-    sub: 'DEFENDER (50% CITIZENS)',
+    sub: 'CITY DEFENDER (BALANCED)',
     tagClass: 'tag-cyan',
-    targetEnemies: 55,
-    civilianRatio: 0.50,
-    robotRatio: 0.35,
-    snatcherRatio: 0.15,
+    targetEnemies: 42,
+    civilianRatio: 0.94,
+    robotRatio: 0.04,
+    snatcherRatio: 0.02,
     hpMult: 1.0,
     speedMult: 1.0,
     damageMult: 1.0,
     attackCooldownMult: 1.0,
-    aggroDist: 35,
-    spawnInterval: 3.5,
-    maxAlive: 55
+    aggroDist: 34,
+    spawnInterval: 5.0,
+    maxAlive: 50
   },
   hard: {
     key: 'hard',
     name: 'HARD',
-    sub: 'INVASION (25% CITIZENS)',
+    sub: 'ALIEN INVASION (TOUGH)',
     tagClass: 'tag-yellow',
-    targetEnemies: 65,
-    civilianRatio: 0.25,
-    robotRatio: 0.50,
-    snatcherRatio: 0.25,
+    targetEnemies: 46,
+    civilianRatio: 0.90,
+    robotRatio: 0.06,
+    snatcherRatio: 0.04,
     hpMult: 1.35,
     speedMult: 1.15,
-    damageMult: 1.4,
-    attackCooldownMult: 0.8,
-    aggroDist: 48,
-    spawnInterval: 2.2,
-    maxAlive: 65
+    damageMult: 1.35,
+    attackCooldownMult: 0.85,
+    aggroDist: 44,
+    spawnInterval: 4.0,
+    maxAlive: 54
   },
   impossible: {
     key: 'impossible',
     name: 'IMPOSSIBLE',
-    sub: 'OVERRUN (10% CITIZENS)',
+    sub: 'SIEGE OF THE 6IX (BRUTAL)',
     tagClass: 'tag-red',
-    targetEnemies: 88,
-    civilianRatio: 0.10,
-    robotRatio: 0.55,
-    snatcherRatio: 0.35,
+    targetEnemies: 52,
+    civilianRatio: 0.85,
+    robotRatio: 0.09,
+    snatcherRatio: 0.06,
     hpMult: 1.75,
-    speedMult: 1.35,
-    damageMult: 1.9,
-    attackCooldownMult: 0.6,
-    aggroDist: 65,
-    spawnInterval: 1.2,
-    maxAlive: 88
+    speedMult: 1.30,
+    damageMult: 1.75,
+    attackCooldownMult: 0.65,
+    aggroDist: 56,
+    spawnInterval: 3.0,
+    maxAlive: 62
   }
 };
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard', 'impossible'];
@@ -1103,16 +1103,19 @@ const state = {
   maxArmor: 100,
   score: 0,
   kills: 0,
+  citizensSaved: 0,
+  emergenciesCleared: 0,
+  bossesDefeated: 0,
   boxesSmashed: 0,
-  totalBoxes: 8,
+  totalBoxes: 0,
   difficulty: 'medium',
   spawnTimer: 0,
   activeAttack: ATTACKS.JAB,
   unlocked: {
     [ATTACKS.JAB.id]: true,
-    [ATTACKS.HOOK.id]: false,
-    [ATTACKS.KICK.id]: false,
-    [ATTACKS.SLAM.id]: false
+    [ATTACKS.HOOK.id]: true,
+    [ATTACKS.KICK.id]: true,
+    [ATTACKS.SLAM.id]: true
   },
   rage: 0,
   isBerserk: false,
@@ -1478,9 +1481,10 @@ const player = {
   pitch: 0,
   isGrounded: true,
   bobTimer: 0,
-  speed: 7.0,
-  sprintSpeed: 11.5,
-  jumpStrength: 9.0
+  speed: 11.8,        // Always-on Hero Run speed across big Toronto!
+  sprintSpeed: 11.8,
+  walkSpeed: 5.4,     // Optional slow scenic walk when holding Shift
+  jumpStrength: 9.2
 };
 
 // Curated Toronto landmark tour index & initial player spawn
@@ -2030,78 +2034,18 @@ function buildHockeyStickMesh() {
 const hockeyStick = buildHockeyStickMesh();
 armsRig.add(hockeyStick);
 
-// ============================================================================
-// SUPPLY CRATES & EXPLOSIVE BARRELS
-// ============================================================================
+// Legacy static loot crates removed in v3.0.0 — full martial arts arsenal is unlocked immediately
+// and gameplay centers on saving Toronto citizens from robots, alien dropships & boss monsters!
 const crates = [];
-const crateGeo = new THREE.BoxGeometry(1.8, 1.8, 1.8);
-const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.6 });
-
-const crateLocations = [
-  { x: -6, z: -10, loot: 'HOOK', desc: 'BRASS KNUCKLES! UNLOCKED THUNDER HOOK [2]' },
-  { x: 8, z: -10, loot: 'KICK', desc: 'COMBAT BOOTS! UNLOCKED MIGHTY KICK [3 / E]' },
-  { x: 0, z: -30, loot: 'SLAM', desc: 'METEOR GAUNTLET! UNLOCKED JUMP SLAM [4 / JUMP+ATTACK]' },
-  { x: -28, z: -26, loot: 'HEALTH', desc: 'DOUBLE-DOUBLE & HONEY CRULLER! (+50 HP)' },
-  { x: 28, z: -26, loot: 'ARMOR', desc: 'LEAFS VINTAGE GOALIE PADS! (+50 SHIELD)' },
-  { x: -28, z: 26, loot: 'SLAM', desc: 'METEOR ENERGY RECHARGED! (+150 SCORE)' },
-  { x: 28, z: 26, loot: 'HEALTH', desc: 'STREET MEAT HOT DOG & POUTINE! (+50 HP)' },
-  { x: 0, z: 20, loot: 'KICK', desc: 'REINFORCED STEEL BOOTS!' }
-];
-
-state.totalBoxes = crateLocations.length;
+state.totalBoxes = 0;
 
 function spawnCrates() {
   crates.forEach(c => {
     if (c.mesh) scene.remove(c.mesh);
   });
   crates.length = 0;
-
-  let spots = [];
-  if (city) {
-    const pzX = (city.peaceZone ? city.peaceZone.x : city.start.x);
-    const pzZ = (city.peaceZone ? city.peaceZone.z : city.start.z);
-    const pzR = (city.peaceZone ? city.peaceZone.radius : 55);
-
-    const torontoCrateTargets = [
-      { x: pzX + (pzR + 15), z: pzZ + 5, loot: 'HOOK', desc: 'BRASS KNUCKLES! UNLOCKED THUNDER HOOK [2]' },
-      { x: pzX - (pzR + 15), z: pzZ - 5, loot: 'KICK', desc: 'COMBAT BOOTS! UNLOCKED MIGHTY KICK [3 / E]' },
-      { x: pzX + 10, z: pzZ + (pzR + 18), loot: 'SLAM', desc: 'METEOR GAUNTLET! UNLOCKED JUMP SLAM [4 / JUMP+ATTACK]' },
-      { x: pzX - 10, z: pzZ - (pzR + 18), loot: 'HEALTH', desc: 'DOUBLE-DOUBLE & HONEY CRULLER! (+50 HP)' },
-      { x: -160, z: -55, loot: 'ARMOR', desc: 'LEAFS VINTAGE GOALIE PADS! (+50 SHIELD)' },
-      { x: -220, z: -70, loot: 'SLAM', desc: 'METEOR ENERGY RECHARGED! (+150 SCORE)' },
-      { x: -140, z: 120, loot: 'HEALTH', desc: 'STREET MEAT HOT DOG & POUTINE! (+50 HP)' },
-      { x: 40, z: 130, loot: 'KICK', desc: 'REINFORCED STEEL BOOTS!' }
-    ];
-
-    torontoCrateTargets.forEach(target => {
-      let spot = city.findOpenSpot(target.x, target.z, 0, 20, 1.6);
-      if (city.isInsidePeaceZone(spot.x, spot.z)) {
-        spot = city.findOpenSpot(target.x, target.z, 25, 45, 1.6);
-      }
-      spots.push({ x: spot.x, z: spot.z, loot: target.loot, desc: target.desc });
-    });
-  } else {
-    spots = crateLocations;
-  }
-
-  state.totalBoxes = spots.length;
-  const hudBoxesEl = document.getElementById('hud-boxes');
-  if (hudBoxesEl) hudBoxesEl.innerText = `${state.boxesSmashed}/${state.totalBoxes}`;
-  spots.forEach((loc) => {
-    const crate = new THREE.Mesh(crateGeo, crateMat);
-    crate.position.set(loc.x, 0.9, loc.z);
-    crate.castShadow = true;
-    crate.receiveShadow = true;
-    scene.add(crate);
-
-    crates.push({
-      mesh: crate,
-      loot: loc.loot,
-      desc: loc.desc,
-      hp: 40,
-      destroyed: false
-    });
-  });
+  const hudSavedEl = document.getElementById('hud-saved');
+  if (hudSavedEl) hudSavedEl.innerText = String(state.citizensSaved || 0);
 }
 spawnCrates();
 
@@ -2544,6 +2488,20 @@ const SNATCHER_ARCHETYPES = [
   }
 ];
 
+// 10 NPC Hero Allies ("Toronto Defenders") — automatically replaced 1-for-1 by human friends in Multiplayer!
+const HERO_ARCHETYPES = [
+  { name: 'CAPTAIN 6IX',       kind: 'hero', title: 'TORONTO DEFENDER', hp: 320, speed: 6.8, damage: 16, scale: 1.05, skinColor: 0xd9a07b, hairColor: 0x1e293b, vestColor: 0x0284c7, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x1e3a8a, hairStyle: 'bandana', bandanaColor: 0xfacc15 },
+  { name: 'SPADINA STRIKER',   kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.0, damage: 15, scale: 1.00, skinColor: 0xf1c27d, hairColor: 0x111827, vestColor: 0x0ea5e9, pantsColor: 0x1e293b, wrapColor: 0xfacc15, bootColor: 0x0c4a6e, hairStyle: 'spiky' },
+  { name: 'BLOOR BLITZ',       kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.2, damage: 15, scale: 0.98, skinColor: 0x8d5524, hairColor: 0x09090b, vestColor: 0x2563eb, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x172554, hairStyle: 'bandana', bandanaColor: 0x38bdf8 },
+  { name: 'QUEEN W VANGUARD',  kind: 'hero', title: 'TORONTO DEFENDER', hp: 320, speed: 6.9, damage: 16, scale: 1.02, skinColor: 0xf5d0b5, hairColor: 0x7c2d12, vestColor: 0x0369a1, pantsColor: 0x1e293b, wrapColor: 0x22d3ee, bootColor: 0x0f172a, hairStyle: 'topknot' },
+  { name: 'HARBOUR GUARD',     kind: 'hero', title: 'TORONTO DEFENDER', hp: 340, speed: 6.7, damage: 17, scale: 1.07, skinColor: 0xc68642, hairColor: 0x1f2937, vestColor: 0x1d4ed8, pantsColor: 0x0f172a, wrapColor: 0xf59e0b, bootColor: 0x1e3a8a, hairStyle: 'shaved' },
+  { name: 'YONGE FURY',        kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.1, damage: 16, scale: 1.00, skinColor: 0xe0ac69, hairColor: 0x0f172a, vestColor: 0x0891b2, pantsColor: 0x1e293b, wrapColor: 0x38bdf8, bootColor: 0x0c4a6e, hairStyle: 'bandana', bandanaColor: 0xef4444 },
+  { name: 'DANFORTH TITAN',    kind: 'hero', title: 'TORONTO DEFENDER', hp: 350, speed: 6.6, damage: 18, scale: 1.08, skinColor: 0xf3cfb6, hairColor: 0x3b2f2f, vestColor: 0x1e40af, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0x1e293b, hairStyle: 'shaved' },
+  { name: 'ANNEX SHADOW',      kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.3, damage: 15, scale: 0.99, skinColor: 0x6b4423, hairColor: 0x09090b, vestColor: 0x0f766e, pantsColor: 0x0f172a, wrapColor: 0x2dd4bf, bootColor: 0x134e4a, hairStyle: 'spiky' },
+  { name: 'KENSINGTON SPARK',  kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.2, damage: 15, scale: 0.98, skinColor: 0xf5cac3, hairColor: 0xb45309, vestColor: 0x0284c7, pantsColor: 0x1e293b, wrapColor: 0xfbbf24, bootColor: 0x1e3a8a, hairStyle: 'topknot' },
+  { name: 'HIGH PARK WARDEN',  kind: 'hero', title: 'TORONTO DEFENDER', hp: 330, speed: 6.8, damage: 17, scale: 1.04, skinColor: 0xa5694f, hairColor: 0x1c1917, vestColor: 0x1d4ed8, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x0f172a, hairStyle: 'bandana', bandanaColor: 0x22d3ee }
+];
+
 // Alias for legacy references
 const FIGHTER_ARCHETYPES = ROBOT_ARCHETYPES;
 
@@ -2642,6 +2600,7 @@ function getNpcArchMats(kind, archIndex, arch) {
   const isCiv = (kind === 'civilian');
   const isBot = (kind === 'robot');
   const isSnatcher = (kind === 'snatcher');
+  const isHero = (kind === 'hero');
   const pbr = (window.FOD2_PBR && window.FOD2_PBR.getCharacterPbrTextures) ? window.FOD2_PBR.getCharacterPbrTextures() : null;
 
   // High-contrast realistic PBR materials: brushed titanium-silver robots, realistic skinned citizens, dark obsidian aliens
@@ -2693,11 +2652,13 @@ function getNpcArchMats(kind, archIndex, arch) {
   });
 
   const wrapMat = isCiv ? skinMat : new THREE.MeshStandardMaterial({
-    color: isBot ? 0x94a3b8 : 0x261738,
-    map: isBot ? (pbr ? pbr.metalDiff : null) : (pbr ? pbr.alienDiff : null),
-    normalMap: isBot ? (pbr ? pbr.metalNorm : null) : (pbr ? pbr.alienNorm : null),
-    roughness: isBot ? 0.32 : 0.26,
-    metalness: isBot ? 0.75 : 0.45,
+    color: isHero ? (arch.wrapColor || 0x38bdf8) : (isBot ? 0x94a3b8 : 0x261738),
+    emissive: isHero ? (arch.wrapColor || 0x38bdf8) : 0x000000,
+    emissiveIntensity: isHero ? 0.35 : 0.0,
+    map: isBot ? (pbr ? pbr.metalDiff : null) : (isHero ? (pbr ? pbr.leatherDiff : null) : (pbr ? pbr.alienDiff : null)),
+    normalMap: isBot ? (pbr ? pbr.metalNorm : null) : (isHero ? (pbr ? pbr.leatherNorm : null) : (pbr ? pbr.alienNorm : null)),
+    roughness: isBot ? 0.32 : (isHero ? 0.36 : 0.26),
+    metalness: isBot ? 0.75 : (isHero ? 0.45 : 0.45),
     envMapIntensity: 1.15
   });
 
@@ -2870,6 +2831,7 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
   let archList = ROBOT_ARCHETYPES;
   if (kind === 'civilian') archList = CIVILIAN_ARCHETYPES;
   else if (kind === 'snatcher') archList = SNATCHER_ARCHETYPES;
+  else if (kind === 'hero') archList = HERO_ARCHETYPES;
 
   const archIdx = archetypeIndex % archList.length;
   const arch = archList[archIdx];
@@ -2880,6 +2842,7 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
   const isCiv = (kind === 'civilian');
   const isBot = (kind === 'robot');
   const isSnatcher = (kind === 'snatcher');
+  const isHero = (kind === 'hero');
   const skipNameplate = !!(opts && opts.skipNameplate);
 
   const geos = getNpcGeos();
@@ -3247,31 +3210,37 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
     root.add(nameplateSprite);
   }
 
+  let lastNpKind = '';
   function updateNameplate(hp, maxHp, isStaggered) {
     if (!nameplateMaterial) return;
     const isUnmasked = !!(fighterEnemyObj && fighterEnemyObj.unmasked);
-    if (hp === lastNpHp && maxHp === lastNpMaxHp && !!isStaggered === lastNpStagger && isUnmasked === lastNpUnmasked) {
+    const effKind = (fighterEnemyObj && fighterEnemyObj.isCityBoss) ? 'boss'
+      : (fighterEnemyObj && fighterEnemyObj.emergencyDistress) ? 'distressed'
+      : (fighterEnemyObj && fighterEnemyObj.savedCelebrateTimer > 0) ? 'saved'
+      : kind;
+    if (hp === lastNpHp && maxHp === lastNpMaxHp && !!isStaggered === lastNpStagger && isUnmasked === lastNpUnmasked && effKind === lastNpKind) {
       return;
     }
     lastNpHp = hp;
     lastNpMaxHp = maxHp;
     lastNpStagger = !!isStaggered;
     lastNpUnmasked = isUnmasked;
+    lastNpKind = effKind;
 
     const isDefaultFull = (!isStaggered && !isUnmasked && hp >= maxHp);
     if (isDefaultFull) {
       if (dynNpEntry) {
-        nameplateMaterial.map = getSharedFullNameplateTex(kind);
+        nameplateMaterial.map = getSharedFullNameplateTex(effKind);
         releaseDynamicNameplate(dynNpEntry);
         dynNpEntry = null;
       } else {
-        nameplateMaterial.map = getSharedFullNameplateTex(kind);
+        nameplateMaterial.map = getSharedFullNameplateTex(effKind);
       }
       return;
     }
 
     if (!dynNpEntry) dynNpEntry = acquireDynamicNameplate();
-    drawNameplateToCtx(dynNpEntry.ctx, kind, hp, maxHp, !!isStaggered, isUnmasked);
+    drawNameplateToCtx(dynNpEntry.ctx, effKind, hp, maxHp, !!isStaggered, isUnmasked);
     dynNpEntry.tex.needsUpdate = true;
     if (nameplateMaterial.map !== dynNpEntry.tex) {
       nameplateMaterial.map = dynNpEntry.tex;
@@ -3571,6 +3540,8 @@ function populateEnemies() {
     }
     // Pre-populate peaceful commuters across TTC Subway stations & train cars
     populateSubwayCitizens();
+    // Spawn Toronto's 10 NPC Hero Allies (automatically replaced 1-for-1 by friends in Multiplayer!)
+    syncNpcHeroSquad();
   } else {
     const spawns = [
       [-8, -18, 0], [8, -18, 1], [-20, 16, 2], [20, 16, 3],
@@ -3580,6 +3551,63 @@ function populateEnemies() {
       const { kind, archIdx } = pickEnemyTypeForCurrentDifficulty();
       spawnEnemy(x, z, kind, archIdx);
     });
+  }
+}
+
+// ============================================================================
+// 10 NPC HERO ALLIES ("TORONTO DEFENDERS") — REPLACED 1-FOR-1 BY FRIENDS IN CO-OP!
+// ============================================================================
+const NPC_HERO_PATROL_ANCHORS = [
+  [392, -1012], [120, -760], [240, -165], [-230, -335], [765, -490],
+  [-560, -1040], [485, 360], [-210, 325], [-545, -830], [945, -455]
+];
+
+function syncNpcHeroSquad() {
+  if (!city || isNetGuest()) return;
+  const remoteCount = (window.multiplayer && window.multiplayer.remotePlayers) ? window.multiplayer.remotePlayers.size : 0;
+  const targetHeroes = Math.max(0, 10 - remoteCount);
+
+  const currentHeroes = [];
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (e && !e.isDead && e.kind === 'hero') currentHeroes.push(e);
+  }
+
+  // If human friends joined multiplayer, gracefully retire excess NPC Heroes 1-for-1!
+  while (currentHeroes.length > targetHeroes) {
+    const removed = currentHeroes.pop();
+    const idx = enemies.indexOf(removed);
+    if (idx !== -1) enemies.splice(idx, 1);
+    if (removed && removed.rig) disposeFighterRig(removed.rig);
+  }
+
+  // Spawn missing NPC Heroes across downtown Toronto (and close to active emergencies/player)
+  const usedSlots = new Set(currentHeroes.map(h => h.heroSlotIdx));
+  for (let slot = 0; slot < 10 && currentHeroes.length < targetHeroes; slot++) {
+    if (usedSlots.has(slot)) continue;
+    let baseX, baseZ;
+    if (slot < 3 && missionState && missionState.active && missionState.pos) {
+      const a = slot * 2.1 + 0.4;
+      baseX = missionState.pos.x + Math.cos(a) * 26;
+      baseZ = missionState.pos.z + Math.sin(a) * 26;
+    } else if (slot === 3 && player && player.pos && player.pos.z < 650) {
+      baseX = player.pos.x + 18;
+      baseZ = player.pos.z - 16;
+    } else {
+      const anc = NPC_HERO_PATROL_ANCHORS[slot % NPC_HERO_PATROL_ANCHORS.length];
+      baseX = anc[0];
+      baseZ = anc[1];
+    }
+    let sp = city.findOpenSpot(baseX, baseZ, 1, 18, 1.5);
+    if (!sp) sp = { x: baseX, z: baseZ };
+    const hero = spawnEnemy(sp.x, sp.z, 'hero', slot);
+    if (hero) {
+      hero.heroSlotIdx = slot;
+      hero.heroPatrolAnchor = { x: NPC_HERO_PATROL_ANCHORS[slot][0], z: NPC_HERO_PATROL_ANCHORS[slot][1] };
+      hero.heroRallyGroup = (slot < 5); // 5 heroes actively sprint to every emergency, 5 patrol Toronto & help nearby!
+      hero.attackCooldown = 0.85;
+      currentHeroes.push(hero);
+    }
   }
 }
 
@@ -3851,221 +3879,386 @@ function ensureInitialEnemiesLoaded() {
 }
 
 // ============================================================================
-// CITY EXPLORATION MISSIONS (BOXES, GUARDS & LANDMARK GOALS)
+// TORONTO CITY EMERGENCY DISPATCH, ALIEN DROPSHIPS & BOSS RESCUE SYSTEM (v3.0)
+// Pure heroic wins — zero failure stakes! Robots & aliens chase fleeing citizens;
+// alien saucers fly in over the skyline and beam down squads; tougher Boss
+// Monsters drop in every 3rd emergency with telegraphed shockwave slams!
 // ============================================================================
 const MISSION_LANDMARKS = [
-  {
-    id: 'royalYork',
-    name: 'Fairmont Royal York',
-    sub: 'Château Front Entrance (Front St)',
-    coords: [176.0, -172.0]
-  },
-  {
-    id: 'unionStation',
-    name: 'Union Station',
-    sub: 'Sir John A. Macdonald Plaza',
-    coords: [262.0, -158.0]
-  },
-  {
-    id: 'royThomson',
-    name: 'Roy Thomson Hall',
-    sub: 'King Street West Plaza',
-    coords: [-229.0, -338.0]
-  },
-  {
-    id: 'stLawrence',
-    name: 'St. Lawrence Market',
-    sub: 'Front Street Clock Pavilion',
-    coords: [956.0, -455.0]
-  },
-  {
-    id: 'ripleys',
-    name: "Ripley's Aquarium",
-    sub: 'Bremner Marine Walkway',
-    coords: [-216.0, 215.0]
-  },
-  {
-    id: 'roundhouse',
-    name: 'John St Roundhouse',
-    sub: 'Railway Museum Locomotive Yard',
-    coords: [-204.0, 335.0]
-  },
-  {
-    id: 'gooderham',
-    name: 'Gooderham Flatiron',
-    sub: 'Wellington Apex Plaza',
-    coords: [765.0, -491.0]
-  },
-  {
-    id: 'pecautSquare',
-    name: 'David Pecaut Square',
-    sub: 'Metro Hall Civic Green',
-    coords: [-245.0, -240.0]
-  },
-  {
-    id: 'rogersCentre',
-    name: 'Rogers Centre',
-    sub: 'Bremner Boulevard Gate',
-    coords: [-460.0, 390.0]
-  }
+  { id: 'yongeDundas',   name: 'Yonge-Dundas Square',   sub: 'Eaton Centre & Dundas St E',       coords: [392.0, -1012.0] },
+  { id: 'nathanPhillips',name: 'Nathan Phillips Square',sub: 'Toronto Sign & City Hall Plaza',   coords: [120.0, -760.0] },
+  { id: 'royalYork',     name: 'Fairmont Royal York',   sub: 'Front St W Château Forecourt',     coords: [176.0, -172.0] },
+  { id: 'unionStation',  name: 'Union Station',         sub: 'Sir John A. Macdonald Plaza',      coords: [262.0, -158.0] },
+  { id: 'royThomson',    name: 'Roy Thomson Hall',      sub: 'King Street West Plaza',           coords: [-229.0, -338.0] },
+  { id: 'stLawrence',    name: 'St. Lawrence Market',   sub: 'Front St E Clock Pavilion',        coords: [956.0, -455.0] },
+  { id: 'roundhouse',    name: 'Roundhouse Park',       sub: 'Historic Locomotive Lawn',         coords: [-204.0, 335.0] },
+  { id: 'gooderham',     name: 'Gooderham Flatiron',    sub: 'Berczy Park & Dog Fountain',       coords: [765.0, -491.0] },
+  { id: 'pecautSquare',  name: 'David Pecaut Square',   sub: 'Metro Hall Civic Green',           coords: [-245.0, -240.0] },
+  { id: 'rogersCentre',  name: 'Rogers Centre',         sub: 'Bremner Boulevard Gate',           coords: [-460.0, 390.0] },
+  { id: 'chinatown',     name: 'Chinatown',             sub: 'Spadina Ave & Dundas St W',        coords: [-585.0, -1048.0] },
+  { id: 'harbourSquare', name: 'Harbour Square Park',   sub: 'Queens Quay Waterfront Boardwalk', coords: [485.0, 368.0] },
+  { id: 'sugarBeach',    name: "Canada's Sugar Beach",  sub: 'Jarvis Slip & Pink Umbrellas',     coords: [885.0, 58.0] },
+  { id: 'grangePark',    name: 'Grange Park',           sub: 'AGO & Historic Grange Lawn',       coords: [-550.0, -830.0] },
+  { id: 'trinityBell',   name: 'Trinity Bellwoods Park',sub: 'Queen St W Great Lawn',            coords: [-1675.0, -550.0] },
+  { id: 'distillery',    name: 'Distillery District',   sub: 'Mill St Historic Cobblestones',    coords: [1435.0, -365.0] }
 ];
 
-const MISSION_COLORS = [
-  { id: 'red', name: 'Red Box', title: 'RUBY CONTAINER', hex: '#ef4444', threeHex: 0xef4444, glow: 'rgba(239, 68, 68, 0.4)' },
-  { id: 'blue', name: 'Blue Box', title: 'SAPPHIRE CONTAINER', hex: '#3b82f6', threeHex: 0x3b82f6, glow: 'rgba(59, 130, 246, 0.4)' },
-  { id: 'green', name: 'Green Box', title: 'EMERALD CONTAINER', hex: '#10b981', threeHex: 0x10b981, glow: 'rgba(16, 185, 129, 0.4)' },
-  { id: 'yellow', name: 'Yellow Box', title: 'AMBER CONTAINER', hex: '#f59e0b', threeHex: 0xf59e0b, glow: 'rgba(245, 158, 11, 0.4)' },
-  { id: 'purple', name: 'Purple Box', title: 'AMETHYST CONTAINER', hex: '#a855f7', threeHex: 0xa855f7, glow: 'rgba(168, 85, 247, 0.4)' },
-  { id: 'cyan', name: 'Cyan Box', title: 'DIAMOND CONTAINER', hex: '#06b6d4', threeHex: 0x06b6d4, glow: 'rgba(6, 182, 212, 0.4)' },
-  { id: 'orange', name: 'Orange Box', title: 'TOPAZ CONTAINER', hex: '#f97316', threeHex: 0xf97316, glow: 'rgba(249, 115, 22, 0.4)' }
-];
+const EMERGENCY_THEMES = {
+  robots: { id: 'robots', label: 'ROBOT AMBUSH',    hex: '#ef4444', threeHex: 0xef4444, glow: 'rgba(239, 68, 68, 0.45)',  pts: 1500 },
+  ufo:    { id: 'ufo',    label: 'ALIEN DROPSHIP',  hex: '#c026d3', threeHex: 0xc026d3, glow: 'rgba(192, 38, 211, 0.48)', pts: 2000 },
+  boss:   { id: 'boss',   label: 'BOSS SIEGE',      hex: '#f59e0b', threeHex: 0xf59e0b, glow: 'rgba(245, 158, 11, 0.55)', pts: 3500 }
+};
+
+function getHeroRankTitle(saved) {
+  if (saved >= 35) return 'LEGEND OF TORONTO';
+  if (saved >= 20) return 'SHIELD OF THE 6IX';
+  if (saved >= 10) return 'DOWNTOWN GUARDIAN';
+  if (saved >= 4)  return 'STREET DEFENDER';
+  return 'CITY PROTECTOR';
+}
 
 const missionState = {
   active: false,
+  type: 'robots', // 'robots' | 'ufo' | 'boss'
   landmark: null,
-  color: null,
-  boxObj: null,
-  pos: { x: 0, y: 0.9, z: 0 },
-  guards: [],
+  color: EMERGENCY_THEMES.robots,
+  pos: { x: 0, y: 0, z: 0 },
+  guards: [],      // active hostile attackers (robots / aliens / boss)
+  citizens: [],    // fleeing citizens to rescue
+  boss: null,      // reference to boss monster when type === 'boss'
   completedCount: 0,
-  state: 'ready' // 'ready', 'active', 'completed', 'cooldown'
+  cooldownTimer: 0,
+  state: 'ready',  // 'ready' | 'active' | 'completed' | 'cooldown'
+  ufoPhase: 'hidden', // 'hidden' | 'approaching' | 'beaming' | 'hovering' | 'departing'
+  ufoTimer: 0,
+  ufoStartPos: { x: 0, y: 150, z: 0 },
+  ufoHoverPos: { x: 0, y: 48, z: 0 },
+  beamedCount: 0,
+  _token: 0
 };
 
-// Single persistent reusable Mission Crate + PointLight (NEVER added/removed at runtime!)
-// Prevents Three.js WebGLRenderer from recompiling all 100+ PBR/city shaders on box collection or next mission!
-let _persistentMissionBox = null;
-function ensureMissionCrateMesh(color) {
-  if (!_persistentMissionBox) {
-    const group = new THREE.Group();
+// Persistent Reusable Sky Beacon + 3D Alien Saucer + Boss Shockwave Ring
+// (Zero runtime PointLights added/removed -> zero Three.js shader recompiles!)
+let _emergencyVisuals = null;
+function ensureEmergencyVisuals() {
+  if (_emergencyVisuals) return _emergencyVisuals;
 
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.35 });
-    const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), frameMat);
-    frameMesh.castShadow = true;
-    group.add(frameMesh);
+  // 1. Ground Distress Ring + Sky Signal Flare (for robot chases & rally sightlines)
+  const beaconGroup = new THREE.Group();
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xef4444, transparent: true, opacity: 0.50, side: THREE.DoubleSide, depthWrite: false
+  });
+  const ringMesh = new THREE.Mesh(new THREE.RingGeometry(4.5, 6.2, 36), ringMat);
+  ringMesh.rotation.x = -Math.PI / 2;
+  ringMesh.position.y = 0.18;
+  beaconGroup.add(ringMesh);
 
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: color.threeHex, emissive: color.threeHex, emissiveIntensity: 1.8, metalness: 0.2, roughness: 0.2
-    });
-    const coreMesh = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.22, 1.22), coreMat);
-    group.add(coreMesh);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xef4444, transparent: true, opacity: 0.22,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+  });
+  const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 3.2, 165, 16, 1, true), beamMat);
+  beamMesh.position.y = 82.5;
+  beaconGroup.add(beamMesh);
+  beaconGroup.visible = false;
+  scene.add(beaconGroup);
 
-    const bandMat = new THREE.MeshBasicMaterial({ color: color.threeHex });
-    group.add(new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.22, 1.64), bandMat));
-    group.add(new THREE.Mesh(new THREE.BoxGeometry(1.64, 1.64, 0.22), bandMat));
+  // 2. Sculpted 3D Alien Spaceship / Dropship visible gliding over the Toronto skyline!
+  const ufoGroup = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: 0x475569, roughness: 0.25, metalness: 0.85, emissive: 0x0f172a, emissiveIntensity: 0.35
+  });
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: 0x94a3b8, roughness: 0.20, metalness: 0.90
+  });
+  const domeMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8, emissive: 0x06b6d4, emissiveIntensity: 1.25,
+    roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.86
+  });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0x34d399, toneMapped: false });
 
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: color.threeHex, transparent: true, opacity: 0.55, side: THREE.DoubleSide
-    });
-    const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.8, 2.4, 32), ringMat);
-    ringMesh.rotation.x = -Math.PI / 2;
-    ringMesh.position.y = -0.78;
-    group.add(ringMesh);
+  // Lower & upper saucer hull cones/discs
+  const lowerHull = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 4.2, 2.8, 24), hullMat);
+  lowerHull.position.y = -1.2;
+  ufoGroup.add(lowerHull);
+  const upperHull = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 12.2, 2.4, 24), rimMat);
+  upperHull.position.y = 1.2;
+  ufoGroup.add(upperHull);
+  const ringRim = new THREE.Mesh(new THREE.TorusGeometry(12.0, 0.55, 8, 32), rimMat);
+  ringRim.rotation.x = Math.PI / 2;
+  ufoGroup.add(ringRim);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.1, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), domeMat);
+  dome.position.y = 2.1;
+  ufoGroup.add(dome);
+  const underCore = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 2.6, 0.8, 18), glowMat);
+  underCore.position.y = -2.6;
+  ufoGroup.add(underCore);
 
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: color.threeHex, transparent: true, opacity: 0.35,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
-    });
-    const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 3.5, 180, 16, 1, true), beamMat);
-    beamMesh.position.y = 90;
-    group.add(beamMesh);
-
-    scene.add(group);
-    // Attach PointLight directly to scene (NEVER hidden/removed!) so NUM_POINT_LIGHTS never changes
-    // and Three.js NEVER triggers a 6-second full-city WebGL shader recompile on box collection!
-    const light = new THREE.PointLight(color.threeHex, 2.8, 24);
-    light.visible = true;
-    scene.add(light);
-    _persistentMissionBox = { group, coreMesh, ringMesh, beamMesh, light, coreMat, bandMat, ringMat, beamMat };
+  // Rotating ring of 12 glowing plasma rim nodes
+  const lightsRing = new THREE.Group();
+  const nodeGeo = new THREE.SphereGeometry(0.62, 8, 8);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const node = new THREE.Mesh(nodeGeo, glowMat);
+    node.position.set(Math.cos(a) * 11.4, -0.1, Math.sin(a) * 11.4);
+    lightsRing.add(node);
   }
+  ufoGroup.add(lightsRing);
 
-  // Update colors & re-enable in place (zero allocations, zero shader recompiles!)
-  const b = _persistentMissionBox;
-  b.coreMat.color.setHex(color.threeHex);
-  b.coreMat.emissive.setHex(color.threeHex);
-  b.bandMat.color.setHex(color.threeHex);
-  b.ringMat.color.setHex(color.threeHex);
-  b.beamMat.color.setHex(color.threeHex);
-  b.light.color.setHex(color.threeHex);
-  b.light.intensity = 2.8;
-  b.light.visible = true;
-  b.group.visible = true;
-  return b;
+  // Tall shimmering Tractor Beam cone extending from UFO underside to the street
+  const tractorMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee, transparent: true, opacity: 0.28,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+  });
+  const tractorBeam = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 10.5, 58, 20, 1, true), tractorMat);
+  tractorBeam.position.y = -31.5;
+  ufoGroup.add(tractorBeam);
+
+  ufoGroup.visible = false;
+  scene.add(ufoGroup);
+
+  // 3. Boss Telegraphed Shockwave Warning Ring (jump to dodge!)
+  const shockMat = new THREE.MeshBasicMaterial({
+    color: 0xf97316, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false
+  });
+  const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 36), shockMat);
+  shockRing.rotation.x = -Math.PI / 2;
+  shockRing.position.y = 0.22;
+  shockRing.visible = false;
+  scene.add(shockRing);
+
+  _emergencyVisuals = {
+    beaconGroup, ringMesh, ringMat, beamMesh, beamMat,
+    ufoGroup, lightsRing, domeMat, glowMat, tractorBeam, tractorMat,
+    shockRing, shockMat
+  };
+  return _emergencyVisuals;
 }
 
-function spawnMissionGuards(targetPos, color, missionToken) {
-  const guards = [];
-  const guardCount = 3;
+function isPlayerSightseeingAway() {
+  if (!player || !player.pos) return false;
+  if (player.pos.y > 40 || player.pos.z > 780) return true;
+  if (state.onFerry || state.onIsland || state.onPlane || state.inElevator) return true;
+  return false;
+}
 
-  // Stagger guard creation across separate ticks so spawning 3 PBR rigs never hitches a frame!
-  for (let i = 0; i < guardCount; i++) {
-    const spawnOne = () => {
-      if (missionToken !== undefined && missionState._token !== missionToken) return;
-      const angle = (i / guardCount) * Math.PI * 2 + Math.random() * 0.3;
-      const dist = 5.5 + Math.random() * 3.5;
-      let gx = targetPos.x + Math.cos(angle) * dist;
-      let gz = targetPos.z + Math.sin(angle) * dist;
+function pickNextEmergencyLandmark() {
+  const px = player && player.pos ? player.pos.x : 0;
+  const pz = player && player.pos ? player.pos.z : 0;
+  const candidates = MISSION_LANDMARKS.filter(lm => !missionState.landmark || lm.id !== missionState.landmark.id);
+  // Prefer landmarks 180m–780m away so running, streetcars & passing cabs all shine!
+  const midRange = candidates.filter(lm => {
+    const d = Math.hypot(lm.coords[0] - px, lm.coords[1] - pz);
+    return d >= 180 && d <= 780;
+  });
+  if (midRange.length > 0 && Math.random() < 0.78) {
+    return midRange[Math.floor(Math.random() * midRange.length)];
+  }
+  const notTooClose = candidates.filter(lm => Math.hypot(lm.coords[0] - px, lm.coords[1] - pz) >= 140);
+  const pool = notTooClose.length > 0 ? notTooClose : candidates;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 
-      if (city) {
-        const open = city.findOpenSpot(gx, gz, 0, 8, 1.8);
-        gx = open.x;
-        gz = open.z;
-      }
+function spawnEmergencySquad(centerPos, type, token) {
+  const citizens = [];
+  const attackers = [];
+  const cfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'] || DIFFICULTY_CONFIGS.medium;
+  const citCount = type === 'boss' ? 4 : 3;
 
-      const archIdx = 1 + (i % 3);
-      const guardTitle = `[SENTRY] ${color.name.toUpperCase()} GUARD`;
-      const guard = spawnEnemy(gx, gz, archIdx, true, guardTitle);
-      if (guard) guards.push(guard);
-    };
-    if (i === 0) spawnOne();
-    else setTimeout(spawnOne, i * 65);
+  // 1. Spawn fleeing Toronto citizens right at the emergency scene
+  for (let i = 0; i < citCount; i++) {
+    const a = (i / citCount) * Math.PI * 2 + Math.random() * 0.5;
+    const r = 4.0 + Math.random() * 6.0;
+    let cx = centerPos.x + Math.cos(a) * r;
+    let cz = centerPos.z + Math.sin(a) * r;
+    if (city) {
+      const op = city.findOpenSpot(cx, cz, 0, 10, 1.5);
+      cx = op.x; cz = op.z;
+    }
+    const archIdx = Math.floor(Math.random() * CIVILIAN_ARCHETYPES.length);
+    const cit = spawnEnemy(cx, cz, 'civilian', archIdx);
+    if (cit) {
+      cit.isEmergencyCitizen = true;
+      cit.emergencyAnchor = { x: centerPos.x, z: centerPos.z };
+      cit.isFleeing = true;
+      cit.fleeTimer = 999;
+      cit.emergencyDistress = true;
+      if (cit.rig && cit.rig.updateNameplate) cit.rig.updateNameplate(cit.hp, cit.maxHp, false);
+      citizens.push(cit);
+    }
   }
 
-  return guards;
+  // 2. Helper to spawn a single emergency attacker (either on street or beamed down from UFO!)
+  const spawnAttacker = (idx, isBossUnit, fromBeam) => {
+    if (missionState._token !== token) return null;
+    const a = (idx * 2.1) + Math.random() * 0.4;
+    const r = fromBeam ? (1.5 + Math.random() * 4.5) : (7.5 + Math.random() * 5.0);
+    let ex = centerPos.x + Math.cos(a) * r;
+    let ez = centerPos.z + Math.sin(a) * r;
+    if (city) {
+      const op = city.findOpenSpot(ex, ez, 0, 12, 1.8);
+      ex = op.x; ez = op.z;
+    }
+
+    const enemyKind = (type === 'ufo' || (type === 'boss' && isBossUnit && Math.random() < 0.5)) ? 'snatcher' : 'robot';
+    const archIdx = enemyKind === 'snatcher'
+      ? Math.floor(Math.random() * SNATCHER_ARCHETYPES.length)
+      : (1 + (idx % 3));
+    const title = isBossUnit
+      ? (enemyKind === 'snatcher' ? 'XENO OVERLORD' : 'GOLIATH SIEGE-BOT')
+      : (enemyKind === 'snatcher' ? 'ALIEN ABDUCTOR' : 'ROGUE PATROL BOT');
+
+    const fo = spawnEnemy(ex, ez, enemyKind, archIdx, true, title);
+    if (!fo) return null;
+
+    fo.isEmergencyEnemy = true;
+    fo.isMissionGuard = true;
+    fo.guardAnchor = { x: centerPos.x, z: centerPos.z };
+    fo.chaseCitizen = citizens.length > 0 ? citizens[idx % citizens.length] : null;
+    fo.aggroDist = 32;
+
+    if (enemyKind === 'snatcher') {
+      fo.unmasked = true;
+      if (fo.rig && fo.rig.unmaskSnatcher) fo.rig.unmaskSnatcher();
+    }
+
+    if (fromBeam && fo.rig && fo.rig.root) {
+      fo.beamDropProgress = 0;
+      fo.beamStartY = centerPos.y + 38;
+      fo.rig.root.position.y = fo.beamStartY;
+      spawnDebris(ex, 1.4, ez, type === 'boss' ? 0xf59e0b : 0x22d3ee, 14, 7);
+    }
+
+    if (isBossUnit) {
+      fo.isCityBoss = true;
+      const bossHp = Math.round(540 * (cfg.hpMult || 1.0));
+      fo.hp = bossHp;
+      fo.maxHp = bossHp;
+      fo.damage = Math.round(18 * (cfg.damageMult || 1.0));
+      fo.speed = Math.max(3.6, fo.speed * 0.92);
+      fo.bossSlamCooldown = 4.2;
+      fo.bossSlamWindup = 0;
+      fo.bossSlamPos = { x: ex, z: ez };
+      if (fo.rig && fo.rig.root) {
+        fo.rig.root.scale.set(2.55, 2.55, 2.55);
+      }
+      if (fo.rig && fo.rig.updateNameplate) fo.rig.updateNameplate(fo.hp, fo.maxHp, false);
+      missionState.boss = fo;
+    }
+
+    attackers.push(fo);
+    return fo;
+  };
+
+  if (type === 'robots') {
+    const count = state.difficulty === 'easy' ? 3 : (state.difficulty === 'impossible' ? 5 : 4);
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => spawnAttacker(i, false, false), i * 85);
+    }
+  } else if (type === 'ufo') {
+    // Aliens beam down from the hovering spaceship once it arrives overhead!
+    missionState._pendingBeamSpawns = state.difficulty === 'easy' ? 3 : (state.difficulty === 'impossible' ? 5 : 4);
+    missionState._spawnAttackerFn = spawnAttacker;
+  } else if (type === 'boss') {
+    // Mothership drops 1 huge City Boss + 2 escorts!
+    missionState._pendingBeamSpawns = 3; // index 0 = Boss, 1..2 = escorts
+    missionState._spawnAttackerFn = spawnAttacker;
+  }
+
+  return { citizens, attackers };
 }
 
 function startNextMission() {
-  if (!city) return;
+  if (!city || isNetGuest()) return;
+  if (isPlayerSightseeingAway()) {
+    missionState.state = 'cooldown';
+    missionState.cooldownTimer = 4.0;
+    return;
+  }
 
-  // Filter out the most recent landmark to avoid consecutive repeats
-  const availableLandmarks = MISSION_LANDMARKS.filter(lm => !missionState.landmark || lm.id !== missionState.landmark.id);
-  const nextLm = availableLandmarks[Math.floor(Math.random() * availableLandmarks.length)];
+  // Clean up any stale references
+  const nextLm = pickNextEmergencyLandmark();
+  const countSoFar = missionState.completedCount;
+  // Every 3rd emergency is a Boss Monster Siege; otherwise mix UFO Dropships & Robot Ambushes!
+  let type = 'robots';
+  if (countSoFar > 0 && (countSoFar + 1) % 3 === 0) {
+    type = 'boss';
+  } else if (countSoFar % 2 === 1 || Math.random() < 0.5) {
+    type = 'ufo';
+  }
+  const theme = EMERGENCY_THEMES[type];
 
-  // Pick random color
-  const nextColor = MISSION_COLORS[Math.floor(Math.random() * MISSION_COLORS.length)];
-
-  // Find walkable coordinate right at the landmark's designated outdoor entrance or plaza
   const lmCoords = nextLm.coords;
-  let spot = city.findOpenSpot(lmCoords[0], lmCoords[1], 1, 6, 1.8);
+  let spot = city.findOpenSpot(lmCoords[0], lmCoords[1], 1, 8, 1.8);
   if (!spot || !city.canMoveTo(spot.x, spot.z, 0.8)) {
     spot = { x: lmCoords[0], z: lmCoords[1] };
   }
   if (city.isInsidePeaceZone(spot.x, spot.z)) {
-    // If inside peace zone, search outward so mission box is outside peace sanctuary
-    spot = city.findOpenSpot(lmCoords[0], lmCoords[1], 62, 85, 2.0);
+    spot = city.findOpenSpot(lmCoords[0], lmCoords[1], 62, 88, 2.0);
   }
+  const gY = city.floorAt ? city.floorAt(spot.x, spot.z, 0) : 0;
+  const centerPos = { x: spot.x, y: gY, z: spot.z };
 
-  const boxPos = { x: spot.x, y: 0.9, z: spot.z };
-  const boxObj = ensureMissionCrateMesh(nextColor);
-  boxObj.group.position.set(boxPos.x, boxPos.y, boxPos.z);
-  if (boxObj.light) boxObj.light.position.set(boxPos.x, boxPos.y + 1.0, boxPos.z);
+  const vis = ensureEmergencyVisuals();
+  vis.ringMat.color.setHex(theme.threeHex);
+  vis.beamMat.color.setHex(theme.threeHex);
+  vis.beaconGroup.position.set(centerPos.x, centerPos.y, centerPos.z);
+  vis.beaconGroup.visible = true;
+  // Use the thin sky flare for Robot Ambushes; UFO/Boss emergencies have the full alien saucer & tractor beam!
+  vis.beamMesh.visible = (type === 'robots');
+  vis.shockRing.visible = false;
 
   missionState._token = (missionState._token || 0) + 1;
-  const guards = spawnMissionGuards(boxPos, nextColor, missionState._token);
-
   missionState.active = true;
+  missionState.type = type;
   missionState.landmark = nextLm;
-  missionState.color = nextColor;
-  missionState.boxObj = boxObj;
-  missionState.pos = boxPos;
-  missionState.guards = guards;
+  missionState.color = theme;
+  missionState.pos = centerPos;
+  missionState.boss = null;
+  missionState.beamedCount = 0;
+  missionState._pendingBeamSpawns = 0;
   missionState.state = 'active';
 
-  // Update HUD
+  // Configure UFO skyline approach if alien dropship or boss mothership!
+  if (type === 'ufo' || type === 'boss') {
+    const approachAngle = Math.random() * Math.PI * 2;
+    const hoverY = type === 'boss' ? 54 : 44;
+    missionState.ufoStartPos = {
+      x: centerPos.x + Math.cos(approachAngle) * 260,
+      y: 135,
+      z: centerPos.z + Math.sin(approachAngle) * 260
+    };
+    missionState.ufoHoverPos = { x: centerPos.x, y: hoverY, z: centerPos.z };
+    missionState.ufoPhase = 'approaching';
+    missionState.ufoTimer = 0;
+    const sc = type === 'boss' ? 1.55 : 1.05;
+    vis.ufoGroup.scale.set(sc, sc, sc);
+    vis.ufoGroup.position.set(missionState.ufoStartPos.x, missionState.ufoStartPos.y, missionState.ufoStartPos.z);
+    vis.ufoGroup.rotation.set(0, 0, 0);
+    vis.ufoGroup.visible = true;
+    vis.tractorBeam.visible = false;
+    vis.tractorMat.color.setHex(type === 'boss' ? 0xf59e0b : 0x22d3ee);
+    vis.domeMat.emissive.setHex(type === 'boss' ? 0xf59e0b : 0x06b6d4);
+    vis.glowMat.color.setHex(type === 'boss' ? 0xfacc15 : 0x34d399);
+  } else {
+    missionState.ufoPhase = 'hidden';
+    vis.ufoGroup.visible = false;
+  }
+
+  const squad = spawnEmergencySquad(centerPos, type, missionState._token);
+  missionState.citizens = squad.citizens;
+  missionState.guards = squad.attackers;
+
   updateMissionHUD();
 
-  // Announce mission
-  showAnnouncement(`🎯 NEW MISSION: GET THE ${nextColor.name.toUpperCase()} AT ${nextLm.name.toUpperCase()}! 🎯`);
-  audio.playPickup();
+  if (type === 'boss') {
+    showAnnouncement(`👹 BOSS ALERT! MOTHERSHIP DESCENDING OVER ${nextLm.name.toUpperCase()} — SAVE THE CITIZENS!`, 4500);
+  } else if (type === 'ufo') {
+    showAnnouncement(`🛸 ALIEN SPACESHIP SPOTTED OVER ${nextLm.name.toUpperCase()}! LOOK UP & INTERCEPT!`, 4200);
+  } else {
+    showAnnouncement(`🚨 DISTRESS CALL: ROGUE ROBOTS CHASING CITIZENS AT ${nextLm.name.toUpperCase()}!`, 3800);
+  }
+  if (audio && audio.playPickup) audio.playPickup();
 }
 
 function completeMission() {
@@ -4074,117 +4267,281 @@ function completeMission() {
   missionState.state = 'completed';
   missionState.active = false;
   missionState.completedCount++;
+  state.emergenciesCleared = (state.emergenciesCleared || 0) + 1;
 
-  const lmName = missionState.landmark ? missionState.landmark.name : 'LANDMARK';
-  const colName = missionState.color ? missionState.color.name : 'CONTAINER';
-  const colHex = missionState.color ? missionState.color.threeHex : 0x00f0ff;
+  const lmName = missionState.landmark ? missionState.landmark.name : 'TORONTO';
+  const theme = missionState.color || EMERGENCY_THEMES.robots;
+  const wasBoss = missionState.type === 'boss';
+  if (wasBoss) state.bossesDefeated = (state.bossesDefeated || 0) + 1;
+
+  // Rescue every threatened citizen (zero fail stakes — pure win!)
+  let savedHere = 0;
+  if (missionState.citizens) {
+    missionState.citizens.forEach(c => {
+      if (c && !c.isDead) {
+        savedHere++;
+        c.isEmergencyCitizen = false;
+        c.emergencyDistress = false;
+        c.isFleeing = false;
+        c.fleeTimer = 0;
+        c.savedCelebrateTimer = 6.5;
+        if (c.rig && c.rig.updateNameplate) c.rig.updateNameplate(c.hp, c.maxHp, false);
+      }
+    });
+    missionState.citizens = [];
+  }
+  if (savedHere < 1) savedHere = 3;
+  state.citizensSaved = (state.citizensSaved || 0) + savedHere;
+
+  const prevRank = getHeroRankTitle(state.citizensSaved - savedHere);
+  const newRank = getHeroRankTitle(state.citizensSaved);
+
   const mPos = { x: missionState.pos.x, y: missionState.pos.y, z: missionState.pos.z };
+  const pts = theme.pts || 1500;
 
   try {
-    // Snappy pooled debris burst (zero shader recompiles, zero frame stall!)
-    spawnDebris(mPos.x, 1.2, mPos.z, colHex, 24, 12);
-    spawnDebris(mPos.x, 1.8, mPos.z, 0xffffff, 14, 8);
-    triggerScreenShake(20);
+    spawnDebris(mPos.x, 1.5, mPos.z, theme.threeHex, 26, 12);
+    spawnDebris(mPos.x, 2.2, mPos.z, 0xffffff, 16, 9);
+    if (wasBoss && typeof createFireworkBurst === 'function') {
+      createFireworkBurst(mPos.x, 28, mPos.z);
+    }
+    triggerScreenShake(wasBoss ? 26 : 16);
+    if (audio && audio.playMissionFanfare) audio.playMissionFanfare();
 
-    // Audio fanfare
-    audio.playMissionFanfare();
-    audio.playCrateSmash();
-
-    // Rewards: +1500 score, vitality heal, shield, rage
-    state.score += 1500;
-    state.health = Math.min(state.maxHealth || 100, state.health + 40);
-    state.armor = Math.min(state.maxArmor || 100, state.armor + 40);
-    state.rage = Math.min(100, state.rage + 35);
+    state.score += pts;
+    state.health = Math.min(state.maxHealth || 100, state.health + (wasBoss ? 65 : 40));
+    state.armor = Math.min(state.maxArmor || 100, state.armor + (wasBoss ? 65 : 40));
+    state.rage = Math.min(100, state.rage + (wasBoss ? 55 : 35));
     updateHUDHealth();
     updateRageBar();
     const hudScore = document.getElementById('hud-score');
     if (hudScore) hudScore.innerText = state.score;
+    const hudSaved = document.getElementById('hud-saved');
+    if (hudSaved) hudSaved.innerText = String(state.citizensSaved);
 
-    showAnnouncement(`🏆 MISSION ACCOMPLISHED! RETRIEVED THE ${colName.toUpperCase()} AT ${lmName.toUpperCase()}! (+1500 PTS) 🏆`);
+    const rankMsg = newRank !== prevRank ? ` • RANK UP: ${newRank}!` : '';
+    showAnnouncement(
+      wasBoss
+        ? `🏆 BOSS DEFEATED & ${savedHere} CITIZENS SAVED AT ${lmName.toUpperCase()}! (+${pts} PTS${rankMsg})`
+        : `✅ ${savedHere} CITIZENS RESCUED AT ${lmName.toUpperCase()}! (+${pts} PTS${rankMsg})`,
+      4200
+    );
   } catch (err) {
-    console.error('Error during mission celebration:', err);
+    console.error('Error during rescue celebration:', err);
   }
 
-  // Hide persistent box & dim its light to 0 WITHOUT removing from scene (eliminates WebGL shader recompile freeze!)
-  if (missionState.boxObj && missionState.boxObj.group) {
-    missionState.boxObj.group.visible = false;
-    if (missionState.boxObj.light) missionState.boxObj.light.intensity = 0;
+  // Hide beacon & boss bar; if UFO was hovering, launch dramatic retreat!
+  const vis = _emergencyVisuals;
+  if (vis) {
+    vis.beaconGroup.visible = false;
+    vis.shockRing.visible = false;
+    if (missionState.ufoPhase === 'approaching' || missionState.ufoPhase === 'beaming' || missionState.ufoPhase === 'hovering') {
+      missionState.ufoPhase = 'departing';
+      missionState.ufoTimer = 0;
+      vis.tractorBeam.visible = false;
+      spawnDebris(vis.ufoGroup.position.x, vis.ufoGroup.position.y - 3, vis.ufoGroup.position.z, 0x22d3ee, 20, 14);
+    }
   }
+  const bossWrap = document.getElementById('city-boss-bar-wrap') || document.getElementById('sky-boss-bar-wrap');
+  if (bossWrap && !state.skyShowdownActive) bossWrap.classList.add('hidden');
 
-  // Release surviving guards so they become standard roamers
-  if (missionState.guards) {
-    missionState.guards.forEach(g => {
-      if (g && !g.isDead) {
-        g.isMissionGuard = false;
-      }
-    });
-    missionState.guards = [];
-  }
+  missionState.guards = [];
+  missionState.boss = null;
+  missionState.cooldownTimer = 11.0;
 
-  // Update HUD to show victory and next mission timer
+  // Update HUD to show victory & calm breathing window
   const trackerEl = document.getElementById('mission-tracker');
   if (trackerEl) trackerEl.classList.add('completed');
   const titleEl = document.getElementById('mission-title');
-  if (titleEl) titleEl.innerText = `✅ ${colName.toUpperCase()} SECURED!`;
+  if (titleEl) titleEl.innerText = `✅ ${savedHere} CITIZENS SAVED!`;
   const locEl = document.getElementById('mission-location');
-  if (locEl) locEl.innerText = `+1500 PTS • HEALTH & SHIELD RESTORED!`;
+  if (locEl) locEl.innerText = `+${pts} PTS • ${newRank}`;
   const statusPill = document.getElementById('mission-status-pill');
-  if (statusPill) statusPill.innerText = `NEXT MISSION IN 4s...`;
-
-  setTimeout(() => {
-    if (trackerEl) trackerEl.classList.remove('completed');
-    startNextMission();
-  }, 4000);
+  if (statusPill) statusPill.innerText = '🛡️ TORONTO SAFE';
 }
 
 function updateMission(dt) {
-  if (!missionState.active || !missionState.boxObj) return;
-
-  const bGroup = missionState.boxObj.group;
+  const vis = _emergencyVisuals;
   const time = Date.now() * 0.003;
 
-  // Bob & spin box
-  bGroup.rotation.y += dt * 1.6;
-  bGroup.position.y = 0.9 + Math.sin(time) * 0.16;
-
-  // Pulse ground ring
-  if (missionState.boxObj.ringMesh) {
-    const ringScale = 1.0 + Math.sin(time * 2.0) * 0.18;
-    missionState.boxObj.ringMesh.scale.set(ringScale, ringScale, ringScale);
+  // Animate UFO departing warp even after rescue victory!
+  if (vis && missionState.ufoPhase === 'departing') {
+    missionState.ufoTimer += dt;
+    vis.ufoGroup.position.y += dt * (28 + missionState.ufoTimer * 42);
+    vis.ufoGroup.position.x += dt * 18;
+    vis.ufoGroup.rotation.z = Math.sin(missionState.ufoTimer * 12) * 0.22;
+    vis.lightsRing.rotation.y += dt * 8.0;
+    if (missionState.ufoTimer > 3.2) {
+      missionState.ufoPhase = 'hidden';
+      vis.ufoGroup.visible = false;
+    }
   }
 
-  // Distance from player to box
-  const dist = Math.hypot(player.pos.x - missionState.pos.x, player.pos.z - missionState.pos.z);
-
-  // Proximity collection check (< 3.8 meters - walking into the glowing aura)
-  if (dist < 3.8) {
-    completeMission();
+  // Handle cooldown between emergencies (pauses politely while sightseeing away from downtown)
+  if (!missionState.active) {
+    if (missionState.state === 'completed' || missionState.state === 'cooldown') {
+      if (!isPlayerSightseeingAway()) {
+        missionState.cooldownTimer -= dt;
+        if (missionState.cooldownTimer <= 0) {
+          const trackerEl = document.getElementById('mission-tracker');
+          if (trackerEl) trackerEl.classList.remove('completed');
+          startNextMission();
+        }
+      }
+    }
     return;
   }
 
-  // Guard behavior: if player is within 42m of box, alert all guards to aggressively rush player
-  if (dist < 42) {
-    missionState.guards.forEach(g => {
-      if (g && !g.isDead && !g.isKnockedOut) {
-        g.aggroDist = 65;
-      }
-    });
+  // Pulse ground distress beacon
+  if (vis && vis.beaconGroup.visible) {
+    const ringScale = 1.0 + Math.sin(time * 2.4) * 0.16;
+    vis.ringMesh.scale.set(ringScale, ringScale, ringScale);
   }
 
-  // Update HUD distance & compass direction
+  // Animate Alien Spaceship / Mothership skyline glide & beaming down squads!
+  if (vis && vis.ufoGroup.visible) {
+    vis.lightsRing.rotation.y += dt * 2.8;
+    if (missionState.ufoPhase === 'approaching') {
+      missionState.ufoTimer += dt;
+      const t = Math.min(1.0, missionState.ufoTimer / 5.5);
+      const ease = 1 - Math.pow(1 - t, 3);
+      vis.ufoGroup.position.set(
+        missionState.ufoStartPos.x + (missionState.ufoHoverPos.x - missionState.ufoStartPos.x) * ease,
+        missionState.ufoStartPos.y + (missionState.ufoHoverPos.y - missionState.ufoStartPos.y) * ease,
+        missionState.ufoStartPos.z + (missionState.ufoHoverPos.z - missionState.ufoStartPos.z) * ease
+      );
+      if (t >= 1.0) {
+        missionState.ufoPhase = 'beaming';
+        missionState.ufoTimer = 0;
+        vis.tractorBeam.visible = true;
+      }
+    } else if (missionState.ufoPhase === 'beaming') {
+      missionState.ufoTimer += dt;
+      vis.ufoGroup.position.y = missionState.ufoHoverPos.y + Math.sin(time * 1.4) * 1.1;
+      vis.tractorMat.opacity = 0.22 + Math.sin(time * 5.0) * 0.08;
+      // Drop 1 alien/boss every 0.75s down the glowing beam!
+      const wanted = Math.min(missionState._pendingBeamSpawns || 0, Math.floor(missionState.ufoTimer / 0.75) + 1);
+      while (missionState.beamedCount < wanted && missionState._spawnAttackerFn) {
+        const idx = missionState.beamedCount;
+        const isBossUnit = (missionState.type === 'boss' && idx === 0);
+        missionState._spawnAttackerFn(idx, isBossUnit, true);
+        missionState.beamedCount++;
+      }
+      if (missionState.beamedCount >= (missionState._pendingBeamSpawns || 0)) {
+        missionState.ufoPhase = 'hovering';
+      }
+    } else if (missionState.ufoPhase === 'hovering') {
+      vis.ufoGroup.position.y = missionState.ufoHoverPos.y + Math.sin(time * 1.4) * 1.1;
+      vis.tractorMat.opacity = 0.16 + Math.sin(time * 4.0) * 0.06;
+    }
+  }
+
+  // Smooth vertical beam-drop descent for beamed-down aliens & bosses
+  for (let i = 0; i < missionState.guards.length; i++) {
+    const g = missionState.guards[i];
+    if (g && !g.isDead && g.beamDropProgress !== undefined && g.beamDropProgress < 1.0 && g.rig && g.rig.root) {
+      g.beamDropProgress = Math.min(1.0, g.beamDropProgress + dt * 1.25);
+      const groundY = (city && city.floorAt) ? city.floorAt(g.rig.root.position.x, g.rig.root.position.z, 0) : 0;
+      const ease = 1 - Math.pow(1 - g.beamDropProgress, 2);
+      g.rig.root.position.y = g.beamStartY + (groundY - g.beamStartY) * ease;
+      g.rig.root.rotation.y += dt * 6.0;
+    }
+  }
+
+  // Boss Monster special telegraphed Shockwave Slam + Boss Health Bar HUD
+  const boss = missionState.boss;
+  const bossWrap = document.getElementById('city-boss-bar-wrap') || document.getElementById('sky-boss-bar-wrap');
+  const dist = Math.hypot(player.pos.x - missionState.pos.x, player.pos.z - missionState.pos.z);
+
+  if (boss && !boss.isDead && !boss.isKnockedOut && boss.rig && boss.rig.root) {
+    const bp = boss.rig.root.position;
+    const dBoss = Math.hypot(player.pos.x - bp.x, player.pos.z - bp.z);
+    if (bossWrap && !state.skyShowdownActive) {
+      if (dBoss < 95) {
+        bossWrap.classList.remove('hidden');
+        const lbl = bossWrap.querySelector('.boss-label');
+        if (lbl) lbl.innerText = `👹 ${boss.name} (${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp} HP)`;
+        const fill = document.getElementById('city-boss-bar-fill') || document.getElementById('sky-boss-bar-fill');
+        if (fill) fill.style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;
+      } else {
+        bossWrap.classList.add('hidden');
+      }
+    }
+
+    // Telegraphed shockwave ground slam when player is in melee range (< 18m)
+    if (vis && !boss.isStaggered && (boss.beamDropProgress === undefined || boss.beamDropProgress >= 1.0)) {
+      if (boss.bossSlamWindup > 0) {
+        boss.bossSlamWindup -= dt;
+        const pct = 1.0 - Math.max(0, boss.bossSlamWindup / 1.25);
+        const rad = 1.5 + pct * 9.5;
+        vis.shockRing.visible = true;
+        vis.shockRing.position.set(bp.x, bp.y + 0.22, bp.z);
+        vis.shockRing.scale.set(rad, rad, 1);
+        vis.shockMat.opacity = 0.45 + Math.sin(pct * Math.PI) * 0.45;
+        boss.rig.leftArmPivot.rotation.x = -2.4;
+        boss.rig.rightArmPivot.rotation.x = -2.4;
+        if (boss.bossSlamWindup <= 0) {
+          vis.shockRing.visible = false;
+          spawnDebris(bp.x, bp.y + 0.5, bp.z, 0xf97316, 26, 12);
+          triggerScreenShake(dBoss < 20 ? 18 : 6);
+          if (audio && audio.playImpact) audio.playImpact('slam');
+          // Jump to dodge! Only hits grounded players within 10m who aren't inside peace sanctuary!
+          const inPeace = city && city.isInsidePeaceZone && city.isInsidePeaceZone(player.pos.x, player.pos.z, player.pos.y);
+          if (dBoss < 10.2 && player.pos.y < bp.y + 2.4 && !inPeace && !state.onTaxi && !state.onStreetcar) {
+            damagePlayer(18);
+            const kdx = (player.pos.x - bp.x) / (dBoss || 1);
+            const kdz = (player.pos.z - bp.z) / (dBoss || 1);
+            player.velocity.x += kdx * 16;
+            player.velocity.z += kdz * 16;
+            player.velocity.y = 5.5;
+          }
+          boss.bossSlamCooldown = 5.6;
+        }
+      } else {
+        vis.shockRing.visible = false;
+        boss.bossSlamCooldown = (boss.bossSlamCooldown || 4.0) - dt;
+        if (boss.bossSlamCooldown <= 0 && dBoss < 16.5 && !state.onTaxi && !state.onStreetcar) {
+          boss.bossSlamWindup = 1.25;
+          showAnnouncement(`⚠️ ${boss.name} CHARGING SHOCKWAVE — JUMP [SPACE]!`, 1400);
+        }
+      }
+    }
+  } else {
+    if (vis) vis.shockRing.visible = false;
+    if (bossWrap && !state.skyShowdownActive) bossWrap.classList.add('hidden');
+  }
+
+  // Check Victory: all emergency attackers spawned & KO'd!
+  const allBeamed = (missionState.type === 'robots') ||
+    (missionState.ufoPhase === 'hovering' && missionState.beamedCount >= (missionState._pendingBeamSpawns || 0));
+  if (allBeamed && missionState.guards.length > 0) {
+    let aliveThreats = 0;
+    for (let i = 0; i < missionState.guards.length; i++) {
+      const g = missionState.guards[i];
+      if (g && !g.isDead && !g.isKnockedOut) aliveThreats++;
+    }
+    if (aliveThreats === 0) {
+      completeMission();
+      return;
+    }
+  }
+
   updateMissionHUD(dist);
 }
 
 const _missionHudCache = {
   inited: false,
-  trackerEl: null, pulseEl: null, titleEl: null, locEl: null, distEl: null, dirEl: null, statusPill: null,
-  display: '', hex: '', glow: '', title: '', loc: '', distText: '', arrow: '', statusText: '', statusColor: ''
+  trackerEl: null, pulseEl: null, labelEl: null, scoreTagEl: null,
+  titleEl: null, locEl: null, distEl: null, dirEl: null, statusPill: null,
+  display: '', hex: '', glow: '', label: '', scoreTag: '', title: '', loc: '', distText: '', arrow: '', statusText: '', statusColor: ''
 };
 function updateMissionHUD(dist) {
   if (!_missionHudCache.inited) {
     _missionHudCache.inited = true;
     _missionHudCache.trackerEl = document.getElementById('mission-tracker');
     _missionHudCache.pulseEl = document.getElementById('mission-pulse');
+    _missionHudCache.labelEl = document.getElementById('mission-label');
+    _missionHudCache.scoreTagEl = document.getElementById('mission-score-tag');
     _missionHudCache.titleEl = document.getElementById('mission-title');
     _missionHudCache.locEl = document.getElementById('mission-location');
     _missionHudCache.distEl = document.getElementById('mission-distance');
@@ -4209,8 +4566,9 @@ function updateMissionHUD(dist) {
 
   const d = (dist !== undefined) ? dist : Math.hypot(player.pos.x - missionState.pos.x, player.pos.z - missionState.pos.z);
   const roundedDist = Math.round(d);
-  const hex = missionState.color.hex;
-  const glow = missionState.color.glow || 'rgba(0, 240, 255, 0.15)';
+  const theme = missionState.color;
+  const hex = theme.hex;
+  const glow = theme.glow || 'rgba(0, 240, 255, 0.25)';
 
   if (c.hex !== hex || c.glow !== glow) {
     c.hex = hex; c.glow = glow;
@@ -4222,8 +4580,19 @@ function updateMissionHUD(dist) {
     }
   }
 
+  if (c.labelEl) {
+    const nextLbl = missionState.type === 'boss' ? '👹 BOSS EMERGENCY' : (missionState.type === 'ufo' ? '🛸 ALIEN INCURSION' : '🚨 CITY DISTRESS');
+    if (c.label !== nextLbl) { c.label = nextLbl; c.labelEl.innerText = nextLbl; }
+  }
+  if (c.scoreTagEl) {
+    const nextPts = `+${theme.pts || 1500} PTS`;
+    if (c.scoreTag !== nextPts) { c.scoreTag = nextPts; c.scoreTagEl.innerText = nextPts; }
+  }
+
   if (c.titleEl) {
-    const nextTitle = `GET THE ${missionState.color.name.toUpperCase()}`;
+    const nextTitle = missionState.type === 'boss'
+      ? `DEFEAT BOSS & SAVE CITIZENS`
+      : (missionState.type === 'ufo' ? `STOP ALIEN DROPSHIP` : `SAVE CITIZENS FROM ROBOTS`);
     if (c.title !== nextTitle) {
       c.title = nextTitle;
       c.titleEl.innerText = nextTitle;
@@ -4250,14 +4619,14 @@ function updateMissionHUD(dist) {
   if (c.dirEl) {
     const dx = missionState.pos.x - player.pos.x;
     const dz = missionState.pos.z - player.pos.z;
-    const relAngle = Math.atan2(dx, dz) - player.yaw;
-    const norm = (relAngle + Math.PI) % (Math.PI * 2) - Math.PI;
+    const rawRel = Math.atan2(-dx, -dz) - player.yaw;
+    const norm = Math.atan2(Math.sin(rawRel), Math.cos(rawRel));
     let arrow = '↑ AHEAD';
     if (norm > Math.PI * 0.75 || norm < -Math.PI * 0.75) arrow = '↓ BEHIND';
-    else if (norm > Math.PI * 0.25) arrow = '→ RIGHT';
-    else if (norm < -Math.PI * 0.25) arrow = '← LEFT';
-    else if (norm > 0.1) arrow = '↗ AHEAD-R';
-    else if (norm < -0.1) arrow = '↖ AHEAD-L';
+    else if (norm > Math.PI * 0.25) arrow = '← LEFT';
+    else if (norm < -Math.PI * 0.25) arrow = '→ RIGHT';
+    else if (norm > 0.14) arrow = '↖ AHEAD-L';
+    else if (norm < -0.14) arrow = '↗ AHEAD-R';
     if (c.arrow !== arrow) {
       c.arrow = arrow;
       c.dirEl.innerText = arrow;
@@ -4265,23 +4634,24 @@ function updateMissionHUD(dist) {
   }
 
   if (c.statusPill) {
+    let aliveThreats = 0;
+    for (let i = 0; i < missionState.guards.length; i++) {
+      const g = missionState.guards[i];
+      if (g && !g.isDead && !g.isKnockedOut) aliveThreats++;
+    }
     let nextStatus, nextCol;
-    if (roundedDist <= 6.5) {
-      nextStatus = '🎯 HIT / WALK OVER CRATE!';
-      nextCol = '#facc15';
+    if ((missionState.type === 'ufo' || missionState.type === 'boss') && missionState.ufoPhase === 'approaching') {
+      nextStatus = '🛸 SPACESHIP INBOUND!';
+      nextCol = '#22d3ee';
+    } else if (missionState.boss && !missionState.boss.isDead && !missionState.boss.isKnockedOut) {
+      nextStatus = `👹 BOSS + ${Math.max(0, aliveThreats - 1)} FOES`;
+      nextCol = '#f59e0b';
+    } else if (aliveThreats > 0) {
+      nextStatus = `⚔️ ${aliveThreats} THREAT${aliveThreats > 1 ? 'S' : ''} CHASING`;
+      nextCol = '#ef4444';
     } else {
-      let aliveGuards = 0;
-      for (let i = 0; i < missionState.guards.length; i++) {
-        const g = missionState.guards[i];
-        if (g && !g.isDead && !g.isKnockedOut) aliveGuards++;
-      }
-      if (aliveGuards > 0) {
-        nextStatus = `⚔️ ${aliveGuards} GUARD${aliveGuards > 1 ? 'S' : ''}`;
-        nextCol = '#ef4444';
-      } else {
-        nextStatus = '🔓 UNGUARDED';
-        nextCol = '#10b981';
-      }
+      nextStatus = '🛸 BEAMING DOWN...';
+      nextCol = '#c026d3';
     }
     if (c.statusText !== nextStatus) {
       c.statusText = nextStatus;
@@ -4294,7 +4664,7 @@ function updateMissionHUD(dist) {
   }
 }
 
-// Start first city exploration objective
+// Start first Toronto City Emergency cleanly
 if (city) {
   startNextMission();
 }
@@ -4736,40 +5106,122 @@ function evalTaxiRoute(u) {
   return { x, z, heading };
 }
 
-function findNearbyTaxiStand(maxDist = 11.5) {
+function computeEmergencyTaxiDestination() {
+  if (!missionState || !missionState.active || !missionState.landmark || !missionState.pos) return null;
+  const ex = missionState.pos.x, ez = missionState.pos.z;
+  const px = player && player.pos ? player.pos.x : 0;
+  const pz = player && player.pos ? player.pos.z : 0;
+  const distToEm = Math.hypot(ex - px, ez - pz);
+  if (distToEm < 110) return null; // Already within a block — just sprint in!
+
+  // Cabbie drops you safely ~85-105m short of the crisis (never drives into a laser beam!)
+  const vx = (px - ex) / (distToEm || 1);
+  const vz = (pz - ez) / (distToEm || 1);
+  const safeDist = 88;
+  let tx = ex + vx * safeDist;
+  let tz = ez + vz * safeDist;
+  if (city && city.findOpenSpot) {
+    const sp = city.findOpenSpot(tx, tz, 2, 22, 1.8);
+    if (sp) { tx = sp.x; tz = sp.z; }
+  }
+  const actualDist = Math.round(Math.hypot(ex - tx, ez - tz));
+  const faceYaw = Math.atan2(-(ex - tx), -(ez - tz));
+  return {
+    id: 'active_emergency',
+    isEmergencyDrop: true,
+    label: '🚨 EMERGENCY',
+    name: `Near ${missionState.landmark.name}`,
+    sub: `Safe drop-off ~${actualDist}m out — "Not driving into a laser beam, kid!"`,
+    dropX: tx,
+    dropZ: tz,
+    cabX: tx,
+    cabZ: tz,
+    arrivalYaw: faceYaw
+  };
+}
+
+function getCurrentTaxiDestinations() {
+  const list = [];
+  const emDest = computeEmergencyTaxiDestination();
+  if (emDest) list.push(emDest);
+  for (let i = 0; i < TAXI_DESTINATIONS.length; i++) list.push(TAXI_DESTINATIONS[i]);
+  return list;
+}
+
+// Organic street-hailing: hail ONLY when you actually spot a roaming Beck Taxi passing nearby!
+function findNearbyTaxiStand(maxDist = 20.0) {
   if (!player || !player.pos || state.onIsland || state.onFerry || state.onPlane || state.onStreetcar || state.onSubway || state.onTaxi || state.inElevator) {
     return null;
   }
   const feet = player.pos.y - EYE_HEIGHT;
   if (feet < -2.0 || feet > 15.0) return null;
-  const stands = getTaxiPickups();
-  let best = null, bestD = maxDist;
-  for (let i = 0; i < stands.length; i++) {
-    const st = stands[i];
-    const dStand = Math.hypot(player.pos.x - st.x, player.pos.z - st.z);
-    const dCab = (st.cabX !== undefined) ? Math.hypot(player.pos.x - st.cabX, player.pos.z - st.cabZ) : dStand;
-    const d = Math.min(dStand, dCab);
-    if (d < bestD) { bestD = d; best = st; }
+
+  // If a cab is already hailed and stopped for our open menu, keep returning it until we walk > 26m away
+  if (taxiPanel.open && taxiPanel.stand && taxiPanel.stand.trafficCar) {
+    const hc = taxiPanel.stand.trafficCar;
+    const d = Math.hypot(player.pos.x - hc.vx, player.pos.z - hc.vz);
+    if (d <= Math.max(maxDist, 26.0)) {
+      taxiPanel.stand.x = hc.vx;
+      taxiPanel.stand.z = hc.vz;
+      taxiPanel.stand.cabX = hc.vx;
+      taxiPanel.stand.cabZ = hc.vz;
+      return taxiPanel.stand;
+    }
   }
-  return best;
+
+  if (!traffic || !Array.isArray(traffic.cars)) return null;
+  const fwdX = -Math.sin(player.yaw);
+  const fwdZ = -Math.cos(player.yaw);
+  let bestCar = null, bestD = maxDist;
+  for (let i = 0; i < traffic.cars.length; i++) {
+    const c = traffic.cars[i];
+    if (!c || c.kind !== 'taxi' || c.hiddenForRide) continue;
+    const dx = c.vx - player.pos.x;
+    const dz = c.vz - player.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= bestD) continue;
+    // Must be in front of you (visible on street!) OR right beside you (< 10m)
+    const dot = d > 0.1 ? (dx * fwdX + dz * fwdZ) / d : 1.0;
+    if (d > 10.5 && dot < 0.25) continue;
+    bestD = d;
+    bestCar = c;
+  }
+  if (!bestCar) return null;
+  return {
+    id: 'roaming_cab_' + bestCar.id,
+    name: 'Passing Beck Cab',
+    x: bestCar.vx,
+    z: bestCar.vz,
+    cabX: bestCar.vx,
+    cabZ: bestCar.vz,
+    cabYaw: bestCar.vh,
+    trafficCar: bestCar
+  };
 }
 
 function buildTaxiPanel() {
   const listEl = document.getElementById('taxi-dest-list');
   if (!listEl) return;
   const titleEl = document.getElementById('taxi-panel-title');
-  if (titleEl && taxiPanel.stand) {
-    titleEl.innerText = `🚕 BECK TAXI • ${taxiPanel.stand.name.toUpperCase()}`;
+  if (titleEl) {
+    titleEl.innerText = `🚕 BECK TAXI • "WHERE TO, HERO?"`;
   }
+  const dests = getCurrentTaxiDestinations();
+  taxiPanel._dests = dests;
+  taxiPanel.highlight = Math.max(0, Math.min(dests.length - 1, taxiPanel.highlight));
   listEl.innerHTML = '';
-  TAXI_DESTINATIONS.forEach((d, i) => {
+  dests.forEach((d, i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'elev-floor-btn' + (i === taxiPanel.highlight ? ' is-highlight' : '');
+    if (d.isEmergencyDrop) {
+      btn.style.borderColor = 'rgba(239, 68, 68, 0.75)';
+      btn.style.background = 'rgba(127, 29, 29, 0.35)';
+    }
     btn.innerHTML =
       `<span class="elev-floor-key">${i + 1}</span>` +
       `<span class="elev-floor-text">` +
-      `<span class="elev-floor-label">${d.label} • DROP-OFF HUB</span>` +
+      `<span class="elev-floor-label">${d.isEmergencyDrop ? d.label + ' • SAFE DROP-OFF' : d.label + ' • TORONTO HUB'}</span>` +
       `<span class="elev-floor-name">${d.name}</span>` +
       `<span class="elev-floor-sub">${d.sub}</span>` +
       `</span>`;
@@ -4785,7 +5237,10 @@ function openTaxiPanel(stand) {
   const near = stand || findNearbyTaxiStand();
   if (!near || state.onTaxi || state.onFerry || state.inElevator || state.onPlane || state.onStreetcar || state.onSubway) return false;
   taxiPanel.stand = near;
-  taxiPanel.highlight = Math.max(0, Math.min(TAXI_DESTINATIONS.length - 1, taxiPanel.highlight));
+  if (near.trafficCar) {
+    near.trafficCar.hailed = true;
+  }
+  taxiPanel.highlight = 0; // Always highlight "Close to Emergency" first if active!
   taxiPanel.open = true;
   buildTaxiPanel();
   const el = document.getElementById('taxi-panel');
@@ -4797,9 +5252,12 @@ function openTaxiPanel(stand) {
   return true;
 }
 
-function closeTaxiPanel() {
+function closeTaxiPanel(keepHailedCar) {
   if (!taxiPanel.open) return;
   taxiPanel.open = false;
+  if (!keepHailedCar && taxiPanel.stand && taxiPanel.stand.trafficCar) {
+    taxiPanel.stand.trafficCar.hailed = false;
+  }
   const el = document.getElementById('taxi-panel');
   if (el) el.classList.add('hidden');
   if (state.inGame && !state.freeMouseMode && !state.isPaused && !state.isDead && !state.onTaxi && !state.onFerry && !state.inElevator && container && container.requestPointerLock && !document.pointerLockElement) {
@@ -4808,17 +5266,21 @@ function closeTaxiPanel() {
 }
 
 function moveTaxiHighlight(delta) {
-  const n = TAXI_DESTINATIONS.length;
+  const dests = taxiPanel._dests || getCurrentTaxiDestinations();
+  const n = dests.length;
+  if (n <= 0) return;
   taxiPanel.highlight = (taxiPanel.highlight + delta + n) % n;
   buildTaxiPanel();
 }
 
 function selectTaxiDest(idx) {
-  if (idx < 0 || idx >= TAXI_DESTINATIONS.length) return false;
+  const dests = taxiPanel._dests || getCurrentTaxiDestinations();
+  if (idx < 0 || idx >= dests.length) return false;
   const origin = taxiPanel.stand || findNearbyTaxiStand();
-  closeTaxiPanel();
+  const chosen = dests[idx];
+  closeTaxiPanel(true);
   if (!origin) return false;
-  return startTaxiRide(origin, TAXI_DESTINATIONS[idx]);
+  return startTaxiRide(origin, chosen);
 }
 
 function startTaxiRide(fromStandOrId, destOrId) {
@@ -4828,7 +5290,7 @@ function startTaxiRide(fromStandOrId, destOrId) {
     ? pickups.find(s => s.id === fromStandOrId)
     : (fromStandOrId || findNearbyTaxiStand());
   const dest = typeof destOrId === 'string'
-    ? TAXI_DESTINATIONS.find(d => d.id === destOrId)
+    ? getCurrentTaxiDestinations().find(d => d.id === destOrId)
     : destOrId;
   if (!fromStand || !dest) return false;
 
@@ -4846,12 +5308,19 @@ function startTaxiRide(fromStandOrId, destOrId) {
   taxiController.cumDist = cum;
   taxiController.totalDist = total;
   taxiController.progress = 0;
-  taxiController.duration = Math.max(5.0, Math.min(12.0, 3.6 + total * 0.0024));
+  taxiController.duration = Math.max(4.5, Math.min(11.0, 3.2 + total * 0.0022));
   taxiController.isMoving = true;
   state.onTaxi = true;
   state.onIsland = false;
   state.isUnderground = false;
 
+  if (fromStand.trafficCar) {
+    fromStand.trafficCar.hailed = false;
+    fromStand.trafficCar.hiddenForRide = true;
+    taxiController.hiddenTrafficCar = fromStand.trafficCar;
+  } else {
+    taxiController.hiddenTrafficCar = null;
+  }
   if (fromStand.cabMesh) {
     fromStand.cabMesh.visible = false;
     taxiController.hiddenStandCab = fromStand.cabMesh;
@@ -4895,7 +5364,12 @@ function startTaxiRide(fromStandOrId, destOrId) {
   if (traffic && traffic.ringGong) traffic.ringGong();
   else if (audio && audio.playPickup) audio.playPickup();
   if (typeof showAnnouncement === 'function') {
-    showAnnouncement(`🚕 BECK TAXI: En route to ${dest.name}...`, 2800);
+    showAnnouncement(
+      dest.isEmergencyDrop
+        ? `🚕 BECK CAB: "I'll get you a block away from ${missionState.landmark ? missionState.landmark.name : 'the action'} — hang on!"`
+        : `🚕 BECK TAXI: En route to ${dest.name}...`,
+      3000
+    );
   }
   return true;
 }
@@ -4904,6 +5378,11 @@ function arriveTaxi() {
   const dest = taxiController.toDest;
   taxiController.isMoving = false;
   state.onTaxi = false;
+  if (taxiController.hiddenTrafficCar) {
+    taxiController.hiddenTrafficCar.hiddenForRide = false;
+    taxiController.hiddenTrafficCar.hailed = false;
+    taxiController.hiddenTrafficCar = null;
+  }
   if (taxiController.hiddenStandCab) {
     taxiController.hiddenStandCab.visible = true;
     taxiController.hiddenStandCab = null;
@@ -4923,7 +5402,12 @@ function arriveTaxi() {
     camera.rotation.x = player.pitch;
     if (audio && audio.playElevatorDing) audio.playElevatorDing();
     if (typeof showAnnouncement === 'function') {
-      showAnnouncement(`🚕 ARRIVED AT ${dest.name.toUpperCase()} • Fixed Drop-Off Hub`, 3000);
+      showAnnouncement(
+        dest.isEmergencyDrop
+          ? `🚕 "DROPPING YOU A BLOCK CLEAR — GO SAVE 'EM, HERO!"`
+          : `🚕 ARRIVED AT ${dest.name.toUpperCase()}`,
+        3000
+      );
     }
   }
   taxiController.toDest = null;
@@ -6728,14 +7212,14 @@ function updateObservationDeck(dt) {
       closeStreetcarPanel();
     }
 
-    // Beck Taxi Pickup Stands (Strictly 5 non-destination hubs -> 5 fixed landmark drop-offs)
-    const nearTaxiStand = findNearbyTaxiStand(11.5);
+    // Organic Street-Hailing for Roaming Beck Taxis (only when you actually spot a cab passing nearby!)
+    const nearTaxiStand = findNearbyTaxiStand(20.0);
     if (nearTaxiStand) {
       activeDeckAction = { type: 'hail_beck_taxi', stand: nearTaxiStand };
-      setDeckPrompt('[E]', `HAIL BECK TAXI (${nearTaxiStand.name.toUpperCase()})`);
+      setDeckPrompt('[E]', `🚕 HAIL PASSING BECK TAXI!`);
       return;
     }
-    if (taxiPanel.open && !findNearbyTaxiStand(14.5)) {
+    if (taxiPanel.open && !findNearbyTaxiStand(26.0)) {
       closeTaxiPanel();
     }
 
@@ -7954,7 +8438,8 @@ window.addEventListener('keydown', (e) => {
     if (e.code.startsWith('Digit') || e.code.startsWith('Numpad')) {
       const numStr = e.code.replace(/\D/g, '') || e.key;
       const keyNum = parseInt(numStr, 10);
-      if (!isNaN(keyNum) && keyNum >= 1 && keyNum <= TAXI_DESTINATIONS.length) {
+      const curTaxiDests = taxiPanel._dests || getCurrentTaxiDestinations();
+      if (!isNaN(keyNum) && keyNum >= 1 && keyNum <= curTaxiDests.length) {
         e.preventDefault();
         e.stopPropagation();
         selectTaxiDest(keyNum - 1);
@@ -8376,20 +8861,6 @@ const IMPACT_FRACTION = { punch: 0.3, heavy: 0.42, kick: 0.4, slam: 0.5 };
 function triggerAttack() {
   if (state.attackTimer > 0 || state.isDead || state.isPaused) return;
 
-  // Immediate Mission Crate Hit Check (works anywhere, even in peace sanctuary!)
-  if (missionState.active && missionState.state === 'active' && missionState.boxObj) {
-    const dBox = Math.hypot(missionState.pos.x - player.pos.x, missionState.pos.z - player.pos.z);
-    if (dBox <= 6.5) {
-      completeMission();
-      state.attackTimer = 0.25;
-      state.attackDuration = 0.25;
-      state.isAttacking = true;
-      state.currentAnimType = 'punch';
-      audio.playPunch(1.2, state.isBerserk);
-      return;
-    }
-  }
-
   // Peace Sanctuary: No fighting allowed against humans at ground level (allowed on observation deck!)
   if (city && city.isInsidePeaceZone(player.pos.x, player.pos.z, player.pos.y)) {
     audio.playPeaceChime?.();
@@ -8565,10 +9036,10 @@ function checkMeleeHits(atk) {
     }
   }
 
-  // Check Enemies
+  // Check Enemies (never hit friendly NPC Hero Allies!)
   for (let i = 0; i < enemies.length; i++) {
     const enemy = enemies[i];
-    if (enemy.isDead || enemy.isKnockedOut) continue;
+    if (enemy.isDead || enemy.isKnockedOut || enemy.kind === 'hero') continue;
     const pos = enemy.rig ? enemy.rig.root.position : enemy.sprite.position;
     const dist = pos.distanceTo(camera.position);
     if (dist <= atk.range) {
@@ -8663,7 +9134,7 @@ function exposeBodySnatcher(enemy) {
 
 // attacker: undefined for the local player, or { id, pos } when the host applies a guest's hit
 function hitEnemy(enemy, dmg, knockback, type, attacker) {
-  if (enemy.isDead || enemy.isKnockedOut) return;
+  if (enemy.isDead || enemy.isKnockedOut || enemy.kind === 'hero') return;
 
   // 0. NETWORK MIRROR (we're a guest): show the hit now, let the host decide what it did
   if (enemy.isRemoteMirror) {
@@ -8824,31 +9295,19 @@ function killEnemy(enemy, isGlory = false, attacker) {
   setTimeout(() => {
     disposeFighterRig(enemy.rig);
 
-    // If an ambient enemy/civilian was defeated, schedule a reinforcement near the player
-    if (!enemy.isMissionGuard && !enemy.isDeckEnemy) {
+    // Clean up mesh and pooled nameplate/materials after dramatic knockout fall
+    // (Emergencies now drive city action — keep ambient streets calm with only 2-4 stray foes!)
+    if (!enemy.isMissionGuard && !enemy.isEmergencyEnemy && !enemy.isDeckEnemy && enemy.kind !== 'hero' && enemy.kind !== 'civilian') {
       const cfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'] || DIFFICULTY_CONFIGS.medium;
-      let aliveAmbient = 0;
+      const maxStray = Math.max(2, Math.min(5, Math.round(cfg.targetEnemies * (1 - cfg.civilianRatio))));
+      let aliveStray = 0;
       for (let k = 0; k < enemies.length; k++) {
         const e = enemies[k];
-        if (!e.isDead && !e.isMissionGuard && !e.isDeckEnemy) aliveAmbient++;
+        if (!e.isDead && !e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && e.kind !== 'civilian' && e.kind !== 'hero') aliveStray++;
       }
-      if (aliveAmbient < cfg.targetEnemies) {
-        setTimeout(() => spawnSingleReinforcement(), 2400);
+      if (aliveStray < maxStray) {
+        setTimeout(() => spawnSingleReinforcement(), 4500);
       }
-    }
-
-    // Respawn next wave of fighters when all ambient foes are KO'd
-    let hasThreat = false, allDead = true;
-    for (let k = 0; k < enemies.length; k++) {
-      const e = enemies[k];
-      if (!e.isMissionGuard && !e.isDeckEnemy && e.kind !== 'civilian') {
-        hasThreat = true;
-        if (!e.isDead) { allDead = false; break; }
-      }
-    }
-    if (!isNetGuest() && hasThreat && allDead) {
-      showAnnouncement("🔥 STREET SECTOR SECURED! NEXT PATROL INCOMING! 🔥");
-      setTimeout(() => populateEnemies(), 2200);
     }
 
     const eIdx = enemies.indexOf(enemy);
@@ -9849,12 +10308,18 @@ function animate(now) {
       if (e.isStaggered) {
         dotColor = '#ffea00';
         dotRadius = 4.5;
+      } else if (e.kind === 'hero') {
+        dotColor = '#38bdf8';
+        dotRadius = 3.8;
       } else if (e.kind === 'civilian') {
-        dotColor = '#22c55e';
-        dotRadius = 2.8;
+        dotColor = e.isEmergencyCitizen ? '#fb923c' : '#22c55e';
+        dotRadius = e.isEmergencyCitizen ? 3.5 : 2.6;
       } else if (e.kind === 'snatcher') {
         dotColor = '#c026d3';
-        dotRadius = 3.5;
+        dotRadius = e.isCityBoss ? 5.2 : 3.5;
+      } else if (e.isCityBoss) {
+        dotColor = '#f59e0b';
+        dotRadius = 5.4;
       }
       pushMinimapDot(e.rig.root.position.x, e.rig.root.position.z, dotColor, dotRadius);
     }
@@ -10004,8 +10469,7 @@ function animate(now) {
     projChanged = true;
   }
   if (!state.telescopeActive) {
-    const boostFov = (keys['ShiftLeft'] || keys['ShiftRight'] ? 4 : 0)
-      + (state.isBerserk ? 6 : 0)
+    const boostFov = (state.isBerserk ? 6 : 0)
       + (state.peamealBoostTimer > 0 ? 4 : 0);
     const targetFov = Math.min(92, BASE_FOV + boostFov) - state.camPunch * 2.5;
     if (Math.abs(camera.fov - targetFov) > 0.01) {
@@ -10125,9 +10589,10 @@ function updatePlayer(dt) {
   }
 
   const aiActive = window.aiCopilot && window.aiCopilot.isActive;
-  const isSprinting = aiActive ? window.aiCopilot.sprint : (keys['ShiftLeft'] || keys['ShiftRight'] || state.isBerserk || state.peamealBoostTimer > 0);
-  const peamealMult = (state.peamealBoostTimer > 0) ? 1.45 : 1.0;
-  const curSpeed = (isSprinting ? player.sprintSpeed : player.speed) * peamealMult;
+  // Always-run by default across Toronto! Holding Shift optionally slows down for scenic strolling.
+  const isSlowWalk = !aiActive && (keys['ShiftLeft'] || keys['ShiftRight']) && !state.isBerserk && !(state.peamealBoostTimer > 0);
+  const peamealMult = (state.peamealBoostTimer > 0) ? 1.40 : (state.isBerserk ? 1.15 : 1.0);
+  const curSpeed = (isSlowWalk ? (player.walkSpeed || 5.4) : player.speed) * peamealMult;
 
   // Jump
   if (keys['Space'] && player.isGrounded) {
@@ -10456,36 +10921,47 @@ function updateEnemies(dt) {
     let spawnedThisTick = 0;
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
-      if (e.isDead || e.isKnockedOut || e.isMissionGuard || e.isDeckEnemy || e.isRemoteMirror || e.isSubwayCitizen) continue;
+      if (e.isDead || e.isKnockedOut || e.isMissionGuard || e.isEmergencyEnemy || e.isEmergencyCitizen || e.kind === 'hero' || e.isDeckEnemy || e.isRemoteMirror || e.isSubwayCitizen) continue;
       if ((e.kind === 'civilian' || e.isIslandCitizen) && !e.isDynamicIslandSpawn) continue;
 
       const d = nearestPlayerDist(e.rig.root.position.x, e.rig.root.position.z);
       if (d > (e.isDynamicIslandSpawn ? 140 : 115)) {
         disposeFighterRig(e.rig);
         enemies.splice(i, 1);
-        if (!e.isDynamicIslandSpawn && spawnedThisTick < 1) {
-          spawnedThisTick++;
-          spawnSingleReinforcement();
-        }
       }
     }
 
-    let aliveAmbient = 0;
+    // Keep 10 NPC Hero Allies synced 1-for-1 against active multiplayer friends!
+    syncNpcHeroSquad();
+
+    let aliveAmbientThreats = 0;
+    let aliveDowntownCitizens = 0;
     let nearbyCitizens = 0;
     const onIslandsNow = (player.pos.z > 840 || (typeof islands !== 'undefined' && islands && islands.isInsideIslands && islands.isInsideIslands(player.pos.x, player.pos.z)));
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (e.isDead) continue;
-      if (!e.isMissionGuard && !e.isDeckEnemy && e.kind !== 'civilian' && !e.isIslandCitizen && !e.isSubwayCitizen) {
-        aliveAmbient++;
+      if (!e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && !e.isIslandCitizen && !e.isSubwayCitizen && e.kind !== 'hero') {
+        if (e.kind === 'civilian') aliveDowntownCitizens++;
+        else aliveAmbientThreats++;
       }
       if (onIslandsNow && (e.kind === 'civilian' || e.isIslandCitizen) && e.rig && e.rig.root) {
         if (nearestPlayerDist(e.rig.root.position.x, e.rig.root.position.z) < 65) nearbyCitizens++;
       }
     }
-    if (aliveAmbient < cfg.targetEnemies && spawnedThisTick < 1) {
+    // Keep Toronto calm & realistic: plenty of peaceful citizens, only 2-4 stray ambient bad guys outside Emergencies!
+    const maxStrayThreats = Math.max(2, Math.min(5, Math.round(cfg.targetEnemies * (1 - cfg.civilianRatio))));
+    if (!onIslandsNow && aliveAmbientThreats < maxStrayThreats && spawnedThisTick < 1) {
       spawnedThisTick++;
       spawnSingleReinforcement();
+    } else if (!onIslandsNow && aliveDowntownCitizens < 28 && spawnedThisTick < 1) {
+      spawnedThisTick++;
+      const ang = Math.random() * Math.PI * 2;
+      const rr = 28 + Math.random() * 60;
+      const sx = player.pos.x + Math.cos(ang) * rr, sz = player.pos.z + Math.sin(ang) * rr;
+      if (city && city.canMoveTo && city.canMoveTo(sx, sz, 0.5, 0) && sz < 650) {
+        spawnEnemy(sx, sz, 'civilian', Math.floor(Math.random() * CIVILIAN_ARCHETYPES.length));
+      }
     }
 
     if (onIslandsNow && nearbyCitizens < 24 && enemies.length < 235 && spawnedThisTick < 1) {
@@ -10583,8 +11059,10 @@ function updateEnemies(dt) {
     const targetInPeace = picked ? picked.inPeace : true;
     const distToTarget = Math.hypot(ePos.x - tpos.x, ePos.y - tpos.y, ePos.z - tpos.z);
 
-    // Distance LOD: skip physics, collision & limb animations for NPCs > 135m from any player
-    if (distToPlayer > 135 && distToTarget > 135 && Math.abs(enemy.vx) < 0.05 && Math.abs(enemy.vz) < 0.05 && !enemy.isStaggered) {
+    // Distance LOD: skip physics, collision & limb animations for distant ambient NPCs (>135m)
+    // (Always keep active NPC Heroes & active emergency squads updating smoothly!)
+    if (enemy.kind !== 'hero' && !enemy.isEmergencyEnemy && !enemy.isEmergencyCitizen &&
+        distToPlayer > 135 && distToTarget > 135 && Math.abs(enemy.vx) < 0.05 && Math.abs(enemy.vz) < 0.05 && !enemy.isStaggered) {
       continue;
     }
 
@@ -10644,8 +11122,8 @@ function updateEnemies(dt) {
       ePos.z = Math.max(-36, Math.min(36, ePos.z));
     }
 
-    // Update ground NPCs vertical elevation only when moved significantly
-    if (!enemy.isDeckEnemy && !enemy.isSubwayCitizen && city && city.floorAt) {
+    // Update ground NPCs vertical elevation only when moved significantly (skip while beaming down from UFO!)
+    if (!enemy.isDeckEnemy && !enemy.isSubwayCitizen && !(enemy.beamDropProgress !== undefined && enemy.beamDropProgress < 1.0) && city && city.floorAt) {
       if (enemy._lastFloorX === undefined || Math.abs(ePos.x - enemy._lastFloorX) > 0.12 || Math.abs(ePos.z - enemy._lastFloorZ) > 0.12) {
         enemy._lastFloorX = ePos.x;
         enemy._lastFloorZ = ePos.z;
@@ -10719,21 +11197,205 @@ function updateEnemies(dt) {
       (!enemy.isDeckEnemy && tpos.y > 50);
 
     // =========================================================================
-    // CIVILIAN AI BEHAVIOR (NON-VIOLENT CITIZEN)
+    // NPC HERO ALLY AI ("TORONTO DEFENDERS" — FIGHT ROBOTS & ALIENS BESIDE YOU!)
+    // =========================================================================
+    if (enemy.kind === 'hero') {
+      // Passive hero regeneration
+      if (enemy.hp < enemy.maxHp) enemy.hp = Math.min(enemy.maxHp, enemy.hp + dt * 10);
+
+      // 1. Find nearest alive hostile threat (robot / alien / boss) within 65m
+      let foe = null, foeDist = 65;
+      for (let fi = 0; fi < enemies.length; fi++) {
+        const f = enemies[fi];
+        if (!f || f.isDead || f.isKnockedOut || f.kind === 'civilian' || f.kind === 'hero' || f.isDeckEnemy || f.isSubwayCitizen) continue;
+        if (f.kind === 'snatcher' && !f.unmasked) continue;
+        if (f.beamDropProgress !== undefined && f.beamDropProgress < 1.0) continue;
+        const fp = f.rig && f.rig.root ? f.rig.root.position : null;
+        if (!fp) continue;
+        const fd = Math.hypot(fp.x - ePos.x, fp.z - ePos.z);
+        if (fd < foeDist) { foeDist = fd; foe = f; }
+      }
+
+      if (foe && foe.rig && foe.rig.root) {
+        const fp = foe.rig.root.position;
+        const hdx = fp.x - ePos.x, hdz = fp.z - ePos.z;
+        const hLen = Math.hypot(hdx, hdz) || 1;
+        enemy.rig.root.rotation.y = Math.atan2(hdx, hdz);
+
+        if (foeDist > 2.0) {
+          const runSpd = enemy.speed;
+          const nx = ePos.x + (hdx / hLen) * runSpd * dt;
+          const nz = ePos.z + (hdz / hLen) * runSpd * dt;
+          if (!city || city.canMoveTo(nx, nz, 0.45, ePos.y)) {
+            ePos.x = nx; ePos.z = nz;
+          }
+          enemy.walkPhase += dt * runSpd * 3.8;
+          const legSwing = Math.sin(enemy.walkPhase) * 0.65;
+          enemy.rig.leftLegPivot.rotation.x = legSwing;
+          enemy.rig.rightLegPivot.rotation.x = -legSwing;
+          enemy.rig.leftArmPivot.rotation.set(-1.1 - legSwing * 0.4, 0.25, 0.15);
+          enemy.rig.rightArmPivot.rotation.set(-1.1 + legSwing * 0.4, -0.25, -0.15);
+          enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.04;
+        } else {
+          // Throw heroic punches!
+          if (enemy.isPunching) {
+            enemy.attackProg += dt * 4.2;
+            const reach = Math.sin(enemy.attackProg * Math.PI);
+            if (enemy.punchArm === 'right') {
+              enemy.rig.rightArmPivot.rotation.x = -1.3 - reach * 0.7;
+              enemy.rig.torsoPivot.rotation.y = -reach * 0.35;
+            } else {
+              enemy.rig.leftArmPivot.rotation.x = -1.3 - reach * 0.7;
+              enemy.rig.torsoPivot.rotation.y = reach * 0.35;
+            }
+            if (enemy.attackProg >= 0.45 && !enemy.punchHasDealtDamage) {
+              enemy.punchHasDealtDamage = true;
+              // Never solo-finish an emergency or boss before the player arrives!
+              const playerNearFight = Math.hypot(player.pos.x - fp.x, player.pos.z - fp.z) < 55;
+              const minHpFloor = foe.isCityBoss
+                ? Math.ceil(foe.maxHp * (playerNearFight ? 0.15 : 0.45))
+                : (foe.isEmergencyEnemy && !playerNearFight ? Math.ceil(foe.maxHp * 0.40) : 0);
+              const rawDmg = enemy.damage || 15;
+              const appliedDmg = Math.max(0, Math.min(rawDmg, foe.hp - minHpFloor));
+              if (appliedDmg > 0) {
+                foe.hp -= appliedDmg;
+                foe.flinchTimer = 0.15;
+                setEnemyTint(foe, 0x38bdf8);
+                foe.hitFlashTimer = 0.10;
+                if (foe.rig && foe.rig.updateNameplate) foe.rig.updateNameplate(foe.hp, foe.maxHp, foe.isStaggered);
+                if (distToPlayer < 45) spawnDebris(fp.x, 1.2, fp.z, 0x38bdf8, 5, 6);
+                if (foe.hp <= 0 && !foe.isDead) {
+                  killEnemy(foe, false, null);
+                }
+              }
+            }
+            if (enemy.attackProg >= 1.0) { enemy.isPunching = false; enemy.attackProg = 0; }
+          } else {
+            enemy.attackTimer -= dt;
+            if (enemy.attackTimer <= 0) {
+              enemy.attackTimer = 0.75 + Math.random() * 0.35;
+              enemy.isPunching = true;
+              enemy.attackProg = 0;
+              enemy.punchArm = Math.random() > 0.5 ? 'right' : 'left';
+              enemy.punchHasDealtDamage = false;
+            }
+          }
+        }
+      } else {
+        // No foe right here: rally squad sprints to active emergency; patrol squad roams downtown!
+        let goalX = enemy.heroPatrolAnchor ? enemy.heroPatrolAnchor.x : 0;
+        let goalZ = enemy.heroPatrolAnchor ? enemy.heroPatrolAnchor.z : -200;
+        if (enemy.heroRallyGroup && missionState && missionState.active && missionState.pos) {
+          goalX = missionState.pos.x + Math.cos(enemy.heroSlotIdx * 1.4) * 14;
+          goalZ = missionState.pos.z + Math.sin(enemy.heroSlotIdx * 1.4) * 14;
+        }
+        const gdx = goalX - ePos.x, gdz = goalZ - ePos.z;
+        const gDist = Math.hypot(gdx, gdz);
+        if (gDist > 8.0) {
+          // If a rally hero is way across town (>280m from active emergency), reposition closer on an approach street so backup always shows up!
+          if (enemy.heroRallyGroup && missionState && missionState.active && gDist > 280 && distToPlayer > 95) {
+            const ang = (enemy.heroSlotIdx || 0) * 1.35 + 0.5;
+            const sx = missionState.pos.x + Math.cos(ang) * 48;
+            const sz = missionState.pos.z + Math.sin(ang) * 48;
+            const sp = city && city.findOpenSpot ? city.findOpenSpot(sx, sz, 1, 16, 1.5) : { x: sx, z: sz };
+            if (sp) { ePos.x = sp.x; ePos.z = sp.z; enemy._lastFloorX = undefined; }
+          } else {
+            const spd = enemy.speed * 0.95;
+            const nx = ePos.x + (gdx / gDist) * spd * dt;
+            const nz = ePos.z + (gdz / gDist) * spd * dt;
+            if (!city || city.canMoveTo(nx, nz, 0.45, ePos.y)) {
+              ePos.x = nx; ePos.z = nz;
+            } else {
+              // Slide gently around buildings
+              const sx = ePos.x - (gdz / gDist) * spd * dt;
+              const sz = ePos.z + (gdx / gDist) * spd * dt;
+              if (!city || city.canMoveTo(sx, sz, 0.45, ePos.y)) { ePos.x = sx; ePos.z = sz; }
+            }
+            enemy.rig.root.rotation.y = Math.atan2(gdx, gdz);
+            enemy.walkPhase += dt * spd * 3.5;
+            const legSwing = Math.sin(enemy.walkPhase) * 0.6;
+            enemy.rig.leftLegPivot.rotation.x = legSwing;
+            enemy.rig.rightLegPivot.rotation.x = -legSwing;
+            enemy.rig.leftArmPivot.rotation.set(-legSwing * 0.65, 0, 0.1);
+            enemy.rig.rightArmPivot.rotation.set(legSwing * 0.65, 0, -0.1);
+          }
+        } else {
+          // Patrol jog / alert stance
+          enemy.rig.leftLegPivot.rotation.x = 0.08;
+          enemy.rig.rightLegPivot.rotation.x = -0.08;
+          enemy.rig.leftArmPivot.rotation.set(-0.9, 0.25, 0.12);
+          enemy.rig.rightArmPivot.rotation.set(-0.9, -0.25, -0.12);
+        }
+      }
+      continue;
+    }
+
+    // =========================================================================
+    // CIVILIAN AI BEHAVIOR (NON-VIOLENT CITIZEN — FLEEING ATTACKERS & CHEERING WHEN SAVED!)
     // =========================================================================
     if (enemy.kind === 'civilian') {
-      if (enemy.isFleeing || enemy.fleeTimer > 0) {
-        enemy.fleeTimer -= dt;
-        if (enemy.fleeTimer <= 0) enemy.isFleeing = false;
+      // Celebratory cheering after being rescued!
+      if (enemy.savedCelebrateTimer > 0) {
+        enemy.savedCelebrateTimer -= dt;
+        enemy.rig.root.rotation.y = Math.atan2(player.pos.x - ePos.x, player.pos.z - ePos.z);
+        const cheer = Math.sin(nowMs * 0.014 + idx) * 0.35;
+        enemy.rig.leftArmPivot.rotation.set(-2.55 + cheer, 0, 0.25);
+        enemy.rig.rightArmPivot.rotation.set(-2.55 - cheer, 0, -0.25);
+        enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(nowMs * 0.012 + idx)) * 0.18;
+        enemy.rig.leftLegPivot.rotation.x = 0;
+        enemy.rig.rightLegPivot.rotation.x = 0;
+        if (enemy.savedCelebrateTimer <= 0 && enemy.rig && enemy.rig.updateNameplate) {
+          enemy.rig.updateNameplate(enemy.hp, enemy.maxHp, false);
+        }
+        continue;
+      }
 
-        let fdx = ePos.x - tpos.x;
-        let fdz = ePos.z - tpos.z;
+      if (enemy.isEmergencyCitizen || enemy.isFleeing || enemy.fleeTimer > 0) {
+        if (!enemy.isEmergencyCitizen) {
+          enemy.fleeTimer -= dt;
+          if (enemy.fleeTimer <= 0) enemy.isFleeing = false;
+        }
+
+        // Flee away from nearest hostile robot/alien (or player if hit directly)
+        let fleeFromX = tpos.x, fleeFromZ = tpos.z;
+        if (enemy.isEmergencyCitizen && missionState.active && missionState.guards.length > 0) {
+          let bestThreatD = 9999;
+          for (let gi = 0; gi < missionState.guards.length; gi++) {
+            const g = missionState.guards[gi];
+            if (!g || g.isDead || g.isKnockedOut || !g.rig || !g.rig.root) continue;
+            const gd = Math.hypot(g.rig.root.position.x - ePos.x, g.rig.root.position.z - ePos.z);
+            if (gd < bestThreatD) {
+              bestThreatD = gd;
+              fleeFromX = g.rig.root.position.x;
+              fleeFromZ = g.rig.root.position.z;
+            }
+          }
+        }
+
+        let fdx = ePos.x - fleeFromX;
+        let fdz = ePos.z - fleeFromZ;
         const fLen = Math.hypot(fdx, fdz);
         if (fLen < 0.1) { fdx = 1; fdz = 0; }
         else { fdx /= fLen; fdz /= fLen; }
 
-        const nextCx = ePos.x + fdx * (enemy.speed * 1.5) * dt;
-        const nextCz = ePos.z + fdz * (enemy.speed * 1.5) * dt;
+        // Keep distressed emergency citizens circling within ~24m of the landmark so the rescue stays cohesive!
+        if (enemy.isEmergencyCitizen && enemy.emergencyAnchor) {
+          const adx = enemy.emergencyAnchor.x - ePos.x;
+          const adz = enemy.emergencyAnchor.z - ePos.z;
+          const aDist = Math.hypot(adx, adz);
+          if (aDist > 18.0) {
+            // Curve sideways + gently back toward plaza center
+            const perpX = -adz / aDist, perpZ = adx / aDist;
+            fdx = fdx * 0.3 + (adx / aDist) * 0.55 + perpX * 0.45;
+            fdz = fdz * 0.3 + (adz / aDist) * 0.55 + perpZ * 0.45;
+            const nLen = Math.hypot(fdx, fdz) || 1;
+            fdx /= nLen; fdz /= nLen;
+          }
+        }
+
+        const fleeSpd = enemy.isEmergencyCitizen ? Math.max(3.6, enemy.speed * 1.45) : (enemy.speed * 1.5);
+        const nextCx = ePos.x + fdx * fleeSpd * dt;
+        const nextCz = ePos.z + fdz * fleeSpd * dt;
         const fleeRunway = (nextCx < -850 && nextCz > 840) && (
           (typeof islands !== 'undefined' && islands && islands.isAirportRunway && islands.isAirportRunway(nextCx, nextCz)) ||
           (typeof city !== 'undefined' && city && city.isAirportRunway && city.isAirportRunway(nextCx, nextCz))
@@ -10741,18 +11403,29 @@ function updateEnemies(dt) {
         if (!fleeRunway && (!city || city.canMoveTo(nextCx, nextCz, 0.4, ePos.y))) {
           ePos.x = nextCx;
           ePos.z = nextCz;
+        } else if (enemy.isEmergencyCitizen) {
+          // Sidestep wall cleanly while fleeing
+          const sx = ePos.x - fdz * fleeSpd * dt;
+          const sz = ePos.z + fdx * fleeSpd * dt;
+          if (!city || city.canMoveTo(sx, sz, 0.4, ePos.y)) { ePos.x = sx; ePos.z = sz; }
         }
         enemy.rig.root.rotation.y = Math.atan2(fdx, fdz);
 
-        enemy.walkPhase += dt * enemy.speed * 5.5;
-        const legSwing = Math.sin(enemy.walkPhase) * 0.7;
+        enemy.walkPhase += dt * enemy.speed * 5.8;
+        const legSwing = Math.sin(enemy.walkPhase) * 0.72;
         enemy.rig.leftLegPivot.rotation.x = legSwing;
         enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.7);
         enemy.rig.rightLegPivot.rotation.x = -legSwing;
         enemy.rig.rightCalfPivot.rotation.x = Math.max(0, legSwing * 0.7);
 
-        enemy.rig.leftArmPivot.rotation.x = -legSwing * 0.9;
-        enemy.rig.rightArmPivot.rotation.x = legSwing * 0.9;
+        if (enemy.isEmergencyCitizen) {
+          // Arms raised waving in panic while running!
+          enemy.rig.leftArmPivot.rotation.set(-2.1 + Math.sin(enemy.walkPhase * 1.3) * 0.35, 0, 0.25);
+          enemy.rig.rightArmPivot.rotation.set(-2.1 - Math.sin(enemy.walkPhase * 1.3) * 0.35, 0, -0.25);
+        } else {
+          enemy.rig.leftArmPivot.rotation.x = -legSwing * 0.9;
+          enemy.rig.rightArmPivot.rotation.x = legSwing * 0.9;
+        }
         enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.05;
       } else {
         enemy.wanderTimer = (enemy.wanderTimer || 3.0) - dt;
@@ -10834,9 +11507,42 @@ function updateEnemies(dt) {
       continue;
     }
 
-    // AI Chasing, Footwork & Punch Attacks
+    // AI Chasing (Civilians when player is far -> Players/Heroes when intervening!), Footwork & Punch Attacks
     if (!enemy.isStaggered) {
+      // Wait cleanly while beaming down from UFO spaceship
+      if (enemy.beamDropProgress !== undefined && enemy.beamDropProgress < 1.0) continue;
+
       const aggroLimit = enemy.aggroDist || 45;
+      const engagedWithPlayer = !targetInPeace && !isDifferentFloor && distToTarget < (enemy.isEmergencyEnemy ? 24 : aggroLimit);
+
+      // If this robot/alien is in an emergency and no player is close yet, chase the fleeing Toronto citizen!
+      if (enemy.isEmergencyEnemy && !engagedWithPlayer && enemy.chaseCitizen && !enemy.chaseCitizen.isDead && enemy.chaseCitizen.rig && enemy.chaseCitizen.rig.root) {
+        const cPos = enemy.chaseCitizen.rig.root.position;
+        const cdx = cPos.x - ePos.x;
+        const cdz = cPos.z - ePos.z;
+        const cDist = Math.hypot(cdx, cdz) || 1;
+        enemy.rig.root.rotation.y = Math.atan2(cdx, cdz);
+        if (cDist > 2.4) {
+          const chaseSpd = Math.min(enemy.speed * 0.96, 3.9);
+          const nextEx = ePos.x + (cdx / cDist) * chaseSpd * dt;
+          const nextEz = ePos.z + (cdz / cDist) * chaseSpd * dt;
+          if (!city || city.canMoveTo(nextEx, nextEz, 0.45, ePos.y)) {
+            ePos.x = nextEx;
+            ePos.z = nextEz;
+          }
+          enemy.walkPhase += dt * chaseSpd * 3.8;
+          const legSwing = Math.sin(enemy.walkPhase) * 0.62;
+          enemy.rig.leftLegPivot.rotation.x = legSwing;
+          enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.6);
+          enemy.rig.rightLegPivot.rotation.x = -legSwing;
+          enemy.rig.rightCalfPivot.rotation.x = Math.max(0, legSwing * 0.6);
+          enemy.rig.leftArmPivot.rotation.set(-1.35 + legSwing * 0.3, 0, 0.15);
+          enemy.rig.rightArmPivot.rotation.set(-1.35 - legSwing * 0.3, 0, -0.15);
+          enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.04;
+        }
+        continue;
+      }
+
       const isMoving = !targetInPeace && !isDifferentFloor && distToTarget > 1.35 && distToTarget < aggroLimit;
 
       if (isMoving) {
@@ -11227,18 +11933,19 @@ function updateCombatTimers(dt) {
     }
   }
 
-  // Dynamic reinforcement spawn rate based on difficulty
-  if (state.inGame && !state.isPaused && !state.isDead && city) {
+  // Light ambient stray threat trickle (kept strictly low: 2-4 foes max outside active Emergencies!)
+  if (state.inGame && !state.isPaused && !state.isDead && city && !isNetGuest()) {
     state.spawnTimer = (state.spawnTimer || 0) + dt;
     const cfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'] || DIFFICULTY_CONFIGS.medium;
     if (state.spawnTimer >= cfg.spawnInterval) {
       state.spawnTimer = 0;
-      let aliveCount = 0;
+      const maxStray = Math.max(2, Math.min(5, Math.round(cfg.targetEnemies * (1 - cfg.civilianRatio))));
+      let aliveStray = 0;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (!e.isDead && e.kind !== 'civilian' && !e.isIslandCitizen) aliveCount++;
+        if (!e.isDead && !e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && e.kind !== 'civilian' && e.kind !== 'hero' && !e.isIslandCitizen) aliveStray++;
       }
-      if (aliveCount < cfg.targetEnemies) {
+      if (aliveStray < maxStray) {
         spawnSingleReinforcement();
       }
     }

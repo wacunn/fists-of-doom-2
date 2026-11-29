@@ -43,19 +43,19 @@
     <!-- Subtle Road / Park & Compass Heading Indicator -->
     <div id="street-compass-hud" class="street-compass-hud">CN Tower Plaza - North</div>
 
-    <!-- City Exploration Mission Objective HUD -->
+    <!-- City Emergency Dispatch HUD -->
     <div id="mission-tracker">
       <div class="mission-badge">
         <span class="mission-pulse" id="mission-pulse"></span>
-        <span class="mission-label">CITY OBJECTIVE</span>
+        <span class="mission-label" id="mission-label">CITY DISPATCH</span>
         <span id="mission-score-tag" class="mission-score-tag">+1500 PTS</span>
       </div>
-      <div id="mission-title" class="mission-title">RETRIEVE THE RED BOX</div>
-      <div id="mission-location" class="mission-sub">📍 Union Station Colonnade</div>
+      <div id="mission-title" class="mission-title">SCANNING TORONTO...</div>
+      <div id="mission-location" class="mission-sub">📍 Patrol Downtown • Hail Passing Cabs [E]</div>
       <div class="mission-meta">
-        <span id="mission-distance" class="mission-dist">📐 245m</span>
-        <span id="mission-dir" class="mission-dir">↗ NE</span>
-        <span id="mission-status-pill" class="mission-status-pill">⚔️ 3 SENTRY GUARDS</span>
+        <span id="mission-distance" class="mission-dist">📐 --</span>
+        <span id="mission-dir" class="mission-dir">🧭 READY</span>
+        <span id="mission-status-pill" class="mission-status-pill">🛡️ CITY CALM</span>
       </div>
     </div>
 
@@ -82,10 +82,11 @@
           <span id="minimap-goal-distance" class="m-val">--</span>
         </div>
         <!-- Minimap Radar Threat & Civilian Color Legend -->
-        <div class="minimap-legend-row" title="Green: Citizens (Do not hit) | Red: Robots | Purple: Body Snatchers">
+        <div class="minimap-legend-row" title="Green: Citizens | Blue: Hero Allies | Red: Robots | Purple: Aliens">
           <span class="legend-chip chip-civ">🟢 CITIZENS</span>
+          <span class="legend-chip" style="color:#38bdf8;">🔵 HEROES</span>
           <span class="legend-chip chip-bot">🔴 ROBOTS</span>
-          <span class="legend-chip chip-snatcher">🟣 SNATCHERS</span>
+          <span class="legend-chip chip-snatcher">🟣 ALIENS</span>
         </div>
       </div>
     </div>
@@ -149,14 +150,14 @@
       <div class="elev-panel-foot">[1]–[4] pick dock · ↑↓ + ENTER · [E] close</div>
     </div>
 
-    <!-- Beck Taxi destination-select panel (5 Pickup Stands -> 5 Landmark Hubs) -->
+    <!-- Beck Taxi street-hail destination panel -->
     <div id="taxi-panel" class="hidden">
       <div class="elev-panel-head">
-        <span id="taxi-panel-title" class="elev-panel-title">🚕 BECK TAXI DISPATCH</span>
-        <span class="elev-panel-hint">Click or press [1]–[5]</span>
+        <span id="taxi-panel-title" class="elev-panel-title">🚕 BECK TAXI • HAILED!</span>
+        <span class="elev-panel-hint">Click or press [1]–[6]</span>
       </div>
       <div id="taxi-dest-list"></div>
-      <div class="elev-panel-foot">[1]–[5] drop-off hub · ↑↓ + ENTER · [E] close</div>
+      <div class="elev-panel-foot">[1]–[6] pick destination · ↑↓ + ENTER · [E] close</div>
     </div>
 
     <!-- TTC Streetcar Stop & Two-Way Route Selector Panel -->
@@ -174,6 +175,14 @@
     <div id="deck-action-prompt" class="hidden">
       <span class="action-key" id="deck-action-key">[E]</span>
       <span class="action-text" id="deck-action-text">BOARD GLASS ELEVATOR</span>
+    </div>
+
+    <!-- Standalone City Boss Health Bar (visible on downtown streets during Boss Sieges!) -->
+    <div id="city-boss-bar-wrap" class="hidden" style="position:fixed;top:92px;left:50%;transform:translateX(-50%);width:min(440px,82vw);background:rgba(10,14,22,0.86);border:2px solid #f59e0b;border-radius:12px;padding:8px 14px;z-index:26;box-shadow:0 8px 26px rgba(0,0,0,0.65);pointer-events:none;">
+      <div class="boss-label" style="font-size:13px;font-weight:800;letter-spacing:1px;color:#fcd34d;margin-bottom:5px;text-align:center;">👹 CITY BOSS</div>
+      <div class="boss-bar-track" style="height:12px;background:rgba(255,255,255,0.14);border-radius:6px;overflow:hidden;">
+        <div id="city-boss-bar-fill" class="boss-bar-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);transition:width 0.12s linear;"></div>
+      </div>
     </div>
 
     <!-- Sky Showdown Mini-Game HUD -->
@@ -324,25 +333,25 @@
             <span class="slot-num">1</span>
             <span class="slot-name">JAB</span>
           </div>
-          <div id="slot-2" class="slot locked" data-slot="2">
+          <div id="slot-2" class="slot unlocked" data-slot="2">
             <span class="slot-num">2</span>
             <span class="slot-name">HOOK</span>
           </div>
-          <div id="slot-3" class="slot locked" data-slot="3">
+          <div id="slot-3" class="slot unlocked" data-slot="3">
             <span class="slot-num">3</span>
             <span class="slot-name">KICK</span>
           </div>
-          <div id="slot-4" class="slot locked" data-slot="4">
+          <div id="slot-4" class="slot unlocked" data-slot="4">
             <span class="slot-num">4</span>
             <span class="slot-name">SLAM 💥</span>
           </div>
         </div>
       </div>
 
-      <!-- Score & Kills -->
+      <!-- Score & Rescues -->
       <div class="hud-stat-box score-box">
         <div class="stat-row"><span>THREATS KO'D:</span> <span id="hud-kills" class="stat-highlight red">0</span></div>
-        <div class="stat-row"><span>CRATES SMASHED:</span> <span id="hud-boxes" class="stat-highlight cyan">0/8</span></div>
+        <div class="stat-row"><span>CITIZENS SAVED:</span> <span id="hud-saved" class="stat-highlight cyan">0</span></div>
         <div class="stat-row"><span>SCORE:</span> <span id="hud-score" class="stat-highlight gold">0</span></div>
       </div>
     </footer>
@@ -357,7 +366,7 @@
         <div class="brand-header">
           <span class="brand-badge">DEFENDER OF THE 6IX • PHOTOREAL PBR EDITION</span>
           <h1 id="menu-title" class="hero-title">FISTS OF DOOM 2.0: TORONTO</h1>
-          <p id="menu-subtitle" class="hero-desc">PROTECT TORONTO CITIZENS FROM ROGUE ROBOTS &amp; DISGUISED BODY SNATCHERS • DO NOT ATTACK INNOCENTS!</p>
+          <p id="menu-subtitle" class="hero-desc">SAVE TORONTO! RESPOND TO DISTRESS CALLS, SPOT ALIEN DROPSHIPS, HAIL PASSING CABS &amp; FIGHT WITH 10 HERO ALLIES!</p>
         </div>
 
         <!-- Local App Update Checker & Single-Button Updater (shown automatically on local installs) -->
@@ -408,36 +417,40 @@
           <div class="menu-card">
             <h3>🕹️ HERO CONTROLS</h3>
             <ul>
-              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; Move &amp; Strafe</li>
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; Always-On Hero Run &amp; Strafe</li>
               <li><kbd>MOUSE</kbd> or <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> &mdash; Look &amp; Turn</li>
               <li><kbd>LEFT CLICK</kbd> or <kbd>F</kbd> &mdash; Primary Attack</li>
-              <li><kbd>RIGHT CLICK</kbd> or <kbd>E</kbd> &mdash; Mighty Boot Kick</li>
-              <li><kbd>SPACEBAR</kbd> &mdash; Jump</li>
-              <li><kbd>SHIFT</kbd> &mdash; Rush / Sprint</li>
+              <li><kbd>RIGHT CLICK</kbd> &mdash; Mighty Boot Kick</li>
+              <li><kbd>E</kbd> &mdash; <b>🚕 Hail Passing Beck Cab / Board Streetcar / Elevator</b></li>
+              <li><kbd>SPACEBAR</kbd> &mdash; Jump (Dodge Boss Shockwaves!)</li>
+              <li><kbd>SHIFT</kbd> &mdash; Optional Slow Scenic Walk</li>
               <li><kbd>SPACE</kbd> + <kbd>ATTACK</kbd> &mdash; <b>💥 METEOR JUMP SLAM</b></li>
-              <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> &mdash; Switch Attacks</li>
+              <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> &mdash; Switch Attacks (All Unlocked!)</li>
               <li><kbd>Y</kbd> &mdash; <b>⚡ Squad Rally (Teleport to Teammate in Co-op)</b></li>
               <li><kbd>T</kbd> &mdash; <b>🔥 Launch Squad Signal Flare</b></li>
               <li><kbd>V</kbd> &mdash; <b>🤖 WATCH TRAINED AI (Toggle AI Copilot)</b></li>
-              <li><kbd>N</kbd> &mdash; <b>AI Persona (🥊 Brawler vs 📦 Crate Hunter)</b></li>
               <li><kbd>ESC</kbd> or <kbd>P</kbd> &mdash; <b>Instant Release Mouse / Pause</b></li>
             </ul>
           </div>
 
           <div class="menu-card">
-            <h3>🛡️ TARGET IDENTIFICATION</h3>
+            <h3>🛡️ SAVE TORONTO — FIELD GUIDE</h3>
             <div class="crate-items-list">
               <div class="crate-item">
-                <span class="item-badge green">🟢 Real Torontonians</span>
-                <span class="item-desc">Innocent civilians! <b>DO NOT HIT</b> &mdash; you lose 100 points for hurting citizens!</span>
+                <span class="item-badge green">🟢 Torontonians</span>
+                <span class="item-desc">Rescue fleeing citizens from robots &amp; aliens! <b>DO NOT HIT</b> innocents!</span>
               </div>
               <div class="crate-item">
-                <span class="item-badge cyan">🔴 Humanoid Robots</span>
-                <span class="item-desc">Rogue combat androids with horizontal glowing visor eyes. Destroy them for +250 PTS!</span>
+                <span class="item-badge cyan">🔵 10 Hero Allies</span>
+                <span class="item-desc">Toronto Defenders fight beside you &mdash; and are replaced 1-for-1 by friends in Co-op!</span>
               </div>
               <div class="crate-item">
-                <span class="item-badge purple">🟣 Body Snatchers</span>
-                <span class="item-desc">Disguised alien parasites! Spot their <b>glowing purple eyes &amp; neck tendrils</b> to unmask them for +400 PTS!</span>
+                <span class="item-badge red">🔴 Rogue Robots &amp; Bosses</span>
+                <span class="item-desc">Chase citizens across downtown. Watch for huge Boss Monsters &amp; jump their shockwaves!</span>
+              </div>
+              <div class="crate-item">
+                <span class="item-badge purple">🟣 Alien Dropships</span>
+                <span class="item-desc">Spot glowing UFO beams in the skyline &amp; stop aliens beaming down to abduct citizens!</span>
               </div>
             </div>
           </div>
@@ -446,25 +459,25 @@
         <!-- Difficulty Selection -->
         <div class="difficulty-section">
           <div class="difficulty-title">
-            <span>SELECT ARENA DIFFICULTY (BADDIES VS GOOD CITIZENS RATIO)</span>
+            <span>SELECT CRISIS INTENSITY (RESCUE THREAT STRENGTH)</span>
             <span style="font-size: 10px; color: #64748b; font-weight: normal;">CHANGE ANYTIME IN-GAME WITH ◀ ▶ OR [ / ] KEYS</span>
           </div>
           <div class="difficulty-buttons">
             <button class="diff-btn" data-diff="easy" type="button">
               <span class="diff-badge green">🟢 EASY</span>
-              <span class="diff-sub">TOURIST (75% CITIZENS)</span>
+              <span class="diff-sub">LIGHT PATROL (CALM CITY)</span>
             </button>
             <button class="diff-btn active" data-diff="medium" type="button">
               <span class="diff-badge cyan">🔵 MEDIUM</span>
-              <span class="diff-sub">DEFENDER (50% CITIZENS)</span>
+              <span class="diff-sub">CITY DEFENDER (BALANCED)</span>
             </button>
             <button class="diff-btn" data-diff="hard" type="button">
               <span class="diff-badge gold">🟡 HARD</span>
-              <span class="diff-sub">INVASION (25% CITIZENS)</span>
+              <span class="diff-sub">ALIEN INVASION (TOUGH)</span>
             </button>
             <button class="diff-btn" data-diff="impossible" type="button">
               <span class="diff-badge red">🔴 IMPOSSIBLE</span>
-              <span class="diff-sub">OVERRUN (10% CITIZENS)</span>
+              <span class="diff-sub">SIEGE OF THE 6IX (BRUTAL)</span>
             </button>
           </div>
         </div>
@@ -511,14 +524,14 @@
     </div>
   </div>
 
-  <script src="realism_v2.js?v=28"></script>
+  <script src="realism_v2.js?v=29"></script>
   <script src="toronto_map.js?v=14"></script>
   <script src="city.js?v=31"></script>
   <script src="islands.js?v=29"></script>
-  <script src="traffic.js?v=26"></script>
+  <script src="traffic.js?v=27"></script>
   <script src="multiplayer.js?v=16"></script>
   <script src="ai_grid.js?v=14"></script>
   <script src="ai_copilot.js?v=15"></script>
-  <script src="game.js?v=28"></script>
+  <script src="game.js?v=29"></script>
 </body>
 </html>

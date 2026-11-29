@@ -503,8 +503,8 @@
     for (const [c, w] of PAINTS) { if ((r -= w) <= 0) return new THREE.Color(c); }
     return new THREE.Color(PAINTS[0][0]);
   }
-  // Balanced Toronto vehicle mix: keeps TTC buses realistic (1-2 downtown) so the 12 TTC Flexity Streetcars shine!
-  const KINDS = [['sedan', 31], ['hatch', 17], ['suv', 23], ['pickup', 7], ['van', 6], ['taxi', 10], ['ttc_bus', 2], ['police', 4]];
+  // Balanced Toronto vehicle mix: scarce roaming Beck Taxis (~5%) make spotting & hailing a cab a real "OMG YES!" moment!
+  const KINDS = [['sedan', 34], ['hatch', 18], ['suv', 24], ['pickup', 7], ['van', 6], ['taxi', 5], ['ttc_bus', 2], ['police', 4]];
 
   function glowTexture(stretch) {
     // stretch: a headlight beam (bright at the car end, fading forward, soft sides)
@@ -2072,7 +2072,11 @@
       const L = c.design.L * c.lenScale;
       q.setFromAxisAngle(up, c.vh - Math.PI / 2); // designs face +x
       const y = c.road.y || 0.05;
-      m4.compose(pv.set(c.vx, y, c.vz), q, scVec.set(c.lenScale, 1, 1));
+      if (c.hiddenForRide) {
+        m4.compose(pv.set(c.vx, -50, c.vz), q, scVec.set(0, 0, 0));
+      } else {
+        m4.compose(pv.set(c.vx, y, c.vz), q, scVec.set(c.lenScale, 1, 1));
+      }
       const m = meshes[c.kind];
       if (m.paint) m.paint.setMatrixAt(c.slot, m4);
       if (m.glass) m.glass.setMatrixAt(c.slot, m4);
@@ -2198,10 +2202,15 @@
       if (!onIslands) {
         for (let ci = 0; ci < cars.length; ci++) {
           const c = cars[ci];
-          // traffic bubble: recycle cars that drift far from the player
+          // traffic bubble: recycle cars that drift far from the player (never recycle a hailed or ridden cab!)
           const cdx = c.vx - P.x, cdz = c.vz - P.z;
-          if (cdx * cdx + cdz * cdz > 280 * 280) placeCar(c, P, 90, 220);
+          if (!c.hailed && !c.hiddenForRide && cdx * cdx + cdz * cdz > 280 * 280) placeCar(c, P, 90, 220);
           c.honkCd -= dt; c.whooshCd -= dt; c.hitCd -= dt; c.ghost -= dt;
+          if (c.hiddenForRide) {
+            c.speed = 0; c.braking = false;
+            writeCar(c, false);
+            continue;
+          }
 
           // ---- look ahead: cars + streetcars + people in our path ----
           const L = c.design.L * c.lenScale;
@@ -2318,16 +2327,17 @@
           const limit = c.road.limit;
           let target = limit;
           if (gap < Infinity) target = Math.min(limit, Math.max(0, (gap - 2.6) * 1.1));
-          if (c.holdAtJunction) target = 0;
-          const maxDecel = (streetcarAhead || anyPersonAhead) ? 26.0 : 11.0;
+          if (c.holdAtJunction || c.hailed) target = 0;
+          const maxDecel = (streetcarAhead || anyPersonAhead || c.hailed) ? 26.0 : 11.0;
           c.speed += Math.max(-maxDecel * dt, Math.min(3.2 * dt, target - c.speed));
           if (c.holdAtJunction) c.speed = 0;
+          if (c.hailed && c.speed < 0.4) c.speed = 0;
           if (streetcarAhead || anyPersonAhead) {
             c.speed = Math.min(c.speed, Math.sqrt(Math.max(0, 2 * 18 * Math.max(0, gap - 1.5))));
             if (gap <= 1.7) c.speed = 0;
           }
           c.speed = Math.max(0, c.speed);
-          c.braking = target < c.speed - 0.5 || (c.speed < 0.5 && gap < 6) || !!c.holdAtJunction;
+          c.braking = target < c.speed - 0.5 || (c.speed < 0.5 && gap < 6) || !!c.holdAtJunction || !!c.hailed;
           const carDist3 = Math.hypot(c.vx - P.x, (c.road.y || 0) - P.y, c.vz - P.z);
           if (personAhead && gap < 8.5 && c.speed > 3.5 && c.honkCd <= 0 && !isPlayerSky && !isPlayerUnderground) {
             honk(carDist3); c.honkCd = 7.0;
@@ -2335,7 +2345,7 @@
 
           c.waitingForStreetcar = streetcarAhead || queueBlocking || !!c.holdAtJunction;
           let relocatedWait = false;
-          if (c.speed < 0.9 && !personAhead && !isWaitingAtRed && ((gap < 6 && (streetcarAhead || queueBlocking)) || c.holdAtJunction)) {
+          if (!c.hailed && c.speed < 0.9 && !personAhead && !isWaitingAtRed && ((gap < 6 && (streetcarAhead || queueBlocking)) || c.holdAtJunction)) {
             c.scWait = (c.scWait || 0) + dt;
             if (c.scWait > 10) {
               if (!placeCar(c, P, 90, 220)) placeCar(c, null);
@@ -2346,7 +2356,7 @@
             c.scWait = 0;
           }
           // gridlock breaker: if stuck behind cars for a while, ghost through (never stack into streetcar queues)
-          if (c.speed < 0.9 && gap < 6 && !personAhead && !isWaitingAtRed && !c.waitingForStreetcar) { c.stuck += dt; if (c.stuck > 6) { c.ghost = 2.5; c.stuck = 0; } } else c.stuck = 0;
+          if (!c.hailed && c.speed < 0.9 && gap < 6 && !personAhead && !isWaitingAtRed && !c.waitingForStreetcar) { c.stuck += dt; if (c.stuck > 6) { c.ghost = 2.5; c.stuck = 0; } } else c.stuck = 0;
 
           if (!relocatedWait) {
             // ---- move along the network ----
@@ -2386,7 +2396,7 @@
             if (Math.abs(_relA.f) > hx + R || Math.abs(_relA.l) > hz + R) continue;
             if (p.isPlayer && p.y - 1.7 > c.design.H - 0.1) continue;          // jumped over it!
             if (p.isPlayer && city.isInsidePeaceZone(p.x, p.z)) continue;
-            const isPeacefulCitizen = !p.isPlayer && p.enemy && p.enemy.isCitizen;
+            const isPeacefulCitizen = !p.isPlayer && p.enemy && (p.enemy.isCitizen || p.enemy.kind === 'civilian' || p.enemy.kind === 'hero');
             const fast = c.speed > 4.2 && !isPeacefulCitizen;
             if (fast && c.hitCd <= 0) {
               const side = _relA.l >= 0 ? 1 : -1;
