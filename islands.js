@@ -326,16 +326,225 @@
     }
 
     // ------------------------------------------------------------------------
-    // Materials & Shared Geometry / Batching Helpers
+    // Materials, Procedural PBR Island Textures & Sculpted Botanical Geometries
     // ------------------------------------------------------------------------
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.8 });
-    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x4a2c14, roughness: 0.85 });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.75 });
+    const _islPbr = (typeof window !== 'undefined' && window.FOD2_PBR && window.FOD2_PBR.loadTex) ? window.FOD2_PBR : null;
+    const _islAniso = LITE_ISL ? 1 : 2;
+    function makeProcTex(size, drawFn, repX, repY) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, size);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      if (repX || repY) t.repeat.set(repX || 1, repY || 1);
+      if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = _islAniso;
+      return t;
+    }
+
+    // Weathered cedar wood plank grain (boardwalks, piers, pergolas, porches, benches)
+    const islandWoodTex = makeProcTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#e8dfd5';
+      ctx.fillRect(0, 0, sz, sz);
+      for (let i = 0; i < 8; i++) {
+        const y = i * (sz / 8);
+        ctx.fillStyle = (i % 2 === 0) ? '#efe7de' : '#dfd4c7';
+        ctx.fillRect(0, y, sz, sz / 8);
+        ctx.fillStyle = 'rgba(60,38,20,0.28)';
+        ctx.fillRect(0, y, sz, 2);
+        for (let g = 0; g < 10; g++) {
+          ctx.fillStyle = 'rgba(95,62,36,0.09)';
+          ctx.fillRect(0, y + 3 + (g * 3) % (sz / 8 - 4), sz, 1);
+        }
+      }
+    }, 2, 2);
+
+    // Dense leafy boxwood hedge texture (William Meany Hedge Maze, formal parterres, garden shrubs)
+    const islandHedgeTex = makeProcTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#2d5a34';
+      ctx.fillRect(0, 0, sz, sz);
+      const tones = ['#1e4624', '#2c6132', '#3a753d', '#498847', '#183b1e', '#58964e'];
+      let s = 41;
+      for (let i = 0; i < 950; i++) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const x = (s % sz);
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const y = (s % sz);
+        ctx.fillStyle = tones[i % tones.length];
+        ctx.beginPath();
+        ctx.ellipse(x, y, 4 + (i % 5), 2.5 + (i % 3), (i % 6) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }, 3, 2);
+
+    // Painted horizontal clapboard cottage siding (multiplies cleanly over all 12 heritage pastel hues!)
+    const cottageSidingTex = makeProcTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#f5f5f5';
+      ctx.fillRect(0, 0, sz, sz);
+      const rows = 12, rh = sz / rows;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh;
+        const grad = ctx.createLinearGradient(0, y, 0, y + rh);
+        grad.addColorStop(0.0, '#ffffff');
+        grad.addColorStop(0.72, '#efefef');
+        grad.addColorStop(0.88, '#d4d4d4');
+        grad.addColorStop(1.0, '#a8a8a8');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, y, sz, rh);
+      }
+    }, 2, 2);
+
+    // Architectural staggered cedar / slate cottage roof shingles
+    const cottageShingleTex = makeProcTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#d8d8d8';
+      ctx.fillRect(0, 0, sz, sz);
+      const rows = 10, cols = 8, rh = sz / rows, cw = sz / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (cw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const v = 212 + ((r * 17 + c * 31) % 34);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(c * cw + off + 1, r * rh + 1, cw - 2, rh - 2);
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(c * cw + off, (r + 1) * rh - 2, cw, 2);
+        }
+      }
+    }, 3, 3);
+
+    // Coastal striped beach & cafe umbrella canvas (white + tintable colour wedges)
+    const stripedUmbrellaTex = makeProcTex(256, (ctx, sz) => {
+      const stripes = 12, sw = sz / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = (i % 2 === 0) ? '#ffffff' : '#d2d8e2';
+        ctx.fillRect(i * sw, 0, sw, sz);
+        if (i % 2 === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.fillRect(i * sw, 0, sw, sz);
+        }
+      }
+      // Crisp white scalloped hem along bottom edge
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, sz - 18, sz, 18);
+    }, 1, 1);
+
+    // Frothy soft fountain water spray gradient
+    const waterSprayTex = makeProcTex(128, (ctx, sz) => {
+      ctx.clearRect(0, 0, sz, sz);
+      const grad = ctx.createLinearGradient(0, 0, 0, sz);
+      grad.addColorStop(0.0, 'rgba(240,249,255,0.0)');
+      grad.addColorStop(0.28, 'rgba(224,242,254,0.72)');
+      grad.addColorStop(0.75, 'rgba(186,230,253,0.85)');
+      grad.addColorStop(1.0, 'rgba(255,255,255,0.25)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, sz, sz);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let i = 0; i < 16; i++) {
+        ctx.fillRect((i * 19) % sz, 14, 3, sz - 24);
+      }
+    }, 1, 1);
+    waterSprayTex.wrapS = THREE.RepeatWrapping;
+    waterSprayTex.wrapT = THREE.ClampToEdgeWrapping;
+
+    // Subtle organic sand & lawn micro-grain (multiplies gently over vertex colors)
+    const terrainMicroTex = makeProcTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#f2f2f2';
+      ctx.fillRect(0, 0, sz, sz);
+      let s = 919;
+      for (let i = 0; i < 2600; i++) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const x = s % sz;
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const y = s % sz;
+        const v = 216 + (i % 40);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x, y, 2 + (i % 2), 2 + ((i >> 1) % 3));
+      }
+    }, 1, 1);
+
+    // Sculpted 5-petal cupped flower blossom cluster geometry (replaces flat dodecahedron blobs!)
+    function makeFlowerClusterGeo(scale) {
+      const S = scale || 0.22;
+      const pos = [], nrm = [];
+      const addTri = (ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz) => {
+        pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+        nrm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+      };
+      // 5 cupped outward-flaring petals
+      for (let p = 0; p < 5; p++) {
+        const a0 = (p / 5) * Math.PI * 2;
+        const a1 = a0 - 0.52, a2 = a0 + 0.52;
+        const rMid = S * 0.65, rTip = S * 1.15;
+        const x1 = Math.cos(a1) * rMid, z1 = Math.sin(a1) * rMid;
+        const x2 = Math.cos(a2) * rMid, z2 = Math.sin(a2) * rMid;
+        const xt = Math.cos(a0) * rTip, zt = Math.sin(a0) * rTip;
+        const nx = Math.cos(a0) * 0.35, nz = Math.sin(a0) * 0.35;
+        addTri(0, 0, 0, x1, S * 0.35, z1, xt, S * 0.55, zt, nx, 0.92, nz);
+        addTri(0, 0, 0, xt, S * 0.55, zt, x2, S * 0.35, z2, nx, 0.92, nz);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      g.computeBoundingSphere();
+      return g;
+    }
+
+    // Slender 5-blade waving coastal marram dune grass tuft geometry (replaces blocky green boxes!)
+    function makeBeachGrassGeo() {
+      const rp = [], rn = [];
+      const blades = 5;
+      for (let b = 0; b < blades; b++) {
+        const ang = (b / blades) * Math.PI * 2 + 0.2;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const ox = ca * 0.12, oz = sa * 0.12;
+        const tipX = ox + ca * 0.38, tipZ = oz + sa * 0.38;
+        const bh = 0.72 + (b % 3) * 0.18;
+        const hw = 0.042;
+        const px = -sa * hw, pz = ca * hw;
+        rp.push(ox - px, 0, oz - pz, ox + px, 0, oz + pz, tipX, bh, tipZ);
+        rn.push(ca, 0.45, sa, ca, 0.45, sa, ca, 0.75, sa);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(rn, 3));
+      g.computeBoundingSphere();
+      return g;
+    }
+
+    // Pointed bow-and-stern curved cedar-strip cottage canoe hull geometry
+    function makeCanoeHullGeo() {
+      const len = 3.8, halfL = len * 0.5, segs = 10;
+      const shape = new THREE.Shape();
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const z = -halfL + t * len;
+        const w = Math.sin(t * Math.PI) * 0.36;
+        if (i === 0) shape.moveTo(w, z); else shape.lineTo(w, z);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const t = i / segs;
+        const z = -halfL + t * len;
+        const w = -Math.sin(t * Math.PI) * 0.36;
+        shape.lineTo(w, z);
+      }
+      shape.closePath();
+      const g = new THREE.ExtrudeGeometry(shape, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 });
+      g.rotateX(Math.PI / 2);
+      g.translate(0, 0.18, 0);
+      return g;
+    }
+
+    const _islStoneTex = _islPbr ? _islPbr.loadTex('stone_diff.webp', { srgb: true, repeatX: 2, repeatY: 2 }) : null;
+    const _islBrickTex = _islPbr ? _islPbr.loadTex('brick_diff.webp', { srgb: true, repeatX: 2, repeatY: 2 }) : null;
+
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a613b, map: islandWoodTex, roughness: 0.82 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x56351b, map: islandWoodTex, roughness: 0.86 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdad7d2, map: _islStoneTex, roughness: 0.78 });
     const concreteMat = new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.85 });
     const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2e, roughness: 0.9 });
     const whiteMarkMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, fog: false });
     const yellowMarkMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, fog: false });
-    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x165b2d, roughness: 0.9 });
+    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x9bd69e, map: islandHedgeTex, roughness: 0.92 });
     const dirtMat = new THREE.MeshStandardMaterial({ color: 0x6e4727, roughness: 0.95 }); // Rich packed dirt for maze
     const bellBrassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.85 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.8 });
@@ -500,12 +709,14 @@
     function Mesher() {
       this.pos = [];
       this.nor = [];
+      this.uv = [];
       this.col = [];
       this.idx = [];
     }
     Mesher.prototype.v = function (x, y, z, c) {
       this.pos.push(x, y, z);
       this.nor.push(0, 1, 0);
+      this.uv.push(x * 0.14, z * 0.14);
       this.col.push(c[0], c[1], c[2]);
       return this.pos.length / 3 - 1;
     };
@@ -519,6 +730,7 @@
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
       g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
       g.setIndex(this.idx);
       if (computeNormals) g.computeVertexNormals();
@@ -638,7 +850,7 @@
           );
         }
       }
-      const terrain = new THREE.Mesh(m.build(true), new THREE.MeshLambertMaterial({ vertexColors: true }));
+      const terrain = new THREE.Mesh(m.build(true), new THREE.MeshStandardMaterial({ vertexColors: true, map: terrainMicroTex, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.15 }));
       terrain.receiveShadow = !LITE_ISL;
       islandsGroup.add(terrain);
     }
@@ -1010,87 +1222,131 @@
     }
 
     {
-      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
-      const all = trees.round.concat(trees.willow, trees.pine);
+      const _hasPbrFoliage = !!(typeof window !== 'undefined' && window.FOD2_PBR && window.FOD2_PBR.addRealisticFoliage);
+      if (_hasPbrFoliage) {
+        // Upgraded Multi-Leaf Alpha-Cutout PBR Botanical Species across all Toronto Islands!
+        const greens = [0x4c9a42, 0x5ca84b, 0x67b052, 0x3f8a3d, 0x74b556, 0x529c4a];
+        const autumn = [0xe09a3a, 0xd46b38, 0xebb548, 0xc97f36];
+        const roundItems = trees.round.map((t) => ({
+          x: t.x,
+          y: t.y - 0.1,
+          z: t.z,
+          s: t.s * 1.42,
+          sy: t.s * (1.36 + t.r * 0.28),
+          ry: t.r * 6.28,
+          color: t.r < 0.16 ? autumn[Math.floor(t.r * 100) % autumn.length] : greens[Math.floor(t.r * 997) % greens.length]
+        }));
+        const willowItems = trees.willow.map((t) => ({
+          x: t.x,
+          y: t.y - 0.1,
+          z: t.z,
+          s: t.s * 1.38,
+          sy: t.s * (1.30 + t.r * 0.22),
+          ry: t.r * 6.28
+        }));
+        const pineItems = trees.pine.map((t) => ({
+          x: t.x,
+          y: t.y - 0.1,
+          z: t.z,
+          s: t.s * 1.28,
+          sy: t.s * (1.25 + t.r * 0.30),
+          ry: t.r * 6.28
+        }));
+        const shrubItems = shrubs.map(([x, z, s], i) => ({
+          x,
+          y: terrainH(x, z) - 0.05,
+          z,
+          s: s * 0.95,
+          sy: s * (0.78 + (i % 3) * 0.12),
+          ry: (i * 1.93) % 6.28
+        }));
+        window.FOD2_PBR.addRealisticFoliage(islandsGroup, roundItems, 'broadleaf', { name: 'islandBroadleafCrowns' });
+        window.FOD2_PBR.addRealisticFoliage(islandsGroup, willowItems, 'willow', { name: 'islandWillowCrowns' });
+        window.FOD2_PBR.addRealisticFoliage(islandsGroup, pineItems, 'pine', { name: 'islandPineCrowns' });
+        window.FOD2_PBR.addRealisticFoliage(islandsGroup, shrubItems, 'shrub', { name: 'islandShrubs' });
+      } else {
+        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+        const all = trees.round.concat(trees.willow, trees.pine);
 
-      // Trunks
-      const trunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 1, 6);
-      trunkGeo.translate(0, 0.5, 0);
-      const trunkMesh = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), all.length);
-      all.forEach((t, i) => {
-        const h = (t.kind === 'pine' ? 3.0 : 4.2) * t.s;
-        m4.compose(v.set(t.x, t.y - 0.1, t.z), q.setFromEuler(e.set(0, 0, 0)), sc.set(t.s * 1.1, h, t.s * 1.1));
-        trunkMesh.setMatrixAt(i, m4);
-        trunkMesh.setColorAt(i, col.setHex(0x4a3726).multiplyScalar(0.8 + t.r * 0.4));
-      });
-      islandsGroup.add(trunkMesh);
+        // Trunks
+        const trunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 1, 6);
+        trunkGeo.translate(0, 0.5, 0);
+        const trunkMesh = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), all.length);
+        all.forEach((t, i) => {
+          const h = (t.kind === 'pine' ? 3.0 : 4.2) * t.s;
+          m4.compose(v.set(t.x, t.y - 0.1, t.z), q.setFromEuler(e.set(0, 0, 0)), sc.set(t.s * 1.1, h, t.s * 1.1));
+          trunkMesh.setMatrixAt(i, m4);
+          trunkMesh.setColorAt(i, col.setHex(0x4a3726).multiplyScalar(0.8 + t.r * 0.4));
+        });
+        islandsGroup.add(trunkMesh);
 
-      // Broadleaf crowns (Cottonwood, Silver Maple, Oak): two overlapping blobs per tree (detail=0 for 4x fewer triangles)
-      const roundGeo = new THREE.DodecahedronGeometry(1, 0);
-      const roundMesh = new THREE.InstancedMesh(roundGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.round.length * 2);
-      const greens = [0x2f6b2a, 0x3d7d2f, 0x497f34, 0x2b5e2c, 0x5b8a3a, 0x376e35];
-      const autumn = [0xc9852b, 0xb8572a, 0xd9a23a, 0x9c6b2a];
-      trees.round.forEach((t, i) => {
-        const base = t.r < 0.16 ? autumn[Math.floor(t.r * 100) % autumn.length] : greens[Math.floor(t.r * 997) % greens.length];
-        const R = 3.0 * t.s, top = t.y + 4.2 * t.s + R * 0.6;
-        e.set(0, t.r * 6.28, 0);
-        q.setFromEuler(e);
-        m4.compose(v.set(t.x, top, t.z), q, sc.set(R * 1.05, R * 0.85, R));
-        roundMesh.setMatrixAt(i * 2, m4);
-        roundMesh.setColorAt(i * 2, col.setHex(base));
-        m4.compose(v.set(t.x + (t.r - 0.5) * R * 0.9, top + R * 0.45, t.z + (0.5 - t.r) * R * 0.7), q, sc.set(R * 0.72, R * 0.65, R * 0.72));
-        roundMesh.setMatrixAt(i * 2 + 1, m4);
-        roundMesh.setColorAt(i * 2 + 1, col.setHex(base).multiplyScalar(1.12));
-      });
-      islandsGroup.add(roundMesh);
-
-      // Weeping Willows: rounded crown + drooping curtain along lagoon banks
-      const wCrown = new THREE.InstancedMesh(roundGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.willow.length);
-      const wCurtainGeo = new THREE.CylinderGeometry(1.6, 2.2, 1, 9, 1, true);
-      wCurtainGeo.translate(0, -0.5, 0);
-      const wCurtain = new THREE.InstancedMesh(wCurtainGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), trees.willow.length);
-      trees.willow.forEach((t, i) => {
-        const R = 3.2 * t.s, top = t.y + 3.8 * t.s + R * 0.5;
-        e.set(0, t.r * 6.28, 0);
-        q.setFromEuler(e);
-        m4.compose(v.set(t.x, top, t.z), q, sc.set(R * 1.15, R * 0.7, R * 1.15));
-        wCrown.setMatrixAt(i, m4);
-        wCrown.setColorAt(i, col.setHex(0x5ca83e));
-        m4.compose(v.set(t.x, top - R * 0.2, t.z), q, sc.set(R * 1.1, R * 1.25, R * 1.1));
-        wCurtain.setMatrixAt(i, m4);
-        wCurtain.setColorAt(i, col.setHex(0x6ca33e));
-      });
-      islandsGroup.add(wCrown, wCurtain);
-
-      // Coastal White Pines: layered conical tiers
-      const pineGeo = new THREE.ConeGeometry(1, 1, 7);
-      pineGeo.translate(0, 0.5, 0);
-      const pineMesh = new THREE.InstancedMesh(pineGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.pine.length * 3);
-      const pGreens = [0x1f4a30, 0x245436, 0x184028];
-      trees.pine.forEach((t, i) => {
-        const cBase = pGreens[Math.floor(t.r * 97) % pGreens.length];
-        for (let k = 0; k < 3; k++) {
-          const R = (3.0 - k * 0.65) * t.s, H = (3.4 - k * 0.5) * t.s;
-          const y = t.y + (2.2 + k * 1.8) * t.s;
-          e.set(0, t.r * 6.28 + k * 0.7, 0);
+        // Broadleaf crowns fallback
+        const roundGeo = new THREE.DodecahedronGeometry(1, 0);
+        const roundMesh = new THREE.InstancedMesh(roundGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.round.length * 2);
+        const greens = [0x2f6b2a, 0x3d7d2f, 0x497f34, 0x2b5e2c, 0x5b8a3a, 0x376e35];
+        const autumn = [0xc9852b, 0xb8572a, 0xd9a23a, 0x9c6b2a];
+        trees.round.forEach((t, i) => {
+          const base = t.r < 0.16 ? autumn[Math.floor(t.r * 100) % autumn.length] : greens[Math.floor(t.r * 997) % greens.length];
+          const R = 3.0 * t.s, top = t.y + 4.2 * t.s + R * 0.6;
+          e.set(0, t.r * 6.28, 0);
           q.setFromEuler(e);
-          m4.compose(v.set(t.x, y, t.z), q, sc.set(R, H, R));
-          pineMesh.setMatrixAt(i * 3 + k, m4);
-          pineMesh.setColorAt(i * 3 + k, col.setHex(cBase).multiplyScalar(1 + k * 0.12));
-        }
-      });
-      islandsGroup.add(pineMesh);
+          m4.compose(v.set(t.x, top, t.z), q, sc.set(R * 1.05, R * 0.85, R));
+          roundMesh.setMatrixAt(i * 2, m4);
+          roundMesh.setColorAt(i * 2, col.setHex(base));
+          m4.compose(v.set(t.x + (t.r - 0.5) * R * 0.9, top + R * 0.45, t.z + (0.5 - t.r) * R * 0.7), q, sc.set(R * 0.72, R * 0.65, R * 0.72));
+          roundMesh.setMatrixAt(i * 2 + 1, m4);
+          roundMesh.setColorAt(i * 2 + 1, col.setHex(base).multiplyScalar(1.12));
+        });
+        islandsGroup.add(roundMesh);
 
-      // Understory shrubs
-      const shrubMesh = new THREE.InstancedMesh(roundGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), shrubs.length);
-      const sGreens = [0x3c6e2e, 0x4d7c34, 0x5a8a3a];
-      shrubs.forEach(([x, z, s], i) => {
-        const y = terrainH(x, z);
-        m4.compose(v.set(x, y + s * 0.5, z), q.setFromEuler(e.set(0, 0, 0)), sc.set(s * 1.2, s * 0.7, s * 1.2));
-        shrubMesh.setMatrixAt(i, m4);
-        shrubMesh.setColorAt(i, col.setHex(sGreens[i % 3]));
-      });
-      islandsGroup.add(shrubMesh);
+        // Weeping Willows fallback
+        const wCrown = new THREE.InstancedMesh(roundGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.willow.length);
+        const wCurtainGeo = new THREE.CylinderGeometry(1.6, 2.2, 1, 9, 1, true);
+        wCurtainGeo.translate(0, -0.5, 0);
+        const wCurtain = new THREE.InstancedMesh(wCurtainGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), trees.willow.length);
+        trees.willow.forEach((t, i) => {
+          const R = 3.2 * t.s, top = t.y + 3.8 * t.s + R * 0.5;
+          e.set(0, t.r * 6.28, 0);
+          q.setFromEuler(e);
+          m4.compose(v.set(t.x, top, t.z), q, sc.set(R * 1.15, R * 0.7, R * 1.15));
+          wCrown.setMatrixAt(i, m4);
+          wCrown.setColorAt(i, col.setHex(0x5ca83e));
+          m4.compose(v.set(t.x, top - R * 0.2, t.z), q, sc.set(R * 1.1, R * 1.25, R * 1.1));
+          wCurtain.setMatrixAt(i, m4);
+          wCurtain.setColorAt(i, col.setHex(0x6ca33e));
+        });
+        islandsGroup.add(wCrown, wCurtain);
+
+        // Coastal White Pines fallback
+        const pineGeo = new THREE.ConeGeometry(1, 1, 7);
+        pineGeo.translate(0, 0.5, 0);
+        const pineMesh = new THREE.InstancedMesh(pineGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.pine.length * 3);
+        const pGreens = [0x1f4a30, 0x245436, 0x184028];
+        trees.pine.forEach((t, i) => {
+          const cBase = pGreens[Math.floor(t.r * 97) % pGreens.length];
+          for (let k = 0; k < 3; k++) {
+            const R = (3.0 - k * 0.65) * t.s, H = (3.4 - k * 0.5) * t.s;
+            const y = t.y + (2.2 + k * 1.8) * t.s;
+            e.set(0, t.r * 6.28 + k * 0.7, 0);
+            q.setFromEuler(e);
+            m4.compose(v.set(t.x, y, t.z), q, sc.set(R, H, R));
+            pineMesh.setMatrixAt(i * 3 + k, m4);
+            pineMesh.setColorAt(i * 3 + k, col.setHex(cBase).multiplyScalar(1 + k * 0.12));
+          }
+        });
+        islandsGroup.add(pineMesh);
+
+        // Understory shrubs fallback
+        const shrubMesh = new THREE.InstancedMesh(roundGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), shrubs.length);
+        const sGreens = [0x3c6e2e, 0x4d7c34, 0x5a8a3a];
+        shrubs.forEach(([x, z, s], i) => {
+          const y = terrainH(x, z);
+          m4.compose(v.set(x, y + s * 0.5, z), q.setFromEuler(e.set(0, 0, 0)), sc.set(s * 1.2, s * 0.7, s * 1.2));
+          shrubMesh.setMatrixAt(i, m4);
+          shrubMesh.setColorAt(i, col.setHex(sGreens[i % 3]));
+        });
+        islandsGroup.add(shrubMesh);
+      }
     }
 
     // ------------------------------------------------------------------------
@@ -1138,22 +1394,45 @@
       });
 
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), e = new THREE.Euler();
-      const reedGeo = new THREE.ConeGeometry(0.45, 1, 5, 1, true);
-      reedGeo.translate(0, 0.5, 0);
-      const reedMesh = new THREE.InstancedMesh(reedGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), reeds.length);
+      // Natural marsh sedge / cattail reed tuft (5 slender radiating grass blades instead of blocky cones!)
+      const reedGeo = (function () {
+        const rp = [], rn = [];
+        const blades = 5;
+        for (let b = 0; b < blades; b++) {
+          const ang = (b / blades) * Math.PI * 2 + 0.3;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const ox = ca * 0.14, oz = sa * 0.14;
+          const tipX = ox + ca * 0.28, tipZ = oz + sa * 0.28;
+          const bh = 0.82 + (b % 3) * 0.16;
+          const hw = 0.048;
+          const px = -sa * hw, pz = ca * hw;
+          rp.push(
+            ox - px, 0, oz - pz,
+            ox + px, 0, oz + pz,
+            tipX, bh, tipZ
+          );
+          rn.push(ca, 0.4, sa, ca, 0.4, sa, ca, 0.7, sa);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(rn, 3));
+        g.computeBoundingSphere();
+        return g;
+      })();
+      const reedMesh = new THREE.InstancedMesh(reedGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide }), reeds.length);
       const cattails = [];
       reeds.forEach(([x, z], i) => {
-        const h = 1.2 + rnd() * 1.0;
-        e.set((rnd() - 0.5) * 0.25, rnd() * 6.28, (rnd() - 0.5) * 0.25);
+        const h = 1.05 + rnd() * 0.85;
+        e.set((rnd() - 0.5) * 0.14, rnd() * 6.28, (rnd() - 0.5) * 0.14);
         q.setFromEuler(e);
-        m4.compose(v.set(x, Math.max(-0.4, terrainH(x, z) - 0.1), z), q, sc.set(0.7 + rnd() * 0.6, h, 0.7 + rnd() * 0.6));
+        m4.compose(v.set(x, Math.max(-0.4, terrainH(x, z) - 0.08), z), q, sc.set(0.85 + rnd() * 0.5, h, 0.85 + rnd() * 0.5));
         reedMesh.setMatrixAt(i, m4);
-        reedMesh.setColorAt(i, col.setHex(rnd() < 0.7 ? 0x6b8a3a : 0x9a9a52));
-        if (rnd() < 0.35) cattails.push([x + (rnd() - 0.5) * 0.4, z + (rnd() - 0.5) * 0.4, Math.max(-0.4, terrainH(x, z)) + h * 0.95]);
+        reedMesh.setColorAt(i, col.setHex(rnd() < 0.7 ? 0x456b2e : 0x6c7a38));
+        if (rnd() < 0.32) cattails.push([x + (rnd() - 0.5) * 0.28, z + (rnd() - 0.5) * 0.28, Math.max(-0.4, terrainH(x, z)) + h * 0.78]);
       });
       islandsGroup.add(reedMesh);
 
-      const catMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.35, 5), new THREE.MeshLambertMaterial({ color: 0x5a3a1e }), cattails.length);
+      const catMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.042, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0x4a2e18, roughness: 0.92 }), cattails.length);
       cattails.forEach(([x, z, y], i) => {
         m4.makeTranslation(x, y, z);
         catMesh.setMatrixAt(i, m4);
@@ -1649,10 +1928,10 @@
       tier2.position.set(0, GROUND_Y + 2.85, fz);
       avg.add(tier2);
 
-      // Central soaring geyser spray (animated scale in update)
+      // Central soaring geyser spray (frothy mist gradient texture, animated scale in update)
       fountainSpray = new THREE.Mesh(
-        new THREE.ConeGeometry(0.9, 7.5, 14, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, fog: false })
+        new THREE.ConeGeometry(1.05, 7.5, 14, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xf0f9ff, map: waterSprayTex, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false, fog: false })
       );
       fountainSpray.position.set(0, GROUND_Y + 6.8, fz);
       fountainSpray.userData.noMerge = true;
@@ -1688,7 +1967,7 @@
       // Symmetrically placed to the WEST (x = -26) and EAST (x = +26) of Avenue of the Island!
       const poolWaterMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.12, metalness: 0.5, transparent: true, opacity: 0.88 });
       const poolFloorMat = new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.8 });
-      const poolSprayMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, fog: false });
+      const poolSprayMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, map: waterSprayTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false });
       const poolPadMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
       const poolBloomMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
 
@@ -1775,20 +2054,61 @@
         rectOb(poolX - pW / 2 - 0.4, poolX + pW / 2 + 0.4, pZ0 - 0.4, pZ1 + 0.4);
       });
 
-      addInstMesh(avg, unitBoxGeo, stoneMat, stoneBedEntries);
-      addInstMesh(avg, unitBoxGeo, darkWoodMat, gardenBenchEntries);
-      addInstMesh(avg, new THREE.CircleGeometry(0.55, 10), poolPadMat, poolPadEntries);
-      addInstMesh(avg, new THREE.DodecahedronGeometry(0.18, 0), poolBloomMat, poolBloomEntries);
+      // Dark soil mulch & lush perennial greenery base inside every Avenue & Parterre flowerbed!
+      const bedSoilMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1d, roughness: 0.96 });
+      const bedFoliageMat = new THREE.MeshStandardMaterial({ color: 0x7bc97a, map: islandHedgeTex, roughness: 0.88 });
+      const bedSoilEntries = [];
+      const bedGreenEntries = [];
+      flowerBeds.forEach((b) => {
+        bedSoilEntries.push({ x: b.x, y: GROUND_Y + 0.24, z: b.z, ry: b.rot, sx: Math.max(0.8, b.w - 0.36), sy: 0.24, sz: Math.max(1.2, b.d - 0.36) });
+        bedGreenEntries.push({ x: b.x, y: GROUND_Y + 0.39, z: b.z, ry: b.rot, sx: Math.max(0.6, b.w - 0.52), sy: 0.20, sz: Math.max(1.0, b.d - 0.52) });
+      });
 
-      // 4. Instanced flower blooms for all Avenue & Parterre garden beds
-      const m4 = new THREE.Matrix4(), col = new THREE.Color();
-      const flGeo = new THREE.DodecahedronGeometry(0.18, 0);
-      const flMesh = new THREE.InstancedMesh(flGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), blooms.length);
-      blooms.forEach(([x, z, c], i) => {
-        m4.makeTranslation(x, GROUND_Y + 0.35, z);
+      // Romantic Cedar & Climbing-Rose Garden Pergola Arches over East & West Formal Garden Promenades!
+      const gardenRoseArchPosts = [];
+      const gardenRoseArchBeams = [];
+      const gardenRoseVines = [];
+      [-36, 36].forEach((ax) => {
+        [Z(358), Z(380), Z(402)].forEach((az, ai) => {
+          [-2.6, 2.6].forEach((ox) => {
+            gardenRoseArchPosts.push({ x: ax + ox, y: GROUND_Y + 1.65, z: az, sx: 0.22, sy: 3.3, sz: 0.22 });
+          });
+          gardenRoseArchBeams.push({ x: ax, y: GROUND_Y + 3.35, z: az, sx: 6.0, sy: 0.24, sz: 0.72 });
+          for (let rx = -2.2; rx <= 2.2; rx += 1.1) {
+            gardenRoseArchBeams.push({ x: ax + rx, y: GROUND_Y + 3.50, z: az, sx: 0.14, sy: 0.14, sz: 1.35 });
+            gardenRoseVines.push({ x: ax + rx, y: GROUND_Y + 3.58, z: az, s: 0.42, ry: (ai + rx) * 1.4 });
+            blooms.push([ax + rx, az + ((ai % 2) ? 0.22 : -0.22), (ai % 2 === 0) ? 0xf43f5e : 0xf472b6, 3.65]);
+          }
+        });
+      });
+
+      addInstMesh(avg, unitBoxGeo, stoneMat, stoneBedEntries);
+      addInstMesh(avg, unitBoxGeo, bedSoilMat, bedSoilEntries);
+      addInstMesh(avg, unitBoxGeo, bedFoliageMat, bedGreenEntries);
+      addInstMesh(avg, unitBoxGeo, darkWoodMat, gardenBenchEntries);
+      addInstMesh(avg, unitBoxGeo, darkWoodMat, gardenRoseArchPosts);
+      addInstMesh(avg, unitBoxGeo, woodMat, gardenRoseArchBeams);
+      if (window.FOD2_PBR && window.FOD2_PBR.addRealisticFoliage && gardenRoseVines.length) {
+        window.FOD2_PBR.addRealisticFoliage(avg, gardenRoseVines, 'shrub');
+      }
+      addInstMesh(avg, new THREE.CircleGeometry(0.55, 10), poolPadMat, poolPadEntries);
+
+      // 4. Sculpted sunlit 5-petal cupped flower clusters for all Avenue, Parterre, Urn & Reflecting Pool blooms!
+      const flGeo = makeFlowerClusterGeo(0.24);
+      const flMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide });
+      addInstMesh(avg, flGeo, flMat, poolBloomEntries);
+      const m4 = new THREE.Matrix4(), qf = new THREE.Quaternion(), sf = new THREE.Vector3(), pf = new THREE.Vector3(), col = new THREE.Color();
+      const flMesh = new THREE.InstancedMesh(flGeo, flMat, blooms.length);
+      blooms.forEach(([x, z, c, customY], i) => {
+        qf.setFromAxisAngle(_up, (i * 1.618) % 6.28);
+        const sc = 0.85 + (i % 4) * 0.14;
+        const by = (customY !== undefined) ? (GROUND_Y + customY) : (GROUND_Y + 0.48 + (i % 3) * 0.04);
+        m4.compose(pf.set(x, by, z), qf, sf.set(sc, sc, sc));
         flMesh.setMatrixAt(i, m4);
         flMesh.setColorAt(i, col.setHex(c));
       });
+      flMesh.instanceMatrix.needsUpdate = true;
+      if (flMesh.instanceColor) flMesh.instanceColor.needsUpdate = true;
       avg.add(flMesh);
 
       // 5. The Boardwalk Props: Cedar Benches, Toronto Park Bins & Beach Access Steps
@@ -3989,23 +4309,23 @@
         { siding: 0xc7d2fe, roof: 0x374151, trim: 0xf8fafc, door: 0xbe123c, shutter: 0x312e81 }  // Periwinkle & Pewter
       ];
       const COTTAGE_STYLE_MATS = COTTAGE_STYLES.map(st => ({
-        sidingMat: new THREE.MeshStandardMaterial({ color: st.siding, roughness: 0.62 }),
-        roofMat: new THREE.MeshStandardMaterial({ color: st.roof, roughness: 0.76 }),
-        trimMat: new THREE.MeshStandardMaterial({ color: st.trim, roughness: 0.48 }),
-        doorMat: new THREE.MeshStandardMaterial({ color: st.door, roughness: 0.52 }),
-        shutterMat: new THREE.MeshStandardMaterial({ color: st.shutter, roughness: 0.58 })
+        sidingMat: new THREE.MeshStandardMaterial({ color: st.siding, map: cottageSidingTex, roughness: 0.66 }),
+        roofMat: new THREE.MeshStandardMaterial({ color: st.roof, map: cottageShingleTex, roughness: 0.80 }),
+        trimMat: new THREE.MeshStandardMaterial({ color: st.trim, roughness: 0.46 }),
+        doorMat: new THREE.MeshStandardMaterial({ color: st.door, map: islandWoodTex, roughness: 0.50 }),
+        shutterMat: new THREE.MeshStandardMaterial({ color: st.shutter, map: cottageSidingTex, roughness: 0.58 })
       }));
 
       // Uses top-level day/night warmWinGlowMat
-      const chimneyBrickMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.85 });
+      const chimneyBrickMat = new THREE.MeshStandardMaterial({ color: 0xb4533c, map: _islBrickTex, roughness: 0.86 });
       const flowerColors = [0xef4444, 0xec4899, 0xfacc15, 0xa855f7, 0x3b82f6, 0xf97316, 0x14b8a6];
-      const flowerMats = flowerColors.map(col => new THREE.MeshBasicMaterial({ color: col }));
-      const canoeColors = [0xdc2626, 0x047857, 0xfacc15, 0x1d4ed8];
-      const canoeMats = canoeColors.map(col => new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 }));
+      const flowerMats = flowerColors.map(col => new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, side: THREE.DoubleSide }));
+      const canoeColors = [0xb91c1c, 0x047857, 0xd97706, 0x1d4ed8];
+      const canoeMats = canoeColors.map(col => new THREE.MeshStandardMaterial({ color: col, map: islandWoodTex, roughness: 0.34, metalness: 0.08 }));
       const gardenSoilMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.95 });
-      const flagstoneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
-      const foliageGreenMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
-      const lushLeafMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.78 });
+      const flagstoneMat = new THREE.MeshStandardMaterial({ color: 0xb4bcc6, map: _islStoneTex, roughness: 0.84 });
+      const foliageGreenMat = new THREE.MeshStandardMaterial({ color: 0x8ad08a, map: islandHedgeTex, roughness: 0.86 });
+      const lushLeafMat = new THREE.MeshStandardMaterial({ color: 0x74be76, map: islandHedgeTex, roughness: 0.84 });
 
       // True triangular prism builder for flush gable walls (no rectangular steps!)
       function makeGablePrismGeo(spanW, riseH, depthZ) {
@@ -4061,17 +4381,17 @@
       const _cottShutterGeo = new THREE.BoxGeometry(0.26, 1.34, 0.08);
       const _cottWinBoxGeo = new THREE.BoxGeometry(1.32, 0.24, 0.28);
       const _cottWinLeafGeo = new THREE.SphereGeometry(0.15, 6, 6);
-      const _cottWinBloomGeo = new THREE.SphereGeometry(0.13, 6, 6);
+      const _cottWinBloomGeo = makeFlowerClusterGeo(0.16);
       const _cottStepStoneGeo = new THREE.CylinderGeometry(0.34, 0.36, 0.07, 7);
-      const _cottArborVineGeo = new THREE.SphereGeometry(0.28, 7, 7);
+      const _cottArborVineGeo = new THREE.DodecahedronGeometry(0.32, 1);
       const _cottPicketGeo = new THREE.BoxGeometry(0.09, 0.84, 0.04);
       const _cottPostGeo = new THREE.BoxGeometry(0.16, 0.96, 0.16);
       const _cottSideRailGeo = new THREE.BoxGeometry(0.06, 0.72, 2.4);
-      const _cottBushGeo = new THREE.SphereGeometry(0.36, 7, 7);
-      const _cottClusterGeo = new THREE.SphereGeometry(0.24, 6, 6);
+      const _cottBushGeo = new THREE.DodecahedronGeometry(0.38, 1);
+      const _cottClusterGeo = makeFlowerClusterGeo(0.26);
       const _cottStalkGeo = new THREE.CylinderGeometry(0.03, 0.04, 1.15, 6);
-      const _cottTopBloomGeo = new THREE.SphereGeometry(0.16, 6, 6);
-      const _cottCanoeGeo = new THREE.CylinderGeometry(0.26, 0.26, 3.8, 10);
+      const _cottTopBloomGeo = makeFlowerClusterGeo(0.19);
+      const _cottCanoeGeo = makeCanoeHullGeo();
 
       function addUniqueCottage(cDef, idx) {
         const stMats = COTTAGE_STYLE_MATS[idx % COTTAGE_STYLE_MATS.length];
@@ -4367,13 +4687,14 @@
         // Climbing Roses & Green Vines on the Garden Arbor
         [-gateHalfW - 0.05, -0.45, 0, 0.45, gateHalfW + 0.05].forEach((vx, vi) => {
           const vine = new THREE.Mesh(_cottArborVineGeo, lushLeafMat);
-          vine.position.set(vx, vi === 0 || vi === 4 ? 1.85 : 2.38, fenceZ);
+          vine.scale.set(vi === 0 || vi === 4 ? 0.85 : 1.35, vi === 0 || vi === 4 ? 1.25 : 0.62, 0.95);
+          vine.position.set(vx, vi === 0 || vi === 4 ? 1.85 : 2.42, fenceZ);
           c.add(vine);
           const rose = new THREE.Mesh(
-            _cottWinLeafGeo,
+            _cottWinBloomGeo,
             flowerMats[(idx + vi) % flowerMats.length]
           );
-          rose.position.set(vx + 0.06, (vi === 0 || vi === 4 ? 1.92 : 2.48), fenceZ + 0.14);
+          rose.position.set(vx + 0.06, (vi === 0 || vi === 4 ? 1.92 : 2.50), fenceZ + 0.16);
           c.add(rose);
         });
 
@@ -4452,9 +4773,8 @@
         const canoeMat = canoeMats[idx % canoeMats.length];
         const canoeSide = -sideSign;
         const canoeHull = new THREE.Mesh(_cottCanoeGeo, canoeMat);
-        canoeHull.rotation.x = Math.PI / 2;
-        canoeHull.scale.set(1.25, 0.75, 1.0);
-        canoeHull.position.set(canoeSide * (w / 2 + 0.95), 0.52, 0.4);
+        canoeHull.scale.set(1.15, 1.0, 1.0);
+        canoeHull.position.set(canoeSide * (w / 2 + 0.95), 0.42, 0.4);
         c.add(canoeHull);
         [-1.1, 1.1].forEach(rz => {
           const rack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.42, 0.10), woodMat);
@@ -4475,11 +4795,11 @@
       mergeGroupByMaterial(algonquinCottGrp, { castShadow: true, receiveShadow: true });
       mergeGroupByMaterial(wardsCottGrp, { castShadow: true, receiveShadow: true });
 
-      // Ward's Island Cafe & Garden Patio at (1050, Z(70))
-      const cafe = new THREE.Mesh(new THREE.BoxGeometry(18, 4.2, 12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }));
+      // Ward's Island Cafe & Garden Patio at (1050, Z(70)) — Clapboard siding & cedar shingle roof!
+      const cafe = new THREE.Mesh(new THREE.BoxGeometry(18, 4.2, 12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, map: cottageSidingTex, roughness: 0.66 }));
       cafe.position.set(1050, 2.65, Z(70));
       wardsPropsGrp.add(cafe);
-      const cafeRoof = new THREE.Mesh(new THREE.ConeGeometry(13.5, 2.8, 4), new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.7 }));
+      const cafeRoof = new THREE.Mesh(new THREE.ConeGeometry(13.5, 2.8, 4), new THREE.MeshStandardMaterial({ color: 0x166534, map: cottageShingleTex, roughness: 0.78 }));
       cafeRoof.rotation.y = Math.PI / 4;
       cafeRoof.position.set(1050, 6.1, Z(70));
       wardsPropsGrp.add(cafeRoof);
@@ -4803,29 +5123,30 @@
         hpg.add(dg);
       });
 
-      // Hanlan's Point Coastal Sand Dunes Fencing, Dune Grass & Beach Sign
-      const duneGrassMat = new THREE.MeshLambertMaterial({ color: 0x84a955 });
+      // Hanlan's Point Coastal Sand Dunes Fencing, Slender Marram Dune Grass & Beach Sign
+      const duneGrassMat = new THREE.MeshStandardMaterial({ color: 0x7ca252, roughness: 0.92, side: THREE.DoubleSide });
+      const beachGrassGeo = makeBeachGrassGeo();
       const dunePostItems = [];
       const duneTuftItems = [];
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 28; i++) {
         const gx = -900 + (i * 17) % 240;
         const gz = Z(115 + (i % 5) * 14);
         const gy = terrainH(gx, gz);
         dunePostItems.push({ x: gx, y: gy + 0.55, z: gz, sx: 0.1, sy: 1.1, sz: 0.1 });
-        for (let k = 0; k < 3; k++) {
+        for (let k = 0; k < 4; k++) {
           duneTuftItems.push({
-            x: gx + (k - 1) * 1.4,
-            y: gy + 0.42,
-            z: gz + ((i + k) % 2 === 0 ? 0.9 : -0.9),
-            ry: k * 0.9,
-            sx: 0.25,
-            sy: 0.85,
-            sz: 0.25
+            x: gx + (k - 1.5) * 1.35,
+            y: gy - 0.04,
+            z: gz + ((i + k) % 2 === 0 ? 1.0 : -1.0),
+            ry: (i + k) * 1.3,
+            sx: 0.95 + (k % 3) * 0.22,
+            sy: 0.90 + (i % 3) * 0.25,
+            sz: 0.95 + (k % 3) * 0.22
           });
         }
       }
       addInstMesh(hpg, unitBoxGeo, darkWoodMat, dunePostItems);
-      addInstMesh(hpg, unitBoxGeo, duneGrassMat, duneTuftItems);
+      addInstMesh(hpg, beachGrassGeo, duneGrassMat, duneTuftItems);
 
       const hanlanBeachSign = makeSign(
         ['HANLAN\'S POINT BEACH', 'COASTAL DUNES • WESTERN SHORE BOARDWALK'],
@@ -4889,6 +5210,100 @@
         bg.add(flag);
         circOb(x, z, 1.0);
       });
+      // Coastal Summer Beach Life across Centre Island, Ward's, Gibraltar & Hanlan's Beaches (Instanced!)
+      const beachUmbCanopies = [], beachUmbPoles = [], beachTowels = [], beachDuneGrass = [], beachDriftwood = [];
+      const beachSpots = [
+        // Centre Island Beach (West & East of Pier)
+        [-225, Z(482)], [-205, Z(488)], [-180, Z(484)], [-155, Z(490)], [-130, Z(486)], [-105, Z(482)],
+        [-82, Z(488)], [-58, Z(484)], [58, Z(484)], [82, Z(488)], [106, Z(482)], [162, Z(486)],
+        [185, Z(482)], [212, Z(488)], [238, Z(482)], [265, Z(478)],
+        // Gibraltar Point Beach
+        [-420, Z(458)], [-385, Z(464)], [-345, Z(468)], [-310, Z(472)],
+        // Ward's Island Beach
+        [680, Z(408)], [715, Z(402)], [755, Z(390)], [795, Z(376)], [845, Z(354)], [885, Z(336)],
+        [955, Z(298)], [1005, Z(268)], [1060, Z(236)], [1120, Z(204)],
+        // Hanlan's Point Western Beach
+        [-875, Z(135)], [-868, Z(162)], [-860, Z(190)], [-845, Z(222)], [-825, Z(258)], [-795, Z(295)]
+      ];
+      const umbPalette = [0xef4444, 0x2563eb, 0xf59e0b, 0x0d9488, 0xec4899, 0x16a34a, 0xf97316];
+      const towelPalette = [0x38bdf8, 0xf472b6, 0xfde047, 0x4ade80, 0xfb923c, 0xc084fc, 0xf87171];
+
+      beachSpots.forEach(([bx, bz], i) => {
+        const L = landField(bx, bz);
+        if (L < 3.5 || nearPath(bx, bz, 3.2)) return;
+        const by = terrainH(bx, bz, L);
+        const tiltX = ((i % 3) - 1) * 0.14;
+        const tiltZ = (((i + 1) % 3) - 1) * 0.12;
+        const rotY = (i * 1.47) % 6.28;
+        beachUmbPoles.push({ x: bx, y: by + 1.15, z: bz, rx: tiltX, ry: rotY, rz: tiltZ, sx: 0.05, sy: 2.35, sz: 0.05 });
+        beachUmbCanopies.push({ x: bx + tiltZ * 0.35, y: by + 2.25, z: bz + tiltX * 0.35, rx: tiltX, ry: rotY, rz: tiltZ, sx: 1.0, sy: 1.0, sz: 1.0, col: umbPalette[i % umbPalette.length] });
+        beachTowels.push({ x: bx + Math.cos(rotY) * 1.15, y: by + 0.04, z: bz + Math.sin(rotY) * 1.15, ry: rotY, sx: 1.05, sy: 0.03, sz: 1.95, col: towelPalette[(i * 2 + 1) % towelPalette.length] });
+      });
+
+      // Coastal Marram Dune Grass & Sun-Bleached Driftwood along South Shore dunes
+      for (let i = 0; i < 110; i++) {
+        const bx = -580 + (i * 16.5);
+        const szEdge = zS(bx);
+        const bz = szEdge - 24 - (i % 5) * 3.5;
+        const L = landField(bx, bz);
+        if (L < 8 || !isSand(bx, bz, L) || nearPath(bx, bz, 2.8)) continue;
+        const by = terrainH(bx, bz, L);
+        beachDuneGrass.push({ x: bx, y: by - 0.04, z: bz, ry: i * 1.7, sx: 1.0 + (i % 3) * 0.25, sy: 0.9 + (i % 4) * 0.2, sz: 1.0 + (i % 3) * 0.25 });
+        if (i % 9 === 0) {
+          beachDriftwood.push({ x: bx + 2.2, y: by + 0.14, z: bz + 3.2, rx: 0, ry: i * 0.9, rz: Math.PI / 2, sx: 0.22, sy: 2.8 + (i % 3) * 0.8, sz: 0.22 });
+        }
+      }
+
+      const stripedUmbGeo = new THREE.ConeGeometry(1.75, 0.62, 12, 1, true);
+      const stripedUmbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: stripedUmbrellaTex, roughness: 0.65, side: THREE.DoubleSide });
+      const towelMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: stripedUmbrellaTex, roughness: 0.92 });
+      const driftwoodMat = new THREE.MeshStandardMaterial({ color: 0xb8afa3, map: islandWoodTex, roughness: 0.95 });
+      const duneGrassGeo2 = makeBeachGrassGeo();
+      const duneGrassMat2 = new THREE.MeshStandardMaterial({ color: 0x7ea654, roughness: 0.92, side: THREE.DoubleSide });
+
+      addInstMesh(bg, unitCylGeo, woodMat, beachUmbPoles);
+      addInstMesh(bg, stripedUmbGeo, stripedUmbMat, beachUmbCanopies);
+      addInstMesh(bg, unitBoxGeo, towelMat, beachTowels);
+      addInstMesh(bg, duneGrassGeo2, duneGrassMat2, beachDuneGrass);
+      addInstMesh(bg, unitCylGeo, driftwoodMat, beachDriftwood);
+
+      // 2 Regulation Beach Volleyball Courts (Centre Island Beach & Ward's Island Beach!)
+      const netMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72, wireframe: true });
+      const vbBallMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 });
+      [[132, Z(478), 0], [920, Z(322), -0.45]].forEach(([vx, vz, vrot]) => {
+        if (landField(vx, vz) < 8) return;
+        const vy = terrainH(vx, vz);
+        const cg = new THREE.Group();
+        cg.position.set(vx, vy, vz);
+        cg.rotation.y = vrot;
+        [-4.5, 4.5].forEach((px) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.6, 8), woodMat);
+          post.position.set(px, 1.3, 0);
+          cg.add(post);
+        });
+        const net = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 0.95, 14, 3), netMat);
+        net.position.set(0, 2.05, 0);
+        cg.add(net);
+        const topTape = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.08, 0.05), lgWhiteMat);
+        topTape.position.set(0, 2.52, 0);
+        cg.add(topTape);
+        // Court boundary ropes on sand
+        [-8, 8].forEach((lz) => {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.03, 0.12), lgRedMat);
+          line.position.set(0, 0.04, lz);
+          cg.add(line);
+        });
+        [-4.1, 4.1].forEach((lx) => {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 16.0), lgRedMat);
+          line.position.set(lx, 0.04, 0);
+          cg.add(line);
+        });
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), vbBallMat);
+        ball.position.set(1.8, 0.20, 3.2);
+        cg.add(ball);
+        bg.add(cg);
+      });
+
       mergeGroupByMaterial(bg, { castShadow: true });
       islandsGroup.add(bg);
     }
@@ -4905,11 +5320,11 @@
       cafeDeck.position.set(34, 0.65, Z(455));
       sbg.add(cafeDeck);
 
-      const cafeBldg = new THREE.Mesh(new THREE.BoxGeometry(22, 4.8, 11), darkWoodMat);
+      const cafeBldg = new THREE.Mesh(new THREE.BoxGeometry(22, 4.8, 11), new THREE.MeshStandardMaterial({ color: 0x7c4a26, map: cottageSidingTex, roughness: 0.72 }));
       cafeBldg.position.set(34, 2.9, Z(448));
       sbg.add(cafeBldg);
 
-      const cafeRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 13.5, 2.4, 4, 1), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 }));
+      const cafeRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 13.5, 2.4, 4, 1), new THREE.MeshStandardMaterial({ color: 0x451a03, map: cottageShingleTex, roughness: 0.82 }));
       cafeRoof.scale.set(1.1, 1, 0.7);
       cafeRoof.rotation.y = Math.PI / 4;
       cafeRoof.position.set(34, 5.8, Z(448));
@@ -4920,7 +5335,7 @@
         20, 2.2,
         { bg: '#854d0e', fg: '#fef08a', borderColor: '#eab308' }
       );
-      cafeSign.position.set(34, 5.0, Z(453.7));
+      cafeSign.position.set(34, 4.15, Z(453.75));
       sbg.add(cafeSign);
 
       // Outdoor Dining Pergola with picnic tables & umbrellas
@@ -4933,9 +5348,9 @@
       pergolaBeam.position.set(34, 3.7, Z(461));
       sbg.add(pergolaBeam);
 
-      // Patio Tables with Umbrellas
+      // Patio Tables with Striped Coastal Umbrellas & Overhead String Lights
       const tableGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.1, 12);
-      const umbrellaGeo = new THREE.ConeGeometry(2.0, 0.9, 12);
+      const umbrellaGeo = new THREE.ConeGeometry(2.05, 0.78, 12, 1, true);
       const uColors = [0x3b82f6, 0xfacc15, 0xef4444, 0x10b981];
       [[-7, Z(457)], [0, Z(457)], [7, Z(457)], [-7, Z(462)], [0, Z(462)], [7, Z(462)]].forEach(([tx, tz], i) => {
         const tbl = new THREE.Mesh(tableGeo, woodMat);
@@ -4944,10 +5359,16 @@
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 6), metalMat);
         pole.position.set(34 + tx, 2.0, tz);
         sbg.add(pole);
-        const umb = new THREE.Mesh(umbrellaGeo, new THREE.MeshStandardMaterial({ color: uColors[i % uColors.length], roughness: 0.6 }));
+        const umb = new THREE.Mesh(umbrellaGeo, new THREE.MeshStandardMaterial({ color: uColors[i % uColors.length], map: stripedUmbrellaTex, roughness: 0.62, side: THREE.DoubleSide }));
         umb.position.set(34 + tx, 3.2, tz);
         sbg.add(umb);
       });
+      for (let lx = -8; lx <= 8; lx += 2.0) {
+        const bulb = new THREE.Mesh(unitSphereGeo, lampGlowMat);
+        bulb.scale.setScalar(0.11);
+        bulb.position.set(34 + lx, 3.55, Z(461));
+        sbg.add(bulb);
+      }
       rectOb(23, 45, Z(442), Z(454));
 
       // 2. Toronto Island Bicycle Rental Building (x = -34, z = Z(455))
@@ -4955,11 +5376,11 @@
       bikeDeck.position.set(-34, 0.65, Z(455));
       sbg.add(bikeDeck);
 
-      const bikeBldg = new THREE.Mesh(new THREE.BoxGeometry(20, 4.4, 10), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 }));
+      const bikeBldg = new THREE.Mesh(new THREE.BoxGeometry(20, 4.4, 10), new THREE.MeshStandardMaterial({ color: 0x991b1b, map: cottageSidingTex, roughness: 0.64 }));
       bikeBldg.position.set(-34, 2.7, Z(448));
       sbg.add(bikeBldg);
 
-      const bikeRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 12.5, 2.2, 4, 1), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
+      const bikeRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 12.5, 2.2, 4, 1), new THREE.MeshStandardMaterial({ color: 0x1e293b, map: cottageShingleTex, roughness: 0.76 }));
       bikeRoof.scale.set(1.1, 1, 0.7);
       bikeRoof.rotation.y = Math.PI / 4;
       bikeRoof.position.set(-34, 5.4, Z(448));

@@ -84,7 +84,7 @@
       ? new URLSearchParams(window.location.search).get('quality')
       : null;
     let saved = null;
-    try { saved = (typeof localStorage !== 'undefined') ? localStorage.getItem('fod_quality') : null; } catch (_) {}
+    try { saved = (typeof localStorage !== 'undefined') ? localStorage.getItem('fod_quality') : null; } catch (_) { }
     const reqTier = (qp || saved || '').toLowerCase();
 
     // Probe real WebGL GPU renderer string (<2ms) so Windows integrated GPUs & SwiftShader are detected reliably!
@@ -101,7 +101,7 @@
           if (lc) lc.loseContext();
         }
       }
-    } catch (_) {}
+    } catch (_) { }
 
     const isSoftwareGpu = /SwiftShader|Microsoft Basic Render|llvmpipe|Software Adapter/i.test(gpu);
     const isDedicatedWinGpu = /RTX|GTX|Radeon RX|Radeon Pro|Quadro|GeForce/i.test(gpu);
@@ -269,7 +269,7 @@
     const fScale = FOD_HW.texScale;
     const [c, ctx] = canvas2(SZ, SZ, fScale);   // albedo
     const [e, ectx] = canvas2(SZ, SZ, fScale);  // emissive (lit interiors)
-    const [r, rctx] = PERF_HW ? [null, { fillStyle: '', fillRect: function () {} }] : canvas2(SZ, SZ, fScale);
+    const [r, rctx] = LITE_HW ? [null, { fillStyle: '', fillRect: function () { } }] : canvas2(SZ, SZ, fScale);
     ectx.fillStyle = '#000'; ectx.fillRect(0, 0, SZ, SZ);
 
     const S = {
@@ -420,8 +420,8 @@
     const tex = new THREE.CanvasTexture(c);
     const etex = new THREE.CanvasTexture(e);
     const rtex = r ? new THREE.CanvasTexture(r) : null;
-    const btex = PERF_HW ? null : getFacadeBumpTex(bumpKind, 512);
-    [tex, etex, rtex].forEach(t => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = PERF_HW ? 1 : 4; });
+    const btex = LITE_HW ? null : getFacadeBumpTex(bumpKind, 512);
+    [tex, etex, rtex].forEach(t => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LITE_HW ? 1 : 4; });
     return new THREE.MeshStandardMaterial({
       map: tex,
       emissive: 0xffffff,
@@ -934,7 +934,7 @@
         ? new URLSearchParams(window.location.search).get('time')
         : null;
       if (qTime === 'day' || qTime === 'night') timeOfDay = qTime;
-    } catch (e) {}
+    } catch (e) { }
     const nphFlags = [];
     const dayNightControllers = [];
     const setColorSafe = (obj, prop, hex) => {
@@ -947,7 +947,7 @@
       timeOfDay = (mode === 'day') ? 'day' : 'night';
       const isDay = (timeOfDay === 'day');
       for (let i = 0; i < dayNightControllers.length; i++) {
-        try { dayNightControllers[i](isDay); } catch (e) {}
+        try { dayNightControllers[i](isDay); } catch (e) { }
       }
       return timeOfDay;
     };
@@ -1335,7 +1335,7 @@
       if (x >= -1456 - p && x <= -1414 + p && z >= 590 - p && z <= 606 + p) return true; // East-Trillium Footbridge
       if (x >= -1406 - p && x <= -1390 + p && z >= 484 - p && z <= 528 + p) return true; // Trillium Davis Trail Bridge
       if ((x >= -1495 - p && x <= -1488 + p && z >= 583 - p && z <= 637 + p) ||
-          (z >= 606 - p && z <= 612 + p && x >= -1495 - p && x <= -1456 + p)) return true; // Marina Piers
+        (z >= 606 - p && z <= 612 + p && x >= -1495 - p && x <= -1456 + p)) return true; // Marina Piers
       for (let i = 0; i < OP_ISLAND_POLYS.length; i++) {
         if (inPolyPad(x, z, OP_ISLAND_POLYS[i], p)) return true;
       }
@@ -1627,7 +1627,7 @@
       }
       // Ferry dock piers
       if ((x >= 166 && x <= 194 && z >= 1052 && z <= 1092) ||
-          (x >= 692 && x <= 738 && z >= 295 && z <= 348)) {
+        (x >= 692 && x <= 738 && z >= 295 && z <= 348)) {
         return 0.5;
       }
       // Sculptural cedar WaveDecks (Simcoe, Rees & Spadina)
@@ -1763,7 +1763,7 @@
     function segsIntersect(x1, z1, x2, z2, x3, z3, x4, z4) {
       const ccw = (ax, az, bx, bz, cx, cz) => (cz - az) * (bx - ax) > (bz - az) * (cx - ax);
       return (ccw(x1, z1, x3, z3, x4, z4) !== ccw(x2, z2, x3, z3, x4, z4)) &&
-             (ccw(x1, z1, x2, z2, x3, z3) !== ccw(x1, z1, x2, z2, x4, z4));
+        (ccw(x1, z1, x2, z2, x3, z3) !== ccw(x1, z1, x2, z2, x4, z4));
     }
 
     function hasLineOfSight(x1, z1, x2, z2) {
@@ -2046,7 +2046,7 @@
         gb.quad(v0, v1, v2, v3);
       };
       const c000 = xf(-hw, -hh, -hd), c100 = xf(hw, -hh, -hd), c110 = xf(hw, hh, -hd), c010 = xf(-hw, hh, -hd);
-      const c001 = xf(-hw, -hh, hd),  c101 = xf(hw, -hh, hd),  c111 = xf(hw, hh, hd),  c011 = xf(-hw, hh, hd);
+      const c001 = xf(-hw, -hh, hd), c101 = xf(hw, -hh, hd), c111 = xf(hw, hh, hd), c011 = xf(-hw, hh, hd);
       if (!skipFront) pushFace(c001, c101, c111, c011, [0, 0, 1]);
       pushFace(c100, c000, c010, c110, [0, 0, -1]);
       pushFace(c000, c001, c011, c010, [-1, 0, 0]);
@@ -3188,9 +3188,9 @@
     STYLES.forEach((s, i) => {
       const fallbackStyle = (s === 'rbp_gold' || s === 'cibc_diagrid') ? 'glass'
         : (s === 'harbour_condo' ? 'condo'
-        : (s === 'td_black' ? 'dark'
-        : (s === 'fcp_marble' || s === 'scotia_red' || s === 'st_lawrence_hall' ? 'stone'
-        : (s === 'cbc_red' || s === 'toronto_buff' || s === 'modern_terracotta' || s === 'gooderham' || s === 'st_lawrence_market' ? 'victorian' : s))));
+          : (s === 'td_black' ? 'dark'
+            : (s === 'fcp_marble' || s === 'scotia_red' || s === 'st_lawrence_hall' ? 'stone'
+              : (s === 'cbc_red' || s === 'toronto_buff' || s === 'modern_terracotta' || s === 'gooderham' || s === 'st_lawrence_market' ? 'victorian' : s))));
       facadeMats[s] = (_hasPbrV2 && window.FOD2_PBR.makePbrFacadeMaterial(s)) || makeFacade(fallbackStyle, i * 17 + 3);
       facadeChunks[s] = new Map();
       // Keep facadeGB[s] as fallback alias routed to (0,0) chunk
@@ -4817,11 +4817,11 @@
 
       const BRAND_SPEC = {
         shoppers: { lines: ['SHOPPERS DRUG MART', 'PHARMACY • OPEN LATE'], bg: '#dc2626', fg: '#ffffff', border: '#fecaca', fascia: 0xb91c1c, cross: 0xef4444 },
-        tims:     { lines: ['TIM HORTONS', 'ALWAYS FRESH • COFFEE & BAKE SHOP'], bg: '#991b1b', fg: '#fef08a', border: '#f87171', fascia: 0x7f1d1d, cross: 0 },
-        lcbo:     { lines: ['LCBO', 'LIQUOR • WINE • CRAFT BEER'], bg: '#14532d', fg: '#fde047', border: '#4ade80', fascia: 0x064e3b, cross: 0 },
-        mcdonalds:{ lines: ["McDONALD'S", 'Golden Arches • Open 24 Hours'], bg: '#b91c1c', fg: '#facc15', border: '#fde047', fascia: 0x991b1b, arch: true },
-        pizzapizza:{ lines: ['PIZZA PIZZA', 'HOT FRESH SLICES • 416-967-1111'], bg: '#ea580c', fg: '#ffffff', border: '#fed7aa', fascia: 0xc2410c, cross: 0 },
-        rabba:    { lines: ['RABBA FINE FOODS', '24 HOUR NEIGHBOURHOOD MARKET'], bg: '#15803d', fg: '#ffffff', border: '#86efac', fascia: 0x166534, cross: 0 }
+        tims: { lines: ['TIM HORTONS', 'ALWAYS FRESH • COFFEE & BAKE SHOP'], bg: '#991b1b', fg: '#fef08a', border: '#f87171', fascia: 0x7f1d1d, cross: 0 },
+        lcbo: { lines: ['LCBO', 'LIQUOR • WINE • CRAFT BEER'], bg: '#14532d', fg: '#fde047', border: '#4ade80', fascia: 0x064e3b, cross: 0 },
+        mcdonalds: { lines: ["McDONALD'S", 'Golden Arches • Open 24 Hours'], bg: '#b91c1c', fg: '#facc15', border: '#fde047', fascia: 0x991b1b, arch: true },
+        pizzapizza: { lines: ['PIZZA PIZZA', 'HOT FRESH SLICES • 416-967-1111'], bg: '#ea580c', fg: '#ffffff', border: '#fed7aa', fascia: 0xc2410c, cross: 0 },
+        rabba: { lines: ['RABBA FINE FOODS', '24 HOUR NEIGHBOURHOOD MARKET'], bg: '#15803d', fg: '#ffffff', border: '#86efac', fascia: 0x166534, cross: 0 }
       };
       const pharmaCrossRed = new THREE.MeshBasicMaterial({ color: 0xef4444, toneMapped: false });
       const goldenArchMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, toneMapped: false });
@@ -4923,17 +4923,17 @@
         { match: /^Queen's Quay Terminal$/, lines: ["QUEEN'S QUAY TERMINAL"], bg: '#1e293b', fg: '#f8fafc', border: '#94a3b8', w: 11, h: 1.35, y: 6.4 }
       ];
       const KIND_SIGN_THEME = {
-        hotel:             { bg: '#0f172a', fg: '#fde68a', border: '#d97706', sub: 'HOTEL' },
-        restaurant:        { bg: '#450a0a', fg: '#fef08a', border: '#ef4444', sub: 'DINING • BAR • PATIO' },
-        theatre:           { bg: '#2b1022', fg: '#fde047', border: '#d97706', sub: 'PERFORMING ARTS' },
-        cinema:            { bg: '#7c2d12', fg: '#ffffff', border: '#fb923c', sub: 'CINEMA & FILM' },
-        studio:            { bg: '#0f172a', fg: '#38bdf8', border: '#0284c7', sub: 'BROADCAST STUDIOS' },
-        museum:            { bg: '#1c1917', fg: '#fde68a', border: '#b45309', sub: 'MUSEUM & GALLERY' },
-        bank:              { bg: '#1e293b', fg: '#f8fafc', border: '#64748b', sub: 'FINANCIAL SERVICES' },
-        fire_station:      { bg: '#7f1d1d', fg: '#fde047', border: '#ef4444', sub: 'TORONTO FIRE' },
+        hotel: { bg: '#0f172a', fg: '#fde68a', border: '#d97706', sub: 'HOTEL' },
+        restaurant: { bg: '#450a0a', fg: '#fef08a', border: '#ef4444', sub: 'DINING • BAR • PATIO' },
+        theatre: { bg: '#2b1022', fg: '#fde047', border: '#d97706', sub: 'PERFORMING ARTS' },
+        cinema: { bg: '#7c2d12', fg: '#ffffff', border: '#fb923c', sub: 'CINEMA & FILM' },
+        studio: { bg: '#0f172a', fg: '#38bdf8', border: '#0284c7', sub: 'BROADCAST STUDIOS' },
+        museum: { bg: '#1c1917', fg: '#fde68a', border: '#b45309', sub: 'MUSEUM & GALLERY' },
+        bank: { bg: '#1e293b', fg: '#f8fafc', border: '#64748b', sub: 'FINANCIAL SERVICES' },
+        fire_station: { bg: '#7f1d1d', fg: '#fde047', border: '#ef4444', sub: 'TORONTO FIRE' },
         convention_centre: { bg: '#0c4a6e', fg: '#ffffff', border: '#38bdf8', sub: 'CONVENTION CENTRE' },
-        private_club:      { bg: '#1c1917', fg: '#e7e5e4', border: '#94a3b8', sub: 'HISTORIC CLUB' },
-        place_of_worship:  { bg: '#1e293b', fg: '#fde68a', border: '#94a3b8', sub: 'HERITAGE LANDMARK' }
+        private_club: { bg: '#1c1917', fg: '#e7e5e4', border: '#94a3b8', sub: 'HISTORIC CLUB' },
+        place_of_worship: { bg: '#1e293b', fg: '#fde68a', border: '#94a3b8', sub: 'HERITAGE LANDMARK' }
       };
       MAP.buildings.forEach(b => {
         const nm = b.n || '';
@@ -5732,12 +5732,12 @@
         progress: 0.0,
         targetProgress: 0.0,
         slidingGroup: slidingRoofGroup,
-        toggleRoof: function() {
+        toggleRoof: function () {
           this.targetProgress = this.targetProgress > 0.5 ? 0.0 : 1.0;
           this.isOpen = this.targetProgress > 0.5;
           return this.isOpen;
         },
-        update: function(dt) {
+        update: function (dt) {
           if (Math.abs(this.progress - this.targetProgress) > 0.001) {
             const step = dt * 0.35;
             this.progress = (this.targetProgress > this.progress)
@@ -7044,17 +7044,23 @@
         scene.add(pTurf);
         addSolid({ type: 'poly', pts: [[pl.x - pl.w / 2, pl.z - pl.d / 2], [pl.x + pl.w / 2, pl.z - pl.d / 2], [pl.x + pl.w / 2, pl.z + pl.d / 2], [pl.x - pl.w / 2, pl.z + pl.d / 2]], h: 0.65, name: 'Olympic Park Planter' });
 
-        // Birch trees in planters
-        [-pl.w * 0.28, pl.w * 0.28].forEach(ox => {
-          const tx = pl.x + ox, tz = pl.z;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 }));
-          trunk.position.set(tx, 1.8, tz);
-          scene.add(trunk);
-          const foliage = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 10), new THREE.MeshStandardMaterial({ color: 0x3d6b2b, roughness: 0.9 }));
-          foliage.scale.set(1.0, 1.3, 1.0);
-          foliage.position.set(tx, 4.2, tz);
-          scene.add(foliage);
-        });
+        // Birch trees in planters (realistic multi-leaf PBR)
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          window.FOD2_PBR.addRealisticFoliage(scene, [-pl.w * 0.28, pl.w * 0.28].map((ox, bi) => ({
+            x: pl.x + ox, y: 0.65, z: pl.z, s: 0.92, sy: 1.02, ry: bi * 2.4 + pl.x * 0.1, color: 0x5ca84b
+          })), 'broadleaf');
+        } else {
+          [-pl.w * 0.28, pl.w * 0.28].forEach(ox => {
+            const tx = pl.x + ox, tz = pl.z;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 }));
+            trunk.position.set(tx, 1.8, tz);
+            scene.add(trunk);
+            const foliage = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 10), new THREE.MeshStandardMaterial({ color: 0x3d6b2b, roughness: 0.9 }));
+            foliage.scale.set(1.0, 1.3, 1.0);
+            foliage.position.set(tx, 4.2, tz);
+            scene.add(foliage);
+          });
+        }
       });
 
       // Monumental Crimson Red Steel Abstract Sculptures ("Salmon Run" & "Olympic Flame")
@@ -7156,7 +7162,7 @@
           ctx.fillStyle = '#000'; ctx.fillRect(x - 3, 192, 6, 280); ctx.fillRect(x - 52, 350, 104, 6);
         });
       });
-      const rhBrickNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('brick_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
+      const rhBrickNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('brick_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
       const doorMat = new THREE.MeshStandardMaterial({ map: doorTex.t, normalMap: rhBrickNorm, normalScale: new THREE.Vector2(0.85, 0.85), emissive: 0xffffff, emissiveMap: doorTex.e, emissiveIntensity: 0.9, roughness: 0.82, envMapIntensity: 0.35, side: THREE.DoubleSide });
       const winMat = new THREE.MeshStandardMaterial({ map: winTex.t, normalMap: rhBrickNorm, normalScale: new THREE.Vector2(0.85, 0.85), emissive: 0xffffff, emissiveMap: winTex.e, emissiveIntensity: 0.9, roughness: 0.82, envMapIntensity: 0.35, side: THREE.DoubleSide });
       dayNightControllers.push((isDay) => {
@@ -7251,7 +7257,7 @@
 
         // ----- Museum-Grade PBR CN 6213 Northern 4-8-4 Steam Locomotive, Coal Tender & Heritage Caboose (Roundhouse Park) -----
         const locoMetalDiff = _hasPbrV2 ? window.FOD2_PBR.loadTex('robot_titanium_diff.webp', { srgb: true, repeatX: 2, repeatY: 2 }) : null;
-        const locoMetalNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('robot_metal_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
+        const locoMetalNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('robot_metal_norm.webp', { srgb: false, repeatX: 2, repeatY: 2 }) : null;
         const locoIronMat = new THREE.MeshStandardMaterial({ color: 0x262b33, map: locoMetalDiff, normalMap: locoMetalNorm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.34, metalness: 0.78, envMapIntensity: 1.15 });
         const smokeIronMat = new THREE.MeshStandardMaterial({ color: 0x3a404a, map: locoMetalDiff, normalMap: locoMetalNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.42, metalness: 0.72, envMapIntensity: 1.0 });
         const steelRodMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.20, metalness: 0.92, envMapIntensity: 1.35 });
@@ -7526,7 +7532,7 @@
 
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -7590,7 +7596,7 @@
         }
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.5, 0.5),
@@ -7841,7 +7847,7 @@
 
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -7913,7 +7919,7 @@
         }
         const tex = new THREE.CanvasTexture(c), etex = new THREE.CanvasTexture(e), rtex = new THREE.CanvasTexture(r);
         [tex, etex, rtex].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; });
-        const stoneNorm = (_hasPbrV2 && !PERF_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
+        const stoneNorm = (_hasPbrV2 && !LITE_HW) ? window.FOD2_PBR.loadTex('stone_norm.webp', { srgb: false }) : null;
         const m = new THREE.MeshStandardMaterial({
           map: tex, emissive: 0xffffff, emissiveMap: etex, emissiveIntensity: 1.0,
           normalMap: stoneNorm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -9203,15 +9209,22 @@
           const pBox = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.75, 2.4), planterBoxMat);
           pBox.position.set(gcx + ox, t.h + 0.4, gcz - 6 + oz);
           googleGrp.add(pBox);
-
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
-          trunk.position.set(gcx + ox, t.h + 1.8, gcz - 6 + oz);
-          googleGrp.add(trunk);
-          const foliage = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), plantMat);
-          foliage.scale.set(1.1, 1.4, 1.1);
-          foliage.position.set(gcx + ox, t.h + 3.2, gcz - 6 + oz);
-          googleGrp.add(foliage);
         });
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          window.FOD2_PBR.addRealisticFoliage(googleGrp, t.trees.map(([ox, oz], gi) => ({
+            x: gcx + ox, y: t.h + 0.72, z: gcz - 6 + oz, s: 0.76, sy: 0.82, ry: gi * 1.9
+          })), 'broadleaf');
+        } else {
+          t.trees.forEach(([ox, oz]) => {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
+            trunk.position.set(gcx + ox, t.h + 1.8, gcz - 6 + oz);
+            googleGrp.add(trunk);
+            const foliage = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), plantMat);
+            foliage.scale.set(1.1, 1.4, 1.1);
+            foliage.position.set(gcx + ox, t.h + 3.2, gcz - 6 + oz);
+            googleGrp.add(foliage);
+          });
+        }
       });
 
       // 5. Crown & Mechanical Penthouse at 82m
@@ -11115,13 +11128,17 @@
           courtFloor.position.set(1024, 0.05, -572);
           ntsGrp.add(courtFloor);
 
-          // Courtyard garden maple tree
-          const courtTreeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x3b2516, roughness: 0.85 }));
-          courtTreeTrunk.position.set(1024, 2.1, -572);
-          ntsGrp.add(courtTreeTrunk);
-          const courtTreeFoliage = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.95 }));
-          courtTreeFoliage.position.set(1024, 5.2, -572);
-          ntsGrp.add(courtTreeFoliage);
+          // Courtyard garden maple tree (multi-leaf PBR)
+          if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+            window.FOD2_PBR.addRealisticFoliage(ntsGrp, [{ x: 1024, y: 0.05, z: -572, s: 1.45, ry: 0.8, color: 0x4ca242 }], 'broadleaf');
+          } else {
+            const courtTreeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x3b2516, roughness: 0.85 }));
+            courtTreeTrunk.position.set(1024, 2.1, -572);
+            ntsGrp.add(courtTreeTrunk);
+            const courtTreeFoliage = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.95 }));
+            courtTreeFoliage.position.set(1024, 5.2, -572);
+            ntsGrp.add(courtTreeFoliage);
+          }
 
           frGrp.add(ntsGrp);
           addSolid({ type: 'poly', pts: ntsPoly, h: 38, name: 'New Times Square Condominiums' });
@@ -11158,15 +11175,24 @@
           clubPav.position.set(mwx - 10, podH + 3.5, mwz + 15);
           mwGrp.add(clubPav);
 
-          // Rooftop garden trees & planters on the podium terrace
-          [[-16, 22], [-4, 25], [12, 18], [15, 6]].forEach(([tx, tz]) => {
+          // Rooftop garden trees & planters on the podium terrace (multi-leaf PBR shrubs)
+          const mwShrubPts = [[-16, 22], [-4, 25], [12, 18], [15, 6]];
+          mwShrubPts.forEach(([tx, tz]) => {
             const planter = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.4, 0.8, 12), stoneTrimMat);
             planter.position.set(mwx + tx, podH + 0.4, mwz + tz);
             mwGrp.add(planter);
-            const shrub = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.95 }));
-            shrub.position.set(mwx + tx, podH + 1.8, mwz + tz);
-            mwGrp.add(shrub);
           });
+          if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+            window.FOD2_PBR.addRealisticFoliage(mwGrp, mwShrubPts.map(([tx, tz], si) => ({
+              x: mwx + tx, y: podH + 0.72, z: mwz + tz, s: 1.15, ry: si * 1.6
+            })), 'shrub');
+          } else {
+            mwShrubPts.forEach(([tx, tz]) => {
+              const shrub = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.95 }));
+              shrub.position.set(mwx + tx, podH + 1.8, mwz + tz);
+              mwGrp.add(shrub);
+            });
+          }
 
           // C. 34-Storey Sleek Glass Tower (h = 108.0m)
           const towerH = 108.0;
@@ -13754,53 +13780,89 @@
           }
         });
 
-        const wTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
-        const wCrownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
-        const wPineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
-        const dummyTree = new THREE.Object3D();
-        const leafPalette = [new THREE.Color(0x2d6a3e), new THREE.Color(0x3a7d44), new THREE.Color(0x245932), new THREE.Color(0x4b8f4c)];
-        const pinePalette = [new THREE.Color(0x1b4d32), new THREE.Color(0x1f5939), new THREE.Color(0x163e29), new THREE.Color(0x226340)];
-
-        const wTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.44, 3.8, 6), wTrunkMat, broadleafSpots.length);
-        const wCrowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.2, 0), wCrownMat, broadleafSpots.length);
-        broadleafSpots.forEach(([tx, tz, sc], i) => {
-          dummyTree.position.set(tx, 1.9 * sc, tz);
-          dummyTree.scale.set(sc, sc, sc);
-          dummyTree.rotation.set(0, (i * 1.1) % 6.28, 0);
-          dummyTree.updateMatrix();
-          wTrunks.setMatrixAt(i, dummyTree.matrix);
-          dummyTree.position.set(tx, 5.1 * sc, tz);
-          dummyTree.scale.set(sc, sc * 1.12, sc);
-          dummyTree.updateMatrix();
-          wCrowns.setMatrixAt(i, dummyTree.matrix);
-          wCrowns.setColorAt(i, leafPalette[i % leafPalette.length]);
-        });
-        wTrunks.instanceMatrix.needsUpdate = true;
-        wCrowns.name = 'ontarioPlaceBroadleafCrowns';
-        wCrowns.instanceMatrix.needsUpdate = true;
-        if (wCrowns.instanceColor) wCrowns.instanceColor.needsUpdate = true;
-        westHeritage.add(wTrunks, wCrowns);
-
-        if (pineSpots.length > 0) {
-          const pTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.38, 3.6, 5), wTrunkMat, pineSpots.length);
-          const pCrowns = new THREE.InstancedMesh(new THREE.ConeGeometry(2.7, 7.6, 7), wPineMat, pineSpots.length);
-          pCrowns.name = 'ontarioPlacePineCrowns';
-          pineSpots.forEach(([tx, tz, sc], i) => {
-            dummyTree.position.set(tx, 1.8 * sc, tz);
-            dummyTree.scale.set(sc, sc, sc);
-            dummyTree.rotation.set(0, (i * 0.7) % 6.28, 0);
-            dummyTree.updateMatrix();
-            pTrunks.setMatrixAt(i, dummyTree.matrix);
-            dummyTree.position.set(tx, 6.2 * sc, tz);
-            dummyTree.scale.set(sc, sc * 1.15, sc);
-            dummyTree.updateMatrix();
-            pCrowns.setMatrixAt(i, dummyTree.matrix);
-            pCrowns.setColorAt(i, pinePalette[i % pinePalette.length]);
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          // Upgraded Multi-Leaf PBR Forest across Ontario Place, Trillium Park, Fort York & Trinity Bellwoods!
+          const opWillows = [];
+          const opBroad = [];
+          const opShrubs = [];
+          broadleafSpots.forEach(([tx, tz, sc], i) => {
+            // Waterfront shoreline edge of Ontario Place & Trillium Park gets graceful lakeside weeping willows
+            const nearShore = (tz > 725 || (tx > -1430 && tz > 540)) && (i % 4 === 0);
+            if (nearShore && tz > 500) {
+              opWillows.push({ x: tx, y: 0, z: tz, s: sc * 1.24, sy: sc * 1.18, ry: (i * 1.7) % 6.28 });
+            } else {
+              opBroad.push({ x: tx, y: 0, z: tz, s: sc * 1.32, sy: sc * (1.28 + (i % 3) * 0.1), ry: (i * 1.1) % 6.28 });
+            }
+            if (tz > 500 && i % 2 === 0) {
+              const ox = Math.cos(i * 2.3) * 3.1, oz = Math.sin(i * 2.3) * 3.1;
+              if (canPlantOntarioTree(tx + ox, tz + oz)) {
+                opShrubs.push({ x: tx + ox, y: 0, z: tz + oz, s: 0.9 + (i % 3) * 0.25, ry: i * 1.5 });
+              }
+            }
           });
-          pTrunks.instanceMatrix.needsUpdate = true;
-          pCrowns.instanceMatrix.needsUpdate = true;
-          if (pCrowns.instanceColor) pCrowns.instanceColor.needsUpdate = true;
-          westHeritage.add(pTrunks, pCrowns);
+          if (opBroad.length) {
+            window.FOD2_PBR.addRealisticFoliage(westHeritage, opBroad, 'broadleaf', { name: 'ontarioPlaceBroadleafCrowns', autumnChance: 0.14 });
+          }
+          if (opWillows.length) {
+            window.FOD2_PBR.addRealisticFoliage(westHeritage, opWillows, 'willow', { name: 'ontarioPlaceWillowCrowns' });
+          }
+          if (pineSpots.length > 0) {
+            window.FOD2_PBR.addRealisticFoliage(westHeritage, pineSpots.map(([tx, tz, sc], i) => ({
+              x: tx, y: 0, z: tz, s: sc * 1.18, sy: sc * (1.2 + (i % 3) * 0.12), ry: (i * 0.7) % 6.28
+            })), 'pine', { name: 'ontarioPlacePineCrowns' });
+          }
+          if (opShrubs.length) {
+            window.FOD2_PBR.addRealisticFoliage(westHeritage, opShrubs, 'shrub', { name: 'ontarioPlaceShrubs' });
+          }
+        } else {
+          const wTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+          const wCrownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
+          const wPineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
+          const dummyTree = new THREE.Object3D();
+          const leafPalette = [new THREE.Color(0x2d6a3e), new THREE.Color(0x3a7d44), new THREE.Color(0x245932), new THREE.Color(0x4b8f4c)];
+          const pinePalette = [new THREE.Color(0x1b4d32), new THREE.Color(0x1f5939), new THREE.Color(0x163e29), new THREE.Color(0x226340)];
+
+          const wTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.44, 3.8, 6), wTrunkMat, broadleafSpots.length);
+          const wCrowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.2, 0), wCrownMat, broadleafSpots.length);
+          broadleafSpots.forEach(([tx, tz, sc], i) => {
+            dummyTree.position.set(tx, 1.9 * sc, tz);
+            dummyTree.scale.set(sc, sc, sc);
+            dummyTree.rotation.set(0, (i * 1.1) % 6.28, 0);
+            dummyTree.updateMatrix();
+            wTrunks.setMatrixAt(i, dummyTree.matrix);
+            dummyTree.position.set(tx, 5.1 * sc, tz);
+            dummyTree.scale.set(sc, sc * 1.12, sc);
+            dummyTree.updateMatrix();
+            wCrowns.setMatrixAt(i, dummyTree.matrix);
+            wCrowns.setColorAt(i, leafPalette[i % leafPalette.length]);
+          });
+          wTrunks.instanceMatrix.needsUpdate = true;
+          wCrowns.name = 'ontarioPlaceBroadleafCrowns';
+          wCrowns.instanceMatrix.needsUpdate = true;
+          if (wCrowns.instanceColor) wCrowns.instanceColor.needsUpdate = true;
+          westHeritage.add(wTrunks, wCrowns);
+
+          if (pineSpots.length > 0) {
+            const pTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.38, 3.6, 5), wTrunkMat, pineSpots.length);
+            const pCrowns = new THREE.InstancedMesh(new THREE.ConeGeometry(2.7, 7.6, 7), wPineMat, pineSpots.length);
+            pCrowns.name = 'ontarioPlacePineCrowns';
+            pineSpots.forEach(([tx, tz, sc], i) => {
+              dummyTree.position.set(tx, 1.8 * sc, tz);
+              dummyTree.scale.set(sc, sc, sc);
+              dummyTree.rotation.set(0, (i * 0.7) % 6.28, 0);
+              dummyTree.updateMatrix();
+              pTrunks.setMatrixAt(i, dummyTree.matrix);
+              dummyTree.position.set(tx, 6.2 * sc, tz);
+              dummyTree.scale.set(sc, sc * 1.15, sc);
+              dummyTree.updateMatrix();
+              pCrowns.setMatrixAt(i, dummyTree.matrix);
+              pCrowns.setColorAt(i, pinePalette[i % pinePalette.length]);
+            });
+            pTrunks.instanceMatrix.needsUpdate = true;
+            pCrowns.instanceMatrix.needsUpdate = true;
+            if (pCrowns.instanceColor) pCrowns.instanceColor.needsUpdate = true;
+            westHeritage.add(pTrunks, pCrowns);
+          }
         }
         wEnd.add(westHeritage);
 
@@ -15044,11 +15106,11 @@
       // True octagonal cross-section shape for Bombardier BiLevel Coach (width = 3.05m, height = 4.35m)
       const octShape = new THREE.Shape();
       octShape.moveTo(-1.22, 0.35);
-      octShape.lineTo( 1.22, 0.35);
-      octShape.lineTo( 1.54, 0.95);
-      octShape.lineTo( 1.54, 3.05);
-      octShape.lineTo( 1.18, 3.95);
-      octShape.lineTo( 0.72, 4.32);
+      octShape.lineTo(1.22, 0.35);
+      octShape.lineTo(1.54, 0.95);
+      octShape.lineTo(1.54, 3.05);
+      octShape.lineTo(1.18, 3.95);
+      octShape.lineTo(0.72, 4.32);
       octShape.lineTo(-0.72, 4.32);
       octShape.lineTo(-1.18, 3.95);
       octShape.lineTo(-1.54, 3.05);
@@ -15895,28 +15957,27 @@
         gnomonSculpture.rotation.y = -0.35;
         hspGrp.add(gnomonSculpture);
 
-        // 4. Weeping Willow Trees (Salix babylonica) draping gracefully toward the lake
-        const willowFoliageMat = new THREE.MeshStandardMaterial({ color: 0x3d7a2e, roughness: 0.9 });
-        const willowTrunkMat = new THREE.MeshStandardMaterial({ color: 0x473c35, roughness: 0.8 });
+        // 4. Weeping Willow Trees (Salix babylonica) draping gracefully toward the lake (multi-leaf PBR!)
         const willowPositions = [
           [496, 511, 3.8], [508, 511, 3.6], [538, 511, 3.8], [556, 510, 4.0],
           [572, 505, 3.6], [546, 502, 3.4]
         ];
-        willowPositions.forEach(([wx, wz, rad]) => {
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 4.0, 8), willowTrunkMat);
-          trunk.position.set(wx, 2.0, wz);
-          hspGrp.add(trunk);
-          const dome = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.7), willowFoliageMat);
-          dome.position.set(wx, 4.6, wz);
-          hspGrp.add(dome);
-          for (let fi = 0; fi < 6; fi++) {
-            const fang = (fi / 6) * Math.PI * 2;
-            const fx = wx + Math.cos(fang) * (rad * 0.82), fz = wz + Math.sin(fang) * (rad * 0.82);
-            const frond = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.04, 2.0, 6), willowFoliageMat);
-            frond.position.set(fx, 3.1, fz);
-            hspGrp.add(frond);
-          }
-        });
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          window.FOD2_PBR.addRealisticFoliage(hspGrp, willowPositions.map(([wx, wz, rad], wi) => ({
+            x: wx, y: 0, z: wz, s: rad * 0.36, sy: rad * 0.34, ry: wi * 1.45
+          })), 'willow');
+        } else {
+          const willowFoliageMat = new THREE.MeshStandardMaterial({ color: 0x3d7a2e, roughness: 0.9 });
+          const willowTrunkMat = new THREE.MeshStandardMaterial({ color: 0x473c35, roughness: 0.8 });
+          willowPositions.forEach(([wx, wz, rad]) => {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 4.0, 8), willowTrunkMat);
+            trunk.position.set(wx, 2.0, wz);
+            hspGrp.add(trunk);
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.7), willowFoliageMat);
+            dome.position.set(wx, 4.6, wz);
+            hspGrp.add(dome);
+          });
+        }
 
         // 5. Marine-grade Teak Benches & Lighting facing the water
         const teakSeatMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.75 });
@@ -16260,7 +16321,7 @@
         westParkGrp.add(corSignW);
 
         [[-1340, 545, Math.PI], [-1322, 545, Math.PI], [-1296, 545, Math.PI], [-1280, 545, Math.PI],
-         [-1492, 464, Math.PI], [-1452, 464, Math.PI]].forEach(([bx, bz, r]) => addParkBench(bx, bz, r));
+        [-1492, 464, Math.PI], [-1452, 464, Math.PI]].forEach(([bx, bz, r]) => addParkBench(bx, bz, r));
 
         scene.add(westParkGrp);
       }
@@ -16288,21 +16349,21 @@
           addWfLamp(px + 14, 515);
         }
         [[-228, 558, 1.15, 0x2f7024], [-212, 555, 1.0, 0x3d822e], [-186, 554, 1.1, 0x2b6821],
-         [-136, 550, 1.05, 0x357a29], [-104, 550, 1.1, 0x438832]].forEach(t => addWfTree(...t));
+        [-136, 550, 1.05, 0x357a29], [-104, 550, 1.1, 0x438832]].forEach(t => addWfTree(...t));
         [[-236, 566], [-200, 565], [-164, 565], [-128, 560], [-98, 560]].forEach(l => addWfLamp(...l));
 
         // B. Toronto Music Garden Tree Grove & Promenade Lamps
         [[-604, 582, 1.25, 0x2a6620], [-582, 580, 1.1, 0x3f842f], [-566, 603, 1.15, 0x5d8d2d],
-         [-540, 580, 1.2, 0x2e6f22], [-504, 582, 1.15, 0x438832], [-494, 603, 1.1, 0x2a6620],
-         [-466, 581, 1.2, 0x3b7f2b], [-438, 582, 1.15, 0x4d8c34], [-436, 602, 1.05, 0x2e6f22]].forEach(t => addWfTree(...t));
+        [-540, 580, 1.2, 0x2e6f22], [-504, 582, 1.15, 0x438832], [-494, 603, 1.1, 0x2a6620],
+        [-466, 581, 1.2, 0x3b7f2b], [-438, 582, 1.15, 0x4d8c34], [-436, 602, 1.05, 0x2e6f22]].forEach(t => addWfTree(...t));
         [[-600, 594], [-560, 598], [-522, 582], [-482, 594], [-442, 592]].forEach(l => addWfLamp(...l));
 
         // C. Little Norway Park & Ireland Park Royal Avenues
         [[-1236, 502, 1.2, 0x2e6f22], [-1218, 518, 1.15, 0x3a7d2c], [-1232, 552, 1.25, 0x285e1e],
-         [-1228, 578, 1.2, 0x3f842f], [-1190, 548, 1.15, 0x2e6f22], [-1186, 580, 1.2, 0x458b34],
-         [-1142, 540, 1.1, 0x3a7d2c], [-1126, 566, 1.2, 0x2a6620], [-1106, 576, 1.15, 0x4d8c34],
-         [-1082, 552, 1.1, 0x357a29], [-1080, 580, 1.2, 0x2e6f22],
-         [-1204, 610, 1.1, 0x2b6821], [-1204, 646, 1.05, 0x3d822e], [-1158, 646, 1.1, 0x2b6821]].forEach(t => addWfTree(...t));
+        [-1228, 578, 1.2, 0x3f842f], [-1190, 548, 1.15, 0x2e6f22], [-1186, 580, 1.2, 0x458b34],
+        [-1142, 540, 1.1, 0x3a7d2c], [-1126, 566, 1.2, 0x2a6620], [-1106, 576, 1.15, 0x4d8c34],
+        [-1082, 552, 1.1, 0x357a29], [-1080, 580, 1.2, 0x2e6f22],
+        [-1204, 610, 1.1, 0x2b6821], [-1204, 646, 1.05, 0x3d822e], [-1158, 646, 1.1, 0x2b6821]].forEach(t => addWfTree(...t));
         [[-1200, 560], [-1158, 546], [-1116, 546], [-1076, 562], [-1186, 630], [-1162, 638]].forEach(l => addWfLamp(...l));
 
         // D. Coronation Park (West Lawn & East 1937 Royal Oak Avenue)
@@ -16312,36 +16373,36 @@
           addWfLamp(wx + 4, 466);
         }
         [[-1348, 474, 1.3, 0x24581b], [-1328, 474, 1.25, 0x2e6f22], [-1300, 474, 1.3, 0x3d822e], [-1280, 474, 1.2, 0x24581b],
-         [-1348, 496, 1.25, 0x4d8c34], [-1300, 496, 1.2, 0x2e6f22], [-1280, 496, 1.25, 0x3a7d2c],
-         [-1348, 526, 1.3, 0x255a1c], [-1328, 528, 1.2, 0x357a29], [-1298, 528, 1.25, 0x458b34], [-1280, 526, 1.3, 0x24581b],
-         [-1350, 548, 1.2, 0x2e6f22], [-1314, 550, 1.15, 0x3d822e], [-1278, 548, 1.25, 0x255a1c]].forEach(t => addWfTree(...t));
+        [-1348, 496, 1.25, 0x4d8c34], [-1300, 496, 1.2, 0x2e6f22], [-1280, 496, 1.25, 0x3a7d2c],
+        [-1348, 526, 1.3, 0x255a1c], [-1328, 528, 1.2, 0x357a29], [-1298, 528, 1.25, 0x458b34], [-1280, 526, 1.3, 0x24581b],
+        [-1350, 548, 1.2, 0x2e6f22], [-1314, 550, 1.15, 0x3d822e], [-1278, 548, 1.25, 0x255a1c]].forEach(t => addWfTree(...t));
         [[-1344, 512], [-1284, 512], [-1344, 545], [-1314, 545], [-1284, 545]].forEach(l => addWfLamp(...l));
 
         if (wfTreeList.length) {
-          const tTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.9 });
-          const tCanopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
-          const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.36, 3.6, 7), tTrunkMat, wfTreeList.length);
-          const crownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.1, 1), tCanopyMat, wfTreeList.length);
-          const m4 = new THREE.Matrix4();
-          const posV = new THREE.Vector3();
-          const sclV = new THREE.Vector3();
-          const qId = new THREE.Quaternion();
-          const col = new THREE.Color();
-          wfTreeList.forEach(([tx, tz, sc, hx], i) => {
-            posV.set(tx, 1.8 * sc, tz);
-            sclV.set(sc, sc, sc);
-            m4.compose(posV, qId, sclV);
-            trunkInst.setMatrixAt(i, m4);
-            posV.set(tx, 4.9 * sc, tz);
-            sclV.set(sc, sc * 0.95, sc);
-            m4.compose(posV, qId, sclV);
-            crownInst.setMatrixAt(i, m4);
-            crownInst.setColorAt(i, col.setHex(hx));
-          });
-          trunkInst.castShadow = true;
-          crownInst.castShadow = true;
-          crownInst.receiveShadow = true;
-          scene.add(trunkInst, crownInst);
+          if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+            const wfBroad = [];
+            const wfWillows = [];
+            wfTreeList.forEach(([tx, tz, sc, hx], i) => {
+              if (tz > 575 && i % 4 === 0) {
+                wfWillows.push({ x: tx, y: 0, z: tz, s: sc * 1.25, sy: sc * 1.2, ry: (i * 1.85) % 6.28 });
+              } else {
+                wfBroad.push({ x: tx, y: 0, z: tz, s: sc * 1.32, sy: sc * (1.25 + (i % 3) * 0.08), ry: (i * 1.37) % 6.28, color: hx });
+              }
+            });
+            if (wfBroad.length) window.FOD2_PBR.addRealisticFoliage(scene, wfBroad, 'broadleaf', { castTrunkShadow: true, autumnChance: 0.10 });
+            if (wfWillows.length) window.FOD2_PBR.addRealisticFoliage(scene, wfWillows, 'willow', { castTrunkShadow: true });
+          } else {
+            const tTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.9 });
+            const tCanopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+            const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.36, 3.6, 7), tTrunkMat, wfTreeList.length);
+            const crownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.1, 1), tCanopyMat, wfTreeList.length);
+            const m4 = new THREE.Matrix4(), posV = new THREE.Vector3(), sclV = new THREE.Vector3(), qId = new THREE.Quaternion(), col = new THREE.Color();
+            wfTreeList.forEach(([tx, tz, sc, hx], i) => {
+              posV.set(tx, 1.8 * sc, tz); sclV.set(sc, sc, sc); m4.compose(posV, qId, sclV); trunkInst.setMatrixAt(i, m4);
+              posV.set(tx, 4.9 * sc, tz); sclV.set(sc, sc * 0.95, sc); m4.compose(posV, qId, sclV); crownInst.setMatrixAt(i, m4); crownInst.setColorAt(i, col.setHex(hx));
+            });
+            scene.add(trunkInst, crownInst);
+          }
         }
         if (wfLampList.length) {
           const lpPoleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.25 });
@@ -16539,7 +16600,7 @@
             const list = buckets.get(n.material);
             if (list && list.length >= 2 && n.parent) n.parent.remove(n);
           });
-        } catch (e) {}
+        } catch (e) { }
         return grp;
       }
 
@@ -17219,1092 +17280,1092 @@
       const islandsGroup = new THREE.Group();
       if (!(typeof window !== 'undefined' && window.buildTorontoIslands)) {
 
-      // Helper to build an island landmass with sandy shore & tree canopy
-      function addIslandMass(cx, cz, rx, rz, rotY, treeCount) {
-        const ig = new THREE.Group();
-        const shore = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.04, 1.4, 28), islandSandMat);
-        shore.scale.set(rx + 14, 1, rz + 14);
-        shore.position.y = WATER_Y + 0.5;
-        ig.add(shore);
+        // Helper to build an island landmass with sandy shore & tree canopy
+        function addIslandMass(cx, cz, rx, rz, rotY, treeCount) {
+          const ig = new THREE.Group();
+          const shore = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.04, 1.4, 28), islandSandMat);
+          shore.scale.set(rx + 14, 1, rz + 14);
+          shore.position.y = WATER_Y + 0.5;
+          ig.add(shore);
 
-        const turf = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 1, 2.8, 28), islandLandMat);
-        turf.scale.set(rx, 1, rz);
-        turf.position.y = WATER_Y + 1.4;
-        ig.add(turf);
+          const turf = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 1, 2.8, 28), islandLandMat);
+          turf.scale.set(rx, 1, rz);
+          turf.position.y = WATER_Y + 1.4;
+          ig.add(turf);
 
-        for (let i = 0; i < treeCount; i++) {
-          const a = hash(i * 3.1 + cx) * Math.PI * 2;
-          const r = (0.15 + 0.78 * Math.sqrt(hash(i * 7.7 + cz)));
-          const tx = Math.cos(a) * rx * r;
-          const tz = Math.sin(a) * rz * r;
-          const th = 11 + hash(i * 5.3) * 14;
-          const tr = 5.5 + hash(i * 2.9) * 5.5;
-          const crown = new THREE.Mesh(
-            new THREE.ConeGeometry(tr, th, 7),
-            i % 2 === 0 ? islandTreeMat1 : islandTreeMat2
-          );
-          crown.position.set(tx, WATER_Y + 2.5 + th / 2, tz);
-          ig.add(crown);
-        }
-        ig.position.set(cx, 0, cz);
-        ig.rotation.y = rotY;
-        islandsGroup.add(ig);
-        return ig;
-      }
-
-      // 1. West Island: Billy Bishop Toronto City Airport (YTZ) across the Western Gap (x = -880, z = 1160)
-      const ytzIsland = addIslandMass(-880, 1160, 390, 150, -0.22, 48);
-      {
-        // Runway 08/26 asphalt strip with glowing white/green edge lights
-        const rwy = new THREE.Mesh(new THREE.BoxGeometry(640, 0.5, 28), runwayMat);
-        rwy.position.set(0, 3.0, -18);
-        ytzIsland.add(rwy);
-        for (let rx = -290; rx <= 290; rx += 32) {
-          [-13, 13].forEach(rz => {
-            const rl = new THREE.Mesh(
-              new THREE.SphereGeometry(0.75, 6, 6),
-              Math.abs(rx) > 250 ? islandRedMat : (rx % 64 === 0 ? islandCyanMat : islandGoldMat)
+          for (let i = 0; i < treeCount; i++) {
+            const a = hash(i * 3.1 + cx) * Math.PI * 2;
+            const r = (0.15 + 0.78 * Math.sqrt(hash(i * 7.7 + cz)));
+            const tx = Math.cos(a) * rx * r;
+            const tz = Math.sin(a) * rz * r;
+            const th = 11 + hash(i * 5.3) * 14;
+            const tr = 5.5 + hash(i * 2.9) * 5.5;
+            const crown = new THREE.Mesh(
+              new THREE.ConeGeometry(tr, th, 7),
+              i % 2 === 0 ? islandTreeMat1 : islandTreeMat2
             );
-            rl.position.set(rx, 3.6, -18 + rz);
-            ytzIsland.add(rl);
-          });
-        }
-        // Airport Passenger Terminal & Control Tower with rotating green/white aerodrome beacon
-        const term = new THREE.Mesh(new THREE.BoxGeometry(68, 11, 24), islandStoneMat);
-        term.position.set(160, 7.5, -68);
-        ytzIsland.add(term);
-        const atcShaft = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.2, 34, 12), islandStoneMat);
-        atcShaft.position.set(110, 19, -58);
-        ytzIsland.add(atcShaft);
-        const atcCab = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 4.2, 5.5, 12), islandCyanMat);
-        atcCab.position.set(110, 38, -58);
-        ytzIsland.add(atcCab);
-        airportBeacon = new THREE.Group();
-        const bBeam = new THREE.Mesh(new THREE.BoxGeometry(26, 1.4, 1.4), islandGoldMat);
-        airportBeacon.add(bBeam);
-        airportBeacon.position.set(110, 42.5, -58);
-        ytzIsland.add(airportBeacon);
-        const ytzSign = signMesh(['BILLY BISHOP • YTZ'], 22, 2.8, { bg: '#0f172a', fg: '#38bdf8', borderColor: '#0284c7', size: 60 });
-        ytzSign.material.forEach(m => { m.fog = false; });
-        ytzSign.position.set(160, 17, -82);
-        ytzSign.rotation.y = Math.PI;
-        ytzIsland.add(ytzSign);
-      }
-
-      // 2. CENTRE ISLAND • FULL INTERACTIVE TORONTO ISLAND WORLD (x = 180, z = 1250)
-      const centreIsland = new THREE.Group();
-      islandsGroup.add(centreIsland);
-
-      const islandTurfMat = new THREE.MeshBasicMaterial({ color: 0x1a4d2e, fog: false });
-      const islandPathMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, fog: false });
-      const islandBoardwalkMat = new THREE.MeshBasicMaterial({ color: 0xb45309, fog: false });
-      const islandLagoonMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.85, fog: false });
-      const islandWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, fog: false });
-      const islandOrangeMat = new THREE.MeshBasicMaterial({ color: 0xea580c, fog: false });
-      const islandWoodMat = new THREE.MeshBasicMaterial({ color: 0x78350f, fog: false });
-      const islandHedgeMat = new THREE.MeshBasicMaterial({ color: 0x14532d, fog: false });
-      const islandFlowerRed = new THREE.MeshBasicMaterial({ color: 0xef4444, fog: false });
-      const islandFlowerYellow = new THREE.MeshBasicMaterial({ color: 0xfacc15, fog: false });
-      const islandFlowerPurple = new THREE.MeshBasicMaterial({ color: 0xa855f7, fog: false });
-
-      // ---------- A. Base Island Landmasses (North lawns, South beach, Olympic Island) ----------
-      {
-        // 1. North Island main body (Avenue of the Island, Gardens, Maze, Centreville North)
-        // Box height 1.5, position.y = -0.75 -> top surface is at exactly y = 0.00, matching floorAt()!
-        const northTurf = new THREE.Mesh(new THREE.BoxGeometry(580, 1.5, 180), islandTurfMat);
-        northTurf.position.set(160, -0.75, 1150);
-        centreIsland.add(northTurf);
-
-        // 2. South Island main body (Olympic Island South, Centreville South, Lawn Picnic Areas)
-        const southTurf = new THREE.Mesh(new THREE.BoxGeometry(580, 1.5, 140), islandTurfMat);
-        southTurf.position.set(160, -0.75, 1310);
-        centreIsland.add(southTurf);
-
-        // 3. Olympic Island West Lawn (x: -140..40, z: 1120..1360)
-        const olympicTurf = new THREE.Mesh(new THREE.BoxGeometry(180, 1.5, 220), islandTurfMat);
-        olympicTurf.position.set(-60, -0.75, 1240);
-        centreIsland.add(olympicTurf);
-
-        // 4. Centre Island Beach & Manitou Beach (Golden sand dunes along Lake Ontario)
-        const beachSand = new THREE.Mesh(new THREE.BoxGeometry(600, 1.5, 120), islandSandMat);
-        beachSand.position.set(160, -0.75, 1430);
-        centreIsland.add(beachSand);
-
-        // Sandy shoreline outer collar for smooth coastal transition into lake
-        const shoreCollar = new THREE.Mesh(new THREE.CylinderGeometry(340, 350, 1.2, 32), islandSandMat);
-        shoreCollar.scale.set(1.0, 1.0, 0.65);
-        shoreCollar.position.set(170, -0.65, 1260);
-        centreIsland.add(shoreCollar);
-
-        // Long Pond Lagoon Water Surface (nestled between north & south island masses)
-        const lagoonWater1 = new THREE.Mesh(new THREE.BoxGeometry(540, 0.1, 40), islandLagoonMat);
-        lagoonWater1.position.set(160, WATER_Y, 1248);
-        centreIsland.add(lagoonWater1);
-
-        const swanCoveWater = new THREE.Mesh(new THREE.BoxGeometry(50, 0.1, 45), islandLagoonMat);
-        swanCoveWater.position.set(285, WATER_Y, 1268);
-        centreIsland.add(swanCoveWater);
-      }
-
-      // ---------- B. The 3 Arching Footbridges over the Lagoons ----------
-      function createArchFootbridge(x, z, width, length, archH, railColor, name) {
-        const bg = new THREE.Group();
-        const segs = 10;
-        const deckMat = new THREE.MeshBasicMaterial({ color: 0x78350f, fog: false });
-        const railMat = new THREE.MeshBasicMaterial({ color: railColor, fog: false });
-
-        for (let i = 0; i < segs; i++) {
-          const t0 = i / segs, t1 = (i + 1) / segs;
-          const y0 = Math.sin(t0 * Math.PI) * archH;
-          const y1 = Math.sin(t1 * Math.PI) * archH;
-          const z0 = -length / 2 + t0 * length;
-          const z1 = -length / 2 + t1 * length;
-          const dz = z1 - z0, dy = y1 - y0;
-          const segLen = Math.hypot(dz, dy);
-          const seg = new THREE.Mesh(new THREE.BoxGeometry(width, 0.45, segLen + 0.1), deckMat);
-          seg.position.set(0, (y0 + y1) / 2 + 0.2, (z0 + z1) / 2);
-          seg.rotation.x = -Math.atan2(dy, dz);
-          bg.add(seg);
-
-          // Railings on left and right
-          [-width / 2 + 0.2, width / 2 - 0.2].forEach(rx => {
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.1, 0.2), railMat);
-            post.position.set(rx, y0 + 0.75, z0);
-            bg.add(post);
-
-            const handrail = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, segLen + 0.1), railMat);
-            handrail.position.set(rx, (y0 + y1) / 2 + 1.25, (z0 + z1) / 2);
-            handrail.rotation.x = -Math.atan2(dy, dz);
-            bg.add(handrail);
-          });
-        }
-
-        // Stone end pillars with glowing warm carriage lanterns
-        [-width / 2, width / 2].forEach(px => {
-          [-length / 2, length / 2].forEach(pz => {
-            const pier = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 1.2), islandStoneMat);
-            pier.position.set(px, 0.9, pz);
-            bg.add(pier);
-
-            const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), islandGoldMat);
-            lamp.position.set(px, 2.0, pz);
-            bg.add(lamp);
-          });
-        });
-
-        bg.position.set(x, 0, z);
-        centreIsland.add(bg);
-        return bg;
-      }
-
-      // 1. Avenue of the Island Grand Bridge
-      createArchFootbridge(180, 1248, 11.5, 32.0, 2.5, 0xf8fafc, 'Avenue of the Island Footbridge');
-      // 2. Centreville Amusement Park Footbridge
-      createArchFootbridge(240, 1242, 9.5, 30.0, 2.1, 0xfacc15, 'Centreville Footbridge');
-      // 3. Olympic Island West Footbridge
-      createArchFootbridge(10, 1230, 8.5, 28.0, 1.9, 0xd97706, 'Olympic Island Footbridge');
-
-      // ---------- C. Centre Island Ferry Terminal & Docks (x = 180, z = 1080) ----------
-      {
-        const dtg = new THREE.Group();
-        // Main wooden ferry docking pier extending north into harbour
-        // Box height 1.0, position.y = 0.0 -> top surface is at exactly y = 0.50, matching floorAt()!
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(18, 1.0, 38), islandBoardwalkMat);
-        pier.position.set(180, 0.0, 1072);
-        dtg.add(pier);
-
-        // Pier support pilings in water
-        for (let pz = 1056; pz <= 1088; pz += 6) {
-          [-8.5, 8.5].forEach(px => {
-            const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 2.8, 8), islandWoodMat);
-            piling.position.set(180 + px, WATER_Y + 0.5, pz);
-            dtg.add(piling);
-          });
-        }
-
-        // Grand Heritage Entrance Gateway Arch
-        const gateL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 7.5, 1.8), islandStoneMat);
-        gateL.position.set(171, 3.75, 1088);
-        const gateR = new THREE.Mesh(new THREE.BoxGeometry(1.8, 7.5, 1.8), islandStoneMat);
-        gateR.position.set(189, 3.75, 1088);
-        const archTop = new THREE.Mesh(new THREE.BoxGeometry(22, 1.6, 2.2), islandStoneMat);
-        archTop.position.set(180, 7.8, 1088);
-        dtg.add(gateL, gateR, archTop);
-
-        const welcomeSign = signMesh(['CENTRE ISLAND'], 7.2, 1.0, { bg: '#1c1917', fg: '#fef08a', borderColor: '#78716c', size: 52 });
-        welcomeSign.position.set(180, 7.6, 1087);
-        dtg.add(welcomeSign);
-
-        const welcomeSignBack = signMesh(['FERRIES TO DOWNTOWN'], 7.2, 1.0, { bg: '#1c1917', fg: '#fef08a', borderColor: '#78716c', size: 50 });
-        welcomeSignBack.position.set(180, 7.6, 1089);
-        welcomeSignBack.rotation.y = Math.PI;
-        dtg.add(welcomeSignBack);
-
-        // Turnstiles, Waiting Canopy & Island Info Board
-        const canopyRoof = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 8), islandTurfMat);
-        canopyRoof.position.set(180, 4.2, 1098);
-        dtg.add(canopyRoof);
-        [-7, 7].forEach(cx => {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 4.0, 8), islandStoneMat);
-          col.position.set(180 + cx, 2.0, 1098);
-          dtg.add(col);
-        });
-
-        const infoBoard = signMesh(['ISLAND PARK MAP', 'CENTREVILLE • BEACHES • MAZE'], 3.8, 0.85, { bg: '#1e293b', fg: '#e2e8f0', borderColor: '#64748b', size: 42 });
-        infoBoard.position.set(194, 1.65, 1098);
-        infoBoard.rotation.y = -Math.PI / 2;
-        dtg.add(infoBoard);
-
-        // Bicycle rental racks with colorful rental bikes
-        for (let bi = 0; bi < 8; bi++) {
-          const bikeMat = [islandRedMat, islandGoldMat, islandCyanMat][bi % 3];
-          const bikeFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 1.8), bikeMat);
-          bikeFrame.position.set(168, 0.5, 1094 + bi * 1.5);
-          dtg.add(bikeFrame);
-        }
-
-        centreIsland.add(dtg);
-      }
-
-      // ---------- D. Avenue of the Island & Formal Gardens (x: 160..200, z: 1088..1380) ----------
-      {
-        const avg = new THREE.Group();
-        // Central Pedestrian Promenade
-        const promenade = new THREE.Mesh(new THREE.BoxGeometry(12, 0.25, 280), islandPathMat);
-        promenade.position.set(180, 0.12, 1235);
-        avg.add(promenade);
-
-        // Grand Ornamental Fountain at x = 180, z = 1170
-        const fBasin = new THREE.Mesh(new THREE.CylinderGeometry(8.0, 8.5, 1.2, 28), islandStoneMat);
-        fBasin.position.set(180, 0.6, 1170);
-        avg.add(fBasin);
-        const fPool = new THREE.Mesh(new THREE.CylinderGeometry(7.4, 7.4, 0.3, 28), islandLagoonMat);
-        fPool.position.set(180, 1.1, 1170);
-        avg.add(fPool);
-
-        const fTier2 = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 1.4, 20), islandStoneMat);
-        fTier2.position.set(180, 1.8, 1170);
-        avg.add(fTier2);
-        const fTier3 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 1.2, 16), islandStoneMat);
-        fTier3.position.set(180, 2.8, 1170);
-        avg.add(fTier3);
-
-        islandFountainSpray = new THREE.Group();
-        const sprayCore = new THREE.Mesh(
-          new THREE.ConeGeometry(1.6, 5.5, 12, 1, true),
-          new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65, side: THREE.DoubleSide, fog: false })
-        );
-        sprayCore.position.y = 5.2;
-        islandFountainSpray.add(sprayCore);
-        // 8 arching spray streams
-        for (let si = 0; si < 8; si++) {
-          const sa = (si / 8) * Math.PI * 2;
-          const stream = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.8), islandCyanMat);
-          stream.position.set(Math.cos(sa) * 2.8, 2.8, Math.sin(sa) * 2.8);
-          stream.rotation.y = sa;
-          stream.rotation.x = 0.45;
-          islandFountainSpray.add(stream);
-        }
-        islandFountainSpray.position.set(180, 0, 1170);
-        avg.add(islandFountainSpray);
-
-        // Raised Stone Flowerbeds with vibrant blooms along Avenue of the Island
-        for (let fz = 1110; fz <= 1220; fz += 22) {
-          [-8.5, 8.5].forEach((fx, fi) => {
-            const fbed = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.65, 12), islandStoneMat);
-            fbed.position.set(180 + fx, 0.32, fz);
-            avg.add(fbed);
-
-            // Flower blossom clusters
-            const col = (fi + fz) % 3 === 0 ? islandFlowerRed : ((fi + fz) % 3 === 1 ? islandFlowerYellow : islandFlowerPurple);
-            for (let fl = -4.5; fl <= 4.5; fl += 2.2) {
-              const flower = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55), col);
-              flower.position.set(180 + fx + (fl % 2) * 0.4, 0.85, fz + fl);
-              avg.add(flower);
-            }
-
-            // Park benches along flowerbeds
-            const bench = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 2.4), islandTurfMat);
-            bench.position.set(180 + fx + (fx > 0 ? 3.0 : -3.0), 0.38, fz);
-            avg.add(bench);
-
-            // Cast-iron heritage lamppost
-            const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 4.2, 8), islandStoneMat);
-            lampPost.position.set(180 + fx + (fx > 0 ? 1.8 : -1.8), 2.1, fz + 6);
-            avg.add(lampPost);
-            const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), islandGoldMat);
-            lampHead.position.set(180 + fx + (fx > 0 ? 1.8 : -1.8), 4.3, fz + 6);
-            avg.add(lampHead);
-          });
-        }
-
-        // Franklin Children's Garden timber storybook arches
-        for (let az = 1205; az <= 1225; az += 10) {
-          const arch = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.6, 1.2), islandWoodMat);
-          arch.position.set(180, 4.4, az);
-          avg.add(arch);
-          [-6.5, 6.5].forEach(ax => {
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.4, 0.6), islandWoodMat);
-            post.position.set(180 + ax, 2.2, az);
-            avg.add(post);
-          });
-        }
-
-        // Interconnected Forest Nature Trails Network
-        // Winding trails threading through the dense tree canopies to connect each secluded clearing
-        const islandTrailMat = new THREE.MeshBasicMaterial({ color: 0x85755b, fog: false });
-        function addTrailPath(pts, width) {
-          const w = width || 4.2;
-          for (let i = 0; i < pts.length - 1; i++) {
-            const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
-            const dx = x1 - x0, dz = z1 - z0;
-            const len = Math.hypot(dx, dz) || 1;
-            const seg = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, len + 0.3), islandTrailMat);
-            seg.position.set((x0 + x1) / 2, 0.04, (z0 + z1) / 2);
-            seg.rotation.y = Math.atan2(dx, dz);
-            avg.add(seg);
-            const node = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.08, 10), islandTrailMat);
-            node.position.set(x0, 0.04, z0);
-            avg.add(node);
+            crown.position.set(tx, WATER_Y + 2.5 + th / 2, tz);
+            ig.add(crown);
           }
-          const last = pts[pts.length - 1];
-          const endNode = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.08, 10), islandTrailMat);
-          endNode.position.set(last[0], 0.04, last[1]);
-          avg.add(endNode);
+          ig.position.set(cx, 0, cz);
+          ig.rotation.y = rotY;
+          islandsGroup.add(ig);
+          return ig;
         }
 
-        // 1. West Woods Trail (Avenue Fountain Plaza -> Hedge Maze Entrance)
-        addTrailPath([[180, 1160], [145, 1155], [115, 1150], [85, 1150]], 4.2);
-        // 2. Maze to Olympic Island Footbridge Trail
-        addTrailPath([[85, 1150], [55, 1175], [35, 1205], [10, 1225]], 3.8);
-        // 3. East Woodland Trail (Avenue -> Centreville Amusement Park Gate)
-        addTrailPath([[180, 1145], [215, 1145], [245, 1145]], 4.2);
-        // 4. Centreville Carousel to Pizza Pizza Woods Trail
-        addTrailPath([[245, 1145], [265, 1155], [260, 1180], [240, 1202]], 3.8);
-        // 5. Willow Lagoon Bank Trail (Pizza Pizza -> Swan Cove & Train Depot)
-        addTrailPath([[240, 1205], [265, 1225], [290, 1235], [340, 1235], [360, 1235]], 3.8);
-        // 6. South Dune Forest Trail (Avenue Footbridge -> Centre Island Beach Boardwalk)
-        addTrailPath([[180, 1264], [180, 1295], [182, 1330], [180, 1360], [180, 1380]], 4.5);
-        // 7. South Lagoon Cross-Bank Trail (Olympic Bridge -> Avenue Bridge -> Centreville Bridge)
-        addTrailPath([[10, 1262], [85, 1266], [180, 1264], [240, 1262], [320, 1266]], 3.6);
-        // 8. Olympic Island Cottonwood Forest Trails
-        addTrailPath([[10, 1215], [-25, 1212], [-55, 1210], [-80, 1210]], 4.0);
-        addTrailPath([[-80, 1210], [-80, 1180], [-80, 1130]], 3.8); // To Skyline Lookout
-        addTrailPath([[10, 1245], [-25, 1260], [-55, 1268], [-80, 1270]], 4.0); // South bridge landing to woods
-        addTrailPath([[-80, 1210], [-80, 1270], [-115, 1295], [-150, 1320], [-175, 1335]], 4.0); // Through ancient cottonwoods to Gibraltar Point Lighthouse
+        // 1. West Island: Billy Bishop Toronto City Airport (YTZ) across the Western Gap (x = -880, z = 1160)
+        const ytzIsland = addIslandMass(-880, 1160, 390, 150, -0.22, 48);
+        {
+          // Runway 08/26 asphalt strip with glowing white/green edge lights
+          const rwy = new THREE.Mesh(new THREE.BoxGeometry(640, 0.5, 28), runwayMat);
+          rwy.position.set(0, 3.0, -18);
+          ytzIsland.add(rwy);
+          for (let rx = -290; rx <= 290; rx += 32) {
+            [-13, 13].forEach(rz => {
+              const rl = new THREE.Mesh(
+                new THREE.SphereGeometry(0.75, 6, 6),
+                Math.abs(rx) > 250 ? islandRedMat : (rx % 64 === 0 ? islandCyanMat : islandGoldMat)
+              );
+              rl.position.set(rx, 3.6, -18 + rz);
+              ytzIsland.add(rl);
+            });
+          }
+          // Airport Passenger Terminal & Control Tower with rotating green/white aerodrome beacon
+          const term = new THREE.Mesh(new THREE.BoxGeometry(68, 11, 24), islandStoneMat);
+          term.position.set(160, 7.5, -68);
+          ytzIsland.add(term);
+          const atcShaft = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.2, 34, 12), islandStoneMat);
+          atcShaft.position.set(110, 19, -58);
+          ytzIsland.add(atcShaft);
+          const atcCab = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 4.2, 5.5, 12), islandCyanMat);
+          atcCab.position.set(110, 38, -58);
+          ytzIsland.add(atcCab);
+          airportBeacon = new THREE.Group();
+          const bBeam = new THREE.Mesh(new THREE.BoxGeometry(26, 1.4, 1.4), islandGoldMat);
+          airportBeacon.add(bBeam);
+          airportBeacon.position.set(110, 42.5, -58);
+          ytzIsland.add(airportBeacon);
+          const ytzSign = signMesh(['BILLY BISHOP • YTZ'], 22, 2.8, { bg: '#0f172a', fg: '#38bdf8', borderColor: '#0284c7', size: 60 });
+          ytzSign.material.forEach(m => { m.fog = false; });
+          ytzSign.position.set(160, 17, -82);
+          ytzSign.rotation.y = Math.PI;
+          ytzIsland.add(ytzSign);
+        }
 
-        centreIsland.add(avg);
-      }
+        // 2. CENTRE ISLAND • FULL INTERACTIVE TORONTO ISLAND WORLD (x = 180, z = 1250)
+        const centreIsland = new THREE.Group();
+        islandsGroup.add(centreIsland);
 
-      // ---------- E. William Meany Hedge Maze (x: 48..122, z: 1150..1220) ----------
-      {
-        const hmg = new THREE.Group();
-        // Earthy packed soil / mulch ground inside the hedge maze so green hedges stand out clearly
-        const mazeDirtMat = new THREE.MeshBasicMaterial({ color: 0x6e4727, fog: false });
-        const mazeGround = new THREE.Mesh(new THREE.BoxGeometry(76, 0.08, 72), mazeDirtMat);
-        mazeGround.position.set(85, 0.04, 1185);
-        hmg.add(mazeGround);
+        const islandTurfMat = new THREE.MeshBasicMaterial({ color: 0x1a4d2e, fog: false });
+        const islandPathMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, fog: false });
+        const islandBoardwalkMat = new THREE.MeshBasicMaterial({ color: 0xb45309, fog: false });
+        const islandLagoonMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.85, fog: false });
+        const islandWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, fog: false });
+        const islandOrangeMat = new THREE.MeshBasicMaterial({ color: 0xea580c, fog: false });
+        const islandWoodMat = new THREE.MeshBasicMaterial({ color: 0x78350f, fog: false });
+        const islandHedgeMat = new THREE.MeshBasicMaterial({ color: 0x14532d, fog: false });
+        const islandFlowerRed = new THREE.MeshBasicMaterial({ color: 0xef4444, fog: false });
+        const islandFlowerYellow = new THREE.MeshBasicMaterial({ color: 0xfacc15, fog: false });
+        const islandFlowerPurple = new THREE.MeshBasicMaterial({ color: 0xa855f7, fog: false });
 
-        // Entrance Archway
-        const mGate = signMesh(['HEDGE MAZE'], 4.2, 0.72, { bg: '#292524', fg: '#fef08a', borderColor: '#78716c', size: 48 });
-        mGate.position.set(85, 3.6, 1150);
-        hmg.add(mGate);
-        [-7.5, 7.5].forEach(gx => {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.0, 0.8), islandWoodMat);
-          post.position.set(85 + gx, 2.0, 1150);
-          hmg.add(post);
-        });
+        // ---------- A. Base Island Landmasses (North lawns, South beach, Olympic Island) ----------
+        {
+          // 1. North Island main body (Avenue of the Island, Gardens, Maze, Centreville North)
+          // Box height 1.5, position.y = -0.75 -> top surface is at exactly y = 0.00, matching floorAt()!
+          const northTurf = new THREE.Mesh(new THREE.BoxGeometry(580, 1.5, 180), islandTurfMat);
+          northTurf.position.set(160, -0.75, 1150);
+          centreIsland.add(northTurf);
 
-        // Helper to place a solid hedge wall block
-        function addHedge(hx, hz, hw, hd) {
-          const hedge = new THREE.Mesh(new THREE.BoxGeometry(hw, 2.1, hd), islandHedgeMat);
-          hedge.position.set(hx, 1.05, hz);
-          hmg.add(hedge);
+          // 2. South Island main body (Olympic Island South, Centreville South, Lawn Picnic Areas)
+          const southTurf = new THREE.Mesh(new THREE.BoxGeometry(580, 1.5, 140), islandTurfMat);
+          southTurf.position.set(160, -0.75, 1310);
+          centreIsland.add(southTurf);
+
+          // 3. Olympic Island West Lawn (x: -140..40, z: 1120..1360)
+          const olympicTurf = new THREE.Mesh(new THREE.BoxGeometry(180, 1.5, 220), islandTurfMat);
+          olympicTurf.position.set(-60, -0.75, 1240);
+          centreIsland.add(olympicTurf);
+
+          // 4. Centre Island Beach & Manitou Beach (Golden sand dunes along Lake Ontario)
+          const beachSand = new THREE.Mesh(new THREE.BoxGeometry(600, 1.5, 120), islandSandMat);
+          beachSand.position.set(160, -0.75, 1430);
+          centreIsland.add(beachSand);
+
+          // Sandy shoreline outer collar for smooth coastal transition into lake
+          const shoreCollar = new THREE.Mesh(new THREE.CylinderGeometry(340, 350, 1.2, 32), islandSandMat);
+          shoreCollar.scale.set(1.0, 1.0, 0.65);
+          shoreCollar.position.set(170, -0.65, 1260);
+          centreIsland.add(shoreCollar);
+
+          // Long Pond Lagoon Water Surface (nestled between north & south island masses)
+          const lagoonWater1 = new THREE.Mesh(new THREE.BoxGeometry(540, 0.1, 40), islandLagoonMat);
+          lagoonWater1.position.set(160, WATER_Y, 1248);
+          centreIsland.add(lagoonWater1);
+
+          const swanCoveWater = new THREE.Mesh(new THREE.BoxGeometry(50, 0.1, 45), islandLagoonMat);
+          swanCoveWater.position.set(285, WATER_Y, 1268);
+          centreIsland.add(swanCoveWater);
+        }
+
+        // ---------- B. The 3 Arching Footbridges over the Lagoons ----------
+        function createArchFootbridge(x, z, width, length, archH, railColor, name) {
+          const bg = new THREE.Group();
+          const segs = 10;
+          const deckMat = new THREE.MeshBasicMaterial({ color: 0x78350f, fog: false });
+          const railMat = new THREE.MeshBasicMaterial({ color: railColor, fog: false });
+
+          for (let i = 0; i < segs; i++) {
+            const t0 = i / segs, t1 = (i + 1) / segs;
+            const y0 = Math.sin(t0 * Math.PI) * archH;
+            const y1 = Math.sin(t1 * Math.PI) * archH;
+            const z0 = -length / 2 + t0 * length;
+            const z1 = -length / 2 + t1 * length;
+            const dz = z1 - z0, dy = y1 - y0;
+            const segLen = Math.hypot(dz, dy);
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(width, 0.45, segLen + 0.1), deckMat);
+            seg.position.set(0, (y0 + y1) / 2 + 0.2, (z0 + z1) / 2);
+            seg.rotation.x = -Math.atan2(dy, dz);
+            bg.add(seg);
+
+            // Railings on left and right
+            [-width / 2 + 0.2, width / 2 - 0.2].forEach(rx => {
+              const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.1, 0.2), railMat);
+              post.position.set(rx, y0 + 0.75, z0);
+              bg.add(post);
+
+              const handrail = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, segLen + 0.1), railMat);
+              handrail.position.set(rx, (y0 + y1) / 2 + 1.25, (z0 + z1) / 2);
+              handrail.rotation.x = -Math.atan2(dy, dz);
+              bg.add(handrail);
+            });
+          }
+
+          // Stone end pillars with glowing warm carriage lanterns
+          [-width / 2, width / 2].forEach(px => {
+            [-length / 2, length / 2].forEach(pz => {
+              const pier = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 1.2), islandStoneMat);
+              pier.position.set(px, 0.9, pz);
+              bg.add(pier);
+
+              const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), islandGoldMat);
+              lamp.position.set(px, 2.0, pz);
+              bg.add(lamp);
+            });
+          });
+
+          bg.position.set(x, 0, z);
+          centreIsland.add(bg);
+          return bg;
+        }
+
+        // 1. Avenue of the Island Grand Bridge
+        createArchFootbridge(180, 1248, 11.5, 32.0, 2.5, 0xf8fafc, 'Avenue of the Island Footbridge');
+        // 2. Centreville Amusement Park Footbridge
+        createArchFootbridge(240, 1242, 9.5, 30.0, 2.1, 0xfacc15, 'Centreville Footbridge');
+        // 3. Olympic Island West Footbridge
+        createArchFootbridge(10, 1230, 8.5, 28.0, 1.9, 0xd97706, 'Olympic Island Footbridge');
+
+        // ---------- C. Centre Island Ferry Terminal & Docks (x = 180, z = 1080) ----------
+        {
+          const dtg = new THREE.Group();
+          // Main wooden ferry docking pier extending north into harbour
+          // Box height 1.0, position.y = 0.0 -> top surface is at exactly y = 0.50, matching floorAt()!
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(18, 1.0, 38), islandBoardwalkMat);
+          pier.position.set(180, 0.0, 1072);
+          dtg.add(pier);
+
+          // Pier support pilings in water
+          for (let pz = 1056; pz <= 1088; pz += 6) {
+            [-8.5, 8.5].forEach(px => {
+              const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 2.8, 8), islandWoodMat);
+              piling.position.set(180 + px, WATER_Y + 0.5, pz);
+              dtg.add(piling);
+            });
+          }
+
+          // Grand Heritage Entrance Gateway Arch
+          const gateL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 7.5, 1.8), islandStoneMat);
+          gateL.position.set(171, 3.75, 1088);
+          const gateR = new THREE.Mesh(new THREE.BoxGeometry(1.8, 7.5, 1.8), islandStoneMat);
+          gateR.position.set(189, 3.75, 1088);
+          const archTop = new THREE.Mesh(new THREE.BoxGeometry(22, 1.6, 2.2), islandStoneMat);
+          archTop.position.set(180, 7.8, 1088);
+          dtg.add(gateL, gateR, archTop);
+
+          const welcomeSign = signMesh(['CENTRE ISLAND'], 7.2, 1.0, { bg: '#1c1917', fg: '#fef08a', borderColor: '#78716c', size: 52 });
+          welcomeSign.position.set(180, 7.6, 1087);
+          dtg.add(welcomeSign);
+
+          const welcomeSignBack = signMesh(['FERRIES TO DOWNTOWN'], 7.2, 1.0, { bg: '#1c1917', fg: '#fef08a', borderColor: '#78716c', size: 50 });
+          welcomeSignBack.position.set(180, 7.6, 1089);
+          welcomeSignBack.rotation.y = Math.PI;
+          dtg.add(welcomeSignBack);
+
+          // Turnstiles, Waiting Canopy & Island Info Board
+          const canopyRoof = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 8), islandTurfMat);
+          canopyRoof.position.set(180, 4.2, 1098);
+          dtg.add(canopyRoof);
+          [-7, 7].forEach(cx => {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 4.0, 8), islandStoneMat);
+            col.position.set(180 + cx, 2.0, 1098);
+            dtg.add(col);
+          });
+
+          const infoBoard = signMesh(['ISLAND PARK MAP', 'CENTREVILLE • BEACHES • MAZE'], 3.8, 0.85, { bg: '#1e293b', fg: '#e2e8f0', borderColor: '#64748b', size: 42 });
+          infoBoard.position.set(194, 1.65, 1098);
+          infoBoard.rotation.y = -Math.PI / 2;
+          dtg.add(infoBoard);
+
+          // Bicycle rental racks with colorful rental bikes
+          for (let bi = 0; bi < 8; bi++) {
+            const bikeMat = [islandRedMat, islandGoldMat, islandCyanMat][bi % 3];
+            const bikeFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 1.8), bikeMat);
+            bikeFrame.position.set(168, 0.5, 1094 + bi * 1.5);
+            dtg.add(bikeFrame);
+          }
+
+          centreIsland.add(dtg);
+        }
+
+        // ---------- D. Avenue of the Island & Formal Gardens (x: 160..200, z: 1088..1380) ----------
+        {
+          const avg = new THREE.Group();
+          // Central Pedestrian Promenade
+          const promenade = new THREE.Mesh(new THREE.BoxGeometry(12, 0.25, 280), islandPathMat);
+          promenade.position.set(180, 0.12, 1235);
+          avg.add(promenade);
+
+          // Grand Ornamental Fountain at x = 180, z = 1170
+          const fBasin = new THREE.Mesh(new THREE.CylinderGeometry(8.0, 8.5, 1.2, 28), islandStoneMat);
+          fBasin.position.set(180, 0.6, 1170);
+          avg.add(fBasin);
+          const fPool = new THREE.Mesh(new THREE.CylinderGeometry(7.4, 7.4, 0.3, 28), islandLagoonMat);
+          fPool.position.set(180, 1.1, 1170);
+          avg.add(fPool);
+
+          const fTier2 = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 1.4, 20), islandStoneMat);
+          fTier2.position.set(180, 1.8, 1170);
+          avg.add(fTier2);
+          const fTier3 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 1.2, 16), islandStoneMat);
+          fTier3.position.set(180, 2.8, 1170);
+          avg.add(fTier3);
+
+          islandFountainSpray = new THREE.Group();
+          const sprayCore = new THREE.Mesh(
+            new THREE.ConeGeometry(1.6, 5.5, 12, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65, side: THREE.DoubleSide, fog: false })
+          );
+          sprayCore.position.y = 5.2;
+          islandFountainSpray.add(sprayCore);
+          // 8 arching spray streams
+          for (let si = 0; si < 8; si++) {
+            const sa = (si / 8) * Math.PI * 2;
+            const stream = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.8), islandCyanMat);
+            stream.position.set(Math.cos(sa) * 2.8, 2.8, Math.sin(sa) * 2.8);
+            stream.rotation.y = sa;
+            stream.rotation.x = 0.45;
+            islandFountainSpray.add(stream);
+          }
+          islandFountainSpray.position.set(180, 0, 1170);
+          avg.add(islandFountainSpray);
+
+          // Raised Stone Flowerbeds with vibrant blooms along Avenue of the Island
+          for (let fz = 1110; fz <= 1220; fz += 22) {
+            [-8.5, 8.5].forEach((fx, fi) => {
+              const fbed = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.65, 12), islandStoneMat);
+              fbed.position.set(180 + fx, 0.32, fz);
+              avg.add(fbed);
+
+              // Flower blossom clusters
+              const col = (fi + fz) % 3 === 0 ? islandFlowerRed : ((fi + fz) % 3 === 1 ? islandFlowerYellow : islandFlowerPurple);
+              for (let fl = -4.5; fl <= 4.5; fl += 2.2) {
+                const flower = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55), col);
+                flower.position.set(180 + fx + (fl % 2) * 0.4, 0.85, fz + fl);
+                avg.add(flower);
+              }
+
+              // Park benches along flowerbeds
+              const bench = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 2.4), islandTurfMat);
+              bench.position.set(180 + fx + (fx > 0 ? 3.0 : -3.0), 0.38, fz);
+              avg.add(bench);
+
+              // Cast-iron heritage lamppost
+              const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 4.2, 8), islandStoneMat);
+              lampPost.position.set(180 + fx + (fx > 0 ? 1.8 : -1.8), 2.1, fz + 6);
+              avg.add(lampPost);
+              const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), islandGoldMat);
+              lampHead.position.set(180 + fx + (fx > 0 ? 1.8 : -1.8), 4.3, fz + 6);
+              avg.add(lampHead);
+            });
+          }
+
+          // Franklin Children's Garden timber storybook arches
+          for (let az = 1205; az <= 1225; az += 10) {
+            const arch = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.6, 1.2), islandWoodMat);
+            arch.position.set(180, 4.4, az);
+            avg.add(arch);
+            [-6.5, 6.5].forEach(ax => {
+              const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.4, 0.6), islandWoodMat);
+              post.position.set(180 + ax, 2.2, az);
+              avg.add(post);
+            });
+          }
+
+          // Interconnected Forest Nature Trails Network
+          // Winding trails threading through the dense tree canopies to connect each secluded clearing
+          const islandTrailMat = new THREE.MeshBasicMaterial({ color: 0x85755b, fog: false });
+          function addTrailPath(pts, width) {
+            const w = width || 4.2;
+            for (let i = 0; i < pts.length - 1; i++) {
+              const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+              const dx = x1 - x0, dz = z1 - z0;
+              const len = Math.hypot(dx, dz) || 1;
+              const seg = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, len + 0.3), islandTrailMat);
+              seg.position.set((x0 + x1) / 2, 0.04, (z0 + z1) / 2);
+              seg.rotation.y = Math.atan2(dx, dz);
+              avg.add(seg);
+              const node = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.08, 10), islandTrailMat);
+              node.position.set(x0, 0.04, z0);
+              avg.add(node);
+            }
+            const last = pts[pts.length - 1];
+            const endNode = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.08, 10), islandTrailMat);
+            endNode.position.set(last[0], 0.04, last[1]);
+            avg.add(endNode);
+          }
+
+          // 1. West Woods Trail (Avenue Fountain Plaza -> Hedge Maze Entrance)
+          addTrailPath([[180, 1160], [145, 1155], [115, 1150], [85, 1150]], 4.2);
+          // 2. Maze to Olympic Island Footbridge Trail
+          addTrailPath([[85, 1150], [55, 1175], [35, 1205], [10, 1225]], 3.8);
+          // 3. East Woodland Trail (Avenue -> Centreville Amusement Park Gate)
+          addTrailPath([[180, 1145], [215, 1145], [245, 1145]], 4.2);
+          // 4. Centreville Carousel to Pizza Pizza Woods Trail
+          addTrailPath([[245, 1145], [265, 1155], [260, 1180], [240, 1202]], 3.8);
+          // 5. Willow Lagoon Bank Trail (Pizza Pizza -> Swan Cove & Train Depot)
+          addTrailPath([[240, 1205], [265, 1225], [290, 1235], [340, 1235], [360, 1235]], 3.8);
+          // 6. South Dune Forest Trail (Avenue Footbridge -> Centre Island Beach Boardwalk)
+          addTrailPath([[180, 1264], [180, 1295], [182, 1330], [180, 1360], [180, 1380]], 4.5);
+          // 7. South Lagoon Cross-Bank Trail (Olympic Bridge -> Avenue Bridge -> Centreville Bridge)
+          addTrailPath([[10, 1262], [85, 1266], [180, 1264], [240, 1262], [320, 1266]], 3.6);
+          // 8. Olympic Island Cottonwood Forest Trails
+          addTrailPath([[10, 1215], [-25, 1212], [-55, 1210], [-80, 1210]], 4.0);
+          addTrailPath([[-80, 1210], [-80, 1180], [-80, 1130]], 3.8); // To Skyline Lookout
+          addTrailPath([[10, 1245], [-25, 1260], [-55, 1268], [-80, 1270]], 4.0); // South bridge landing to woods
+          addTrailPath([[-80, 1210], [-80, 1270], [-115, 1295], [-150, 1320], [-175, 1335]], 4.0); // Through ancient cottonwoods to Gibraltar Point Lighthouse
+
+          centreIsland.add(avg);
+        }
+
+        // ---------- E. William Meany Hedge Maze (x: 48..122, z: 1150..1220) ----------
+        {
+          const hmg = new THREE.Group();
+          // Earthy packed soil / mulch ground inside the hedge maze so green hedges stand out clearly
+          const mazeDirtMat = new THREE.MeshBasicMaterial({ color: 0x6e4727, fog: false });
+          const mazeGround = new THREE.Mesh(new THREE.BoxGeometry(76, 0.08, 72), mazeDirtMat);
+          mazeGround.position.set(85, 0.04, 1185);
+          hmg.add(mazeGround);
+
+          // Entrance Archway
+          const mGate = signMesh(['HEDGE MAZE'], 4.2, 0.72, { bg: '#292524', fg: '#fef08a', borderColor: '#78716c', size: 48 });
+          mGate.position.set(85, 3.6, 1150);
+          hmg.add(mGate);
+          [-7.5, 7.5].forEach(gx => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.0, 0.8), islandWoodMat);
+            post.position.set(85 + gx, 2.0, 1150);
+            hmg.add(post);
+          });
+
+          // Helper to place a solid hedge wall block
+          function addHedge(hx, hz, hw, hd) {
+            const hedge = new THREE.Mesh(new THREE.BoxGeometry(hw, 2.1, hd), islandHedgeMat);
+            hedge.position.set(hx, 1.05, hz);
+            hmg.add(hedge);
+            addSolid({
+              type: 'poly',
+              pts: [
+                [hx - hw / 2, hz - hd / 2],
+                [hx + hw / 2, hz - hd / 2],
+                [hx + hw / 2, hz + hd / 2],
+                [hx - hw / 2, hz + hd / 2]
+              ],
+              h: 2.1
+            });
+          }
+
+          // 1. Outer perimeter hedge walls (with entrance gap at x = 85, z = 1150)
+          addHedge(65, 1150, 32, 1.4);
+          addHedge(105, 1150, 32, 1.4);
+          addHedge(48, 1185, 1.4, 70);
+          addHedge(122, 1185, 1.4, 70);
+          addHedge(85, 1220, 74, 1.4);
+
+          // 2. Ring 1 hedge walls
+          addHedge(68, 1162, 28, 1.2);
+          addHedge(102, 1162, 28, 1.2);
+          addHedge(56, 1185, 1.2, 46);
+          addHedge(114, 1185, 1.2, 46);
+          addHedge(85, 1208, 58, 1.2);
+
+          // 3. Ring 2 hedge walls
+          addHedge(76, 1172, 22, 1.2);
+          addHedge(94, 1172, 14, 1.2);
+          addHedge(64, 1188, 1.2, 32);
+          addHedge(106, 1188, 1.2, 32);
+          addHedge(85, 1198, 42, 1.2);
+
+          // 4. Ring 3 inner core maze walls & dead ends
+          addHedge(74, 1182, 1.2, 18);
+          addHedge(96, 1182, 1.2, 18);
+          addHedge(85, 1176, 18, 1.2);
+
+          // Central Court Observation Lookout Tower (x: 82..88, z: 1182..1188)
+          const towerDeck = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.4, 6.4), islandWoodMat);
+          towerDeck.position.set(85, 3.2, 1185);
+          hmg.add(towerDeck);
+          // 4 corner timber posts
+          [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]].forEach(([px, pz]) => {
+            const col = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.5, 0.4), islandWoodMat);
+            col.position.set(85 + px, 2.75, 1185 + pz);
+            hmg.add(col);
+          });
+          // Pitched roof canopy
+          const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.2, 4), islandTurfMat);
+          towerRoof.position.set(85, 6.4, 1185);
+          towerRoof.rotation.y = Math.PI / 4;
+          hmg.add(towerRoof);
+
+          // Tower railings
+          const tRail = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.85, 0.2), islandWoodMat);
+          tRail.position.set(85, 3.8, 1182);
+          hmg.add(tRail);
+
+          // Lookout sign
+          const lSign = signMesh(['LOOKOUT'], 2.4, 0.5, { bg: '#451a03', fg: '#fef08a', borderColor: '#78350f', size: 44 });
+          lSign.position.set(85, 4.1, 1182);
+          hmg.add(lSign);
+
+          centreIsland.add(hmg);
+        }
+
+        // ---------- F. Centreville Amusement Park (x: 230..420, z: 1130..1320) ----------
+        {
+          const cpg = new THREE.Group();
+          // Entrance Archway
+          const cGate = signMesh(['CENTREVILLE'], 11, 1.45, { bg: '#b91c1c', fg: '#fef08a', borderColor: '#facc15', size: 56 });
+          cGate.position.set(245, 4.3, 1145);
+          cpg.add(cGate);
+          [-9.5, 9.5].forEach(gx => {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 4.8, 10), islandRedMat);
+            col.position.set(245 + gx, 2.4, 1145);
+            cpg.add(col);
+          });
+
+          // 1. Giant Animated Ferris Wheel at x = 330, z = 1185
+          const fwGroup = new THREE.Group();
+          const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 32, 8), islandStoneMat);
+          legL.position.set(-6, 16, 0);
+          const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 32, 8), islandStoneMat);
+          legR.position.set(6, 16, 0);
+          fwGroup.add(legL, legR);
+
+          islandFerrisWheel = new THREE.Group();
+          const rimOuter = new THREE.Mesh(new THREE.TorusGeometry(18, 0.75, 10, 32), islandGoldMat);
+          const rimInner = new THREE.Mesh(new THREE.TorusGeometry(12, 0.5, 8, 28), islandCyanMat);
+          islandFerrisWheel.add(rimOuter, rimInner);
+          for (let s = 0; s < 16; s++) {
+            const sa = (s / 16) * Math.PI * 2;
+            const spoke = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 0.35), islandWhiteMat);
+            spoke.rotation.z = sa;
+            islandFerrisWheel.add(spoke);
+            const gondolaCols = [islandRedMat, islandGoldMat, islandCyanMat, islandOrangeMat];
+            const gondola = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), gondolaCols[s % 4]);
+            gondola.position.set(Math.cos(sa) * 18, Math.sin(sa) * 18, 0);
+            islandFerrisWheel.add(gondola);
+          }
+          islandFerrisWheel.position.set(0, 24, 0);
+          fwGroup.add(islandFerrisWheel);
+          fwGroup.position.set(330, 0, 1185);
+          cpg.add(fwGroup);
+          addSolid({ type: 'circle', x: 330, z: 1185, r: 8.5 });
+
+          // 2. Vintage Carousel Pavilion at x = 270, z = 1160
+          const carPav = new THREE.Group();
+          // Octagonal Striped Circus Canopy
+          const canopy = new THREE.Mesh(new THREE.ConeGeometry(10.5, 5.5, 8), islandRedMat);
+          canopy.position.y = 8.0;
+          carPav.add(canopy);
+          const canopyFinial = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), islandGoldMat);
+          canopyFinial.position.y = 11.2;
+          carPav.add(canopyFinial);
+
+          // Carousel Floor Platform
+          const carFloor = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 9.8, 0.8, 16), islandStoneMat);
+          carFloor.position.y = 0.4;
+          carPav.add(carFloor);
+
+          // Rotating Carousel Core & Horses
+          islandCarouselCore = new THREE.Group();
+          const coreCol = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 6.5, 12), islandGoldMat);
+          coreCol.position.y = 4.0;
+          islandCarouselCore.add(coreCol);
+
+          // 12 Carved Carousel Horses on Brass Poles
+          for (let hi = 0; hi < 12; hi++) {
+            const ha = (hi / 12) * Math.PI * 2;
+            const hr = hi % 2 === 0 ? 5.5 : 7.8;
+            const hx = Math.cos(ha) * hr, hz = Math.sin(ha) * hr;
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 6), islandGoldMat);
+            pole.position.set(hx, 3.8, hz);
+            islandCarouselCore.add(pole);
+
+            const horse = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 2.2), hi % 2 === 0 ? islandWhiteMat : islandOrangeMat);
+            horse.position.set(hx, 2.4 + (hi % 2) * 0.4, hz);
+            horse.rotation.y = ha + Math.PI / 2;
+            islandCarouselCore.add(horse);
+          }
+          carPav.add(islandCarouselCore);
+          carPav.position.set(270, 0, 1160);
+          cpg.add(carPav);
+          addSolid({ type: 'circle', x: 270, z: 1160, r: 9.8 });
+
+          // 3. PIZZA PIZZA CONCESSION STAND & DINING PATIO (x = 240, z = 1220)
+          const ppBuilding = new THREE.Group();
+          // Orange & White Storefront
+          const ppWalls = new THREE.Mesh(new THREE.BoxGeometry(16, 5.0, 9.0), islandOrangeMat);
+          ppWalls.position.set(240, 2.5, 1220);
+          ppBuilding.add(ppWalls);
+
+          const ppTrim = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.6, 9.4), islandWhiteMat);
+          ppTrim.position.set(240, 5.2, 1220);
+          ppBuilding.add(ppTrim);
+
+          // Rooftop Marquee Sign
+          const ppSign = signMesh(['PIZZA PIZZA'], 9.0, 1.3, { bg: '#c2410c', fg: '#ffedd5', borderColor: '#fdba74', size: 54 });
+          ppSign.position.set(240, 6.4, 1215.3);
+          ppBuilding.add(ppSign);
+
+          // Order Counter with Stainless Steel Sneeze Guards & Warmer Displays
+          const ppCounter = new THREE.Mesh(new THREE.BoxGeometry(12, 1.1, 1.6), islandStoneMat);
+          ppCounter.position.set(240, 0.55, 1215.2);
+          ppBuilding.add(ppCounter);
+
+          const ppMenu = signMesh(['PEPPERONI SLICE $4.99 • CHEESE $4.79 • DIP $1.25', 'WHOLE PIZZA $19.99 • POUTINE • DRINKS'], 5.2, 0.75, { bg: '#1c1917', fg: '#fef08a', borderColor: '#f97316', size: 36 });
+          ppMenu.position.set(240, 3.2, 1215.3);
+          ppBuilding.add(ppMenu);
+
+          // Pizza slices in warm glowing display
+          for (let pi = -4; pi <= 4; pi += 2.2) {
+            const slice = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.12, 3), islandGoldMat);
+            slice.position.set(240 + pi, 1.2, 1215.2);
+            ppBuilding.add(slice);
+          }
+
+          // Outdoor Dining Patio: 6 Picnic Tables with Umbrellas
+          const patioSpots = [
+            [228, 1208], [236, 1208], [244, 1208], [252, 1208],
+            [232, 1200], [248, 1200]
+          ];
+          patioSpots.forEach(([tx, tz]) => {
+            // Table
+            const table = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.8, 12), islandWoodMat);
+            table.position.set(tx, 0.4, tz);
+            ppBuilding.add(table);
+            // Umbrella
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6), islandStoneMat);
+            pole.position.set(tx, 1.4, tz);
+            ppBuilding.add(pole);
+            const umbrella = new THREE.Mesh(new THREE.ConeGeometry(2.0, 0.7, 8), islandRedMat);
+            umbrella.position.set(tx, 2.7, tz);
+            ppBuilding.add(umbrella);
+            // Bench seats around table
+            for (let si = 0; si < 4; si++) {
+              const sa = (si / 4) * Math.PI * 2;
+              const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.6), islandTurfMat);
+              seat.position.set(tx + Math.cos(sa) * 1.8, 0.22, tz + Math.sin(sa) * 1.8);
+              ppBuilding.add(seat);
+            }
+          });
+
+          // Recycling and waste bins
+          const trash1 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 1.1, 10), islandRedMat);
+          trash1.position.set(248, 0.55, 1212);
+          const trash2 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 1.1, 10), islandCyanMat);
+          trash2.position.set(250, 0.55, 1212);
+          ppBuilding.add(trash1, trash2);
+
+          cpg.add(ppBuilding);
           addSolid({
             type: 'poly',
             pts: [
-              [hx - hw / 2, hz - hd / 2],
-              [hx + hw / 2, hz - hd / 2],
-              [hx + hw / 2, hz + hd / 2],
-              [hx - hw / 2, hz + hd / 2]
+              [232, 1215], [248, 1215],
+              [248, 1225], [232, 1225]
             ],
-            h: 2.1
+            h: 5.0
           });
+
+          // 4. Centreville Express Miniature Train Depot at x = 360, z = 1240
+          const depot = new THREE.Group();
+          const dBuilding = new THREE.Mesh(new THREE.BoxGeometry(14, 4.5, 8), islandWoodMat);
+          dBuilding.position.set(360, 2.25, 1240);
+          depot.add(dBuilding);
+          const dRoof = new THREE.Mesh(new THREE.BoxGeometry(15, 0.8, 9.5), islandTurfMat);
+          dRoof.position.set(360, 4.7, 1240);
+          depot.add(dRoof);
+          const dSign = signMesh(['CENTREVILLE EXPRESS'], 5.2, 0.8, { bg: '#292524', fg: '#fef08a', borderColor: '#78716c', size: 46 });
+          dSign.position.set(360, 3.6, 1235.8);
+          depot.add(dSign);
+
+          // Train tracks
+          const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 45), railSteelMat);
+          railL.position.set(353, 0.1, 1240);
+          const railR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 45), railSteelMat);
+          railR.position.set(355, 0.1, 1240);
+          depot.add(railL, railR);
+          cpg.add(depot);
+          addSolid({ type: 'poly', pts: [[353, 1236], [367, 1236], [367, 1244], [353, 1244]], h: 4.5 });
+
+          // 5. Carnival Game Booths at x = 300, z = 1220
+          const gameBooths = new THREE.Group();
+          const bNames = ['BALLOON POP', 'RING TOSS', 'LUCKY DUCK'];
+          bNames.forEach((bn, bi) => {
+            const bx = 290 + bi * 10;
+            const booth = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.5, 4.5), islandWoodMat);
+            booth.position.set(bx, 1.75, 1220);
+            gameBooths.add(booth);
+            const bRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 1.8, 4), [islandRedMat, islandGoldMat, islandCyanMat][bi]);
+            bRoof.position.set(bx, 4.2, 1220);
+            bRoof.rotation.y = Math.PI / 4;
+            gameBooths.add(bRoof);
+            const bSign = signMesh([bn, 'WIN PRIZES!'], 6.5, 0.9, { bg: '#dc2626', fg: '#fef08a', borderColor: '#facc15', size: 40 });
+            bSign.position.set(bx, 3.2, 1217.6);
+            gameBooths.add(bSign);
+          });
+          cpg.add(gameBooths);
+
+          // 6. Swan Pedal Boats floating in Centreville Lagoon Cove (x: 280, z: 1260)
+          const swanSpots = [[275, 1262], [285, 1262], [275, 1272], [285, 1272]];
+          swanSpots.forEach(([sx, sz]) => {
+            const swan = new THREE.Group();
+            const sBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.8, 3.2), islandWhiteMat);
+            sBody.position.y = 0.4;
+            swan.add(sBody);
+            const sNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 2.2, 8), islandWhiteMat);
+            sNeck.position.set(0, 1.3, -1.2);
+            sNeck.rotation.x = -0.3;
+            swan.add(sNeck);
+            const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), islandWhiteMat);
+            sHead.position.set(0, 2.3, -1.5);
+            swan.add(sHead);
+            const sBeak = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.6, 6), islandOrangeMat);
+            sBeak.rotation.x = -Math.PI / 2;
+            sBeak.position.set(0, 2.2, -1.9);
+            swan.add(sBeak);
+            swan.position.set(sx, WATER_Y, sz);
+            cpg.add(swan);
+          });
+
+          centreIsland.add(cpg);
         }
 
-        // 1. Outer perimeter hedge walls (with entrance gap at x = 85, z = 1150)
-        addHedge(65, 1150, 32, 1.4);
-        addHedge(105, 1150, 32, 1.4);
-        addHedge(48, 1185, 1.4, 70);
-        addHedge(122, 1185, 1.4, 70);
-        addHedge(85, 1220, 74, 1.4);
+        // ---------- G. Centre Island Beach & Lake Ontario South Shore (z: 1375..1490) ----------
+        {
+          const bg = new THREE.Group();
+          // 1. Cedar Beach Boardwalk running along z = 1380
+          const boardwalk = new THREE.Mesh(new THREE.BoxGeometry(480, 0.35, 3.8), islandBoardwalkMat);
+          boardwalk.position.set(180, 0.18, 1380);
+          bg.add(boardwalk);
 
-        // 2. Ring 1 hedge walls
-        addHedge(68, 1162, 28, 1.2);
-        addHedge(102, 1162, 28, 1.2);
-        addHedge(56, 1185, 1.2, 46);
-        addHedge(114, 1185, 1.2, 46);
-        addHedge(85, 1208, 58, 1.2);
+          // 2. Lifeguard Watchtower at x = 220, z = 1420
+          const lgTower = new THREE.Group();
+          // 4 wooden stilts
+          [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.5, 8), islandWoodMat);
+            leg.position.set(lx, 2.75, lz);
+            lgTower.add(leg);
+          });
+          const lgCabin = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 4.2), islandWhiteMat);
+          lgCabin.position.y = 5.8;
+          lgTower.add(lgCabin);
+          const lgRoof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.4, 4), islandRedMat);
+          lgRoof.position.y = 7.6;
+          lgRoof.rotation.y = Math.PI / 4;
+          lgTower.add(lgRoof);
+          const lgSign = signMesh(['LIFEGUARD STATION 4', 'CENTRE ISLAND BEACH'], 3.6, 0.8, { bg: '#b91c1c', fg: '#fef08a', borderColor: '#ef4444', size: 42 });
+          lgSign.position.set(0, 6.2, 2.15);
+          lgTower.add(lgSign);
+          lgTower.position.set(220, 0, 1420);
+          bg.add(lgTower);
 
-        // 3. Ring 2 hedge walls
-        addHedge(76, 1172, 22, 1.2);
-        addHedge(94, 1172, 14, 1.2);
-        addHedge(64, 1188, 1.2, 32);
-        addHedge(106, 1188, 1.2, 32);
-        addHedge(85, 1198, 42, 1.2);
+          // 3. Beach Volleyball Court at x = 120, z = 1420
+          const vbCourt = new THREE.Group();
+          const net = new THREE.Mesh(new THREE.BoxGeometry(9.5, 1.1, 0.08), islandWhiteMat);
+          net.position.set(0, 2.0, 0);
+          vbCourt.add(net);
+          [-4.8, 4.8].forEach(px => {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.8, 6), islandWoodMat);
+            post.position.set(px, 1.4, 0);
+            vbCourt.add(post);
+          });
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), islandGoldMat);
+          ball.position.set(1.5, 0.3, 2.0);
+          vbCourt.add(ball);
+          vbCourt.position.set(120, 0, 1420);
+          bg.add(vbCourt);
 
-        // 4. Ring 3 inner core maze walls & dead ends
-        addHedge(74, 1182, 1.2, 18);
-        addHedge(96, 1182, 1.2, 18);
-        addHedge(85, 1176, 18, 1.2);
+          // 4. Colorful Rainbow Beach Umbrellas & Lounge Towels
+          const beachSpots = [
+            [80, 1405], [100, 1435], [140, 1410], [160, 1440],
+            [200, 1405], [240, 1435], [260, 1410], [280, 1440]
+          ];
+          beachSpots.forEach(([bx, bz], bi) => {
+            const uPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6), islandWhiteMat);
+            uPole.position.set(bx, 1.3, bz);
+            uPole.rotation.z = (bi % 2 === 0 ? 0.1 : -0.1);
+            bg.add(uPole);
 
-        // Central Court Observation Lookout Tower (x: 82..88, z: 1182..1188)
-        const towerDeck = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.4, 6.4), islandWoodMat);
-        towerDeck.position.set(85, 3.2, 1185);
-        hmg.add(towerDeck);
-        // 4 corner timber posts
-        [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]].forEach(([px, pz]) => {
-          const col = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.5, 0.4), islandWoodMat);
-          col.position.set(85 + px, 2.75, 1185 + pz);
-          hmg.add(col);
-        });
-        // Pitched roof canopy
-        const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.2, 4), islandTurfMat);
-        towerRoof.position.set(85, 6.4, 1185);
-        towerRoof.rotation.y = Math.PI / 4;
-        hmg.add(towerRoof);
+            const uCap = new THREE.Mesh(new THREE.ConeGeometry(2.1, 0.8, 8), [islandRedMat, islandGoldMat, islandCyanMat, islandOrangeMat][bi % 4]);
+            uCap.position.set(bx, 2.5, bz);
+            uCap.rotation.z = (bi % 2 === 0 ? 0.1 : -0.1);
+            bg.add(uCap);
 
-        // Tower railings
-        const tRail = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.85, 0.2), islandWoodMat);
-        tRail.position.set(85, 3.8, 1182);
-        hmg.add(tRail);
+            // Beach towel on sand
+            const towel = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 2.2), [islandCyanMat, islandOrangeMat, islandFlowerPurple, islandRedMat][bi % 4]);
+            towel.position.set(bx + 1.2, 0.05, bz + 0.8);
+            bg.add(towel);
+          });
 
-        // Lookout sign
-        const lSign = signMesh(['LOOKOUT'], 2.4, 0.5, { bg: '#451a03', fg: '#fef08a', borderColor: '#78350f', size: 44 });
-        lSign.position.set(85, 4.1, 1182);
-        hmg.add(lSign);
+          // 5. Heavy Stone Breakwater Jetty into Lake Ontario (x: 175..185, z: 1380..1475)
+          const breakwater = new THREE.Group();
+          const jettyDeck = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.2, 95), islandStoneMat);
+          jettyDeck.position.set(180, 0.6, 1427.5);
+          breakwater.add(jettyDeck);
 
-        centreIsland.add(hmg);
-      }
-
-      // ---------- F. Centreville Amusement Park (x: 230..420, z: 1130..1320) ----------
-      {
-        const cpg = new THREE.Group();
-        // Entrance Archway
-        const cGate = signMesh(['CENTREVILLE'], 11, 1.45, { bg: '#b91c1c', fg: '#fef08a', borderColor: '#facc15', size: 56 });
-        cGate.position.set(245, 4.3, 1145);
-        cpg.add(cGate);
-        [-9.5, 9.5].forEach(gx => {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 4.8, 10), islandRedMat);
-          col.position.set(245 + gx, 2.4, 1145);
-          cpg.add(col);
-        });
-
-        // 1. Giant Animated Ferris Wheel at x = 330, z = 1185
-        const fwGroup = new THREE.Group();
-        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 32, 8), islandStoneMat);
-        legL.position.set(-6, 16, 0);
-        const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 32, 8), islandStoneMat);
-        legR.position.set(6, 16, 0);
-        fwGroup.add(legL, legR);
-
-        islandFerrisWheel = new THREE.Group();
-        const rimOuter = new THREE.Mesh(new THREE.TorusGeometry(18, 0.75, 10, 32), islandGoldMat);
-        const rimInner = new THREE.Mesh(new THREE.TorusGeometry(12, 0.5, 8, 28), islandCyanMat);
-        islandFerrisWheel.add(rimOuter, rimInner);
-        for (let s = 0; s < 16; s++) {
-          const sa = (s / 16) * Math.PI * 2;
-          const spoke = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 0.35), islandWhiteMat);
-          spoke.rotation.z = sa;
-          islandFerrisWheel.add(spoke);
-          const gondolaCols = [islandRedMat, islandGoldMat, islandCyanMat, islandOrangeMat];
-          const gondola = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), gondolaCols[s % 4]);
-          gondola.position.set(Math.cos(sa) * 18, Math.sin(sa) * 18, 0);
-          islandFerrisWheel.add(gondola);
-        }
-        islandFerrisWheel.position.set(0, 24, 0);
-        fwGroup.add(islandFerrisWheel);
-        fwGroup.position.set(330, 0, 1185);
-        cpg.add(fwGroup);
-        addSolid({ type: 'circle', x: 330, z: 1185, r: 8.5 });
-
-        // 2. Vintage Carousel Pavilion at x = 270, z = 1160
-        const carPav = new THREE.Group();
-        // Octagonal Striped Circus Canopy
-        const canopy = new THREE.Mesh(new THREE.ConeGeometry(10.5, 5.5, 8), islandRedMat);
-        canopy.position.y = 8.0;
-        carPav.add(canopy);
-        const canopyFinial = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), islandGoldMat);
-        canopyFinial.position.y = 11.2;
-        carPav.add(canopyFinial);
-
-        // Carousel Floor Platform
-        const carFloor = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 9.8, 0.8, 16), islandStoneMat);
-        carFloor.position.y = 0.4;
-        carPav.add(carFloor);
-
-        // Rotating Carousel Core & Horses
-        islandCarouselCore = new THREE.Group();
-        const coreCol = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 6.5, 12), islandGoldMat);
-        coreCol.position.y = 4.0;
-        islandCarouselCore.add(coreCol);
-
-        // 12 Carved Carousel Horses on Brass Poles
-        for (let hi = 0; hi < 12; hi++) {
-          const ha = (hi / 12) * Math.PI * 2;
-          const hr = hi % 2 === 0 ? 5.5 : 7.8;
-          const hx = Math.cos(ha) * hr, hz = Math.sin(ha) * hr;
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 6), islandGoldMat);
-          pole.position.set(hx, 3.8, hz);
-          islandCarouselCore.add(pole);
-
-          const horse = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 2.2), hi % 2 === 0 ? islandWhiteMat : islandOrangeMat);
-          horse.position.set(hx, 2.4 + (hi % 2) * 0.4, hz);
-          horse.rotation.y = ha + Math.PI / 2;
-          islandCarouselCore.add(horse);
-        }
-        carPav.add(islandCarouselCore);
-        carPav.position.set(270, 0, 1160);
-        cpg.add(carPav);
-        addSolid({ type: 'circle', x: 270, z: 1160, r: 9.8 });
-
-        // 3. PIZZA PIZZA CONCESSION STAND & DINING PATIO (x = 240, z = 1220)
-        const ppBuilding = new THREE.Group();
-        // Orange & White Storefront
-        const ppWalls = new THREE.Mesh(new THREE.BoxGeometry(16, 5.0, 9.0), islandOrangeMat);
-        ppWalls.position.set(240, 2.5, 1220);
-        ppBuilding.add(ppWalls);
-
-        const ppTrim = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.6, 9.4), islandWhiteMat);
-        ppTrim.position.set(240, 5.2, 1220);
-        ppBuilding.add(ppTrim);
-
-        // Rooftop Marquee Sign
-        const ppSign = signMesh(['PIZZA PIZZA'], 9.0, 1.3, { bg: '#c2410c', fg: '#ffedd5', borderColor: '#fdba74', size: 54 });
-        ppSign.position.set(240, 6.4, 1215.3);
-        ppBuilding.add(ppSign);
-
-        // Order Counter with Stainless Steel Sneeze Guards & Warmer Displays
-        const ppCounter = new THREE.Mesh(new THREE.BoxGeometry(12, 1.1, 1.6), islandStoneMat);
-        ppCounter.position.set(240, 0.55, 1215.2);
-        ppBuilding.add(ppCounter);
-
-        const ppMenu = signMesh(['PEPPERONI SLICE $4.99 • CHEESE $4.79 • DIP $1.25', 'WHOLE PIZZA $19.99 • POUTINE • DRINKS'], 5.2, 0.75, { bg: '#1c1917', fg: '#fef08a', borderColor: '#f97316', size: 36 });
-        ppMenu.position.set(240, 3.2, 1215.3);
-        ppBuilding.add(ppMenu);
-
-        // Pizza slices in warm glowing display
-        for (let pi = -4; pi <= 4; pi += 2.2) {
-          const slice = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.12, 3), islandGoldMat);
-          slice.position.set(240 + pi, 1.2, 1215.2);
-          ppBuilding.add(slice);
-        }
-
-        // Outdoor Dining Patio: 6 Picnic Tables with Umbrellas
-        const patioSpots = [
-          [228, 1208], [236, 1208], [244, 1208], [252, 1208],
-          [232, 1200], [248, 1200]
-        ];
-        patioSpots.forEach(([tx, tz]) => {
-          // Table
-          const table = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.8, 12), islandWoodMat);
-          table.position.set(tx, 0.4, tz);
-          ppBuilding.add(table);
-          // Umbrella
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6), islandStoneMat);
-          pole.position.set(tx, 1.4, tz);
-          ppBuilding.add(pole);
-          const umbrella = new THREE.Mesh(new THREE.ConeGeometry(2.0, 0.7, 8), islandRedMat);
-          umbrella.position.set(tx, 2.7, tz);
-          ppBuilding.add(umbrella);
-          // Bench seats around table
-          for (let si = 0; si < 4; si++) {
-            const sa = (si / 4) * Math.PI * 2;
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.6), islandTurfMat);
-            seat.position.set(tx + Math.cos(sa) * 1.8, 0.22, tz + Math.sin(sa) * 1.8);
-            ppBuilding.add(seat);
+          // Riprap boulders on both sides
+          for (let bz = 1382; bz <= 1472; bz += 8) {
+            [-5.2, 5.2].forEach(rx => {
+              const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4), islandStoneMat);
+              rock.position.set(180 + rx, 0.4, bz);
+              breakwater.add(rock);
+            });
           }
-        });
 
-        // Recycling and waste bins
-        const trash1 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 1.1, 10), islandRedMat);
-        trash1.position.set(248, 0.55, 1212);
-        const trash2 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 1.1, 10), islandCyanMat);
-        trash2.position.set(250, 0.55, 1212);
-        ppBuilding.add(trash1, trash2);
+          // Binocular viewing station at the end of the jetty overlooking Lake Ontario
+          const binoPost = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.5, 8), islandStoneMat);
+          binoPost.position.set(180, 1.35, 1472);
+          breakwater.add(binoPost);
+          const binoHead = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.85), islandCyanMat);
+          binoHead.position.set(180, 2.1, 1472);
+          breakwater.add(binoHead);
 
-        cpg.add(ppBuilding);
-        addSolid({
-          type: 'poly',
-          pts: [
-            [232, 1215], [248, 1215],
-            [248, 1225], [232, 1225]
-          ],
-          h: 5.0
-        });
+          const binoSign = signMesh(['LAKE ONTARIO OVERLOOK'], 2.4, 0.55, { bg: '#1e293b', fg: '#e0f2fe', borderColor: '#64748b', size: 40 });
+          binoSign.position.set(180, 1.9, 1471);
+          breakwater.add(binoSign);
 
-        // 4. Centreville Express Miniature Train Depot at x = 360, z = 1240
-        const depot = new THREE.Group();
-        const dBuilding = new THREE.Mesh(new THREE.BoxGeometry(14, 4.5, 8), islandWoodMat);
-        dBuilding.position.set(360, 2.25, 1240);
-        depot.add(dBuilding);
-        const dRoof = new THREE.Mesh(new THREE.BoxGeometry(15, 0.8, 9.5), islandTurfMat);
-        dRoof.position.set(360, 4.7, 1240);
-        depot.add(dRoof);
-        const dSign = signMesh(['CENTREVILLE EXPRESS'], 5.2, 0.8, { bg: '#292524', fg: '#fef08a', borderColor: '#78716c', size: 46 });
-        dSign.position.set(360, 3.6, 1235.8);
-        depot.add(dSign);
+          bg.add(breakwater);
+          centreIsland.add(bg);
+        }
 
-        // Train tracks
-        const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 45), railSteelMat);
-        railL.position.set(353, 0.1, 1240);
-        const railR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 45), railSteelMat);
-        railR.position.set(355, 0.1, 1240);
-        depot.add(railL, railR);
-        cpg.add(depot);
-        addSolid({ type: 'poly', pts: [[353, 1236], [367, 1236], [367, 1244], [353, 1244]], h: 4.5 });
-
-        // 5. Carnival Game Booths at x = 300, z = 1220
-        const gameBooths = new THREE.Group();
-        const bNames = ['BALLOON POP', 'RING TOSS', 'LUCKY DUCK'];
-        bNames.forEach((bn, bi) => {
-          const bx = 290 + bi * 10;
-          const booth = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.5, 4.5), islandWoodMat);
-          booth.position.set(bx, 1.75, 1220);
-          gameBooths.add(booth);
-          const bRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 1.8, 4), [islandRedMat, islandGoldMat, islandCyanMat][bi]);
-          bRoof.position.set(bx, 4.2, 1220);
-          bRoof.rotation.y = Math.PI / 4;
-          gameBooths.add(bRoof);
-          const bSign = signMesh([bn, 'WIN PRIZES!'], 6.5, 0.9, { bg: '#dc2626', fg: '#fef08a', borderColor: '#facc15', size: 40 });
-          bSign.position.set(bx, 3.2, 1217.6);
-          gameBooths.add(bSign);
-        });
-        cpg.add(gameBooths);
-
-        // 6. Swan Pedal Boats floating in Centreville Lagoon Cove (x: 280, z: 1260)
-        const swanSpots = [[275, 1262], [285, 1262], [275, 1272], [285, 1272]];
-        swanSpots.forEach(([sx, sz]) => {
-          const swan = new THREE.Group();
-          const sBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.8, 3.2), islandWhiteMat);
-          sBody.position.y = 0.4;
-          swan.add(sBody);
-          const sNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 2.2, 8), islandWhiteMat);
-          sNeck.position.set(0, 1.3, -1.2);
-          sNeck.rotation.x = -0.3;
-          swan.add(sNeck);
-          const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), islandWhiteMat);
-          sHead.position.set(0, 2.3, -1.5);
-          swan.add(sHead);
-          const sBeak = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.6, 6), islandOrangeMat);
-          sBeak.rotation.x = -Math.PI / 2;
-          sBeak.position.set(0, 2.2, -1.9);
-          swan.add(sBeak);
-          swan.position.set(sx, WATER_Y, sz);
-          cpg.add(swan);
-        });
-
-        centreIsland.add(cpg);
-      }
-
-      // ---------- G. Centre Island Beach & Lake Ontario South Shore (z: 1375..1490) ----------
-      {
-        const bg = new THREE.Group();
-        // 1. Cedar Beach Boardwalk running along z = 1380
-        const boardwalk = new THREE.Mesh(new THREE.BoxGeometry(480, 0.35, 3.8), islandBoardwalkMat);
-        boardwalk.position.set(180, 0.18, 1380);
-        bg.add(boardwalk);
-
-        // 2. Lifeguard Watchtower at x = 220, z = 1420
-        const lgTower = new THREE.Group();
-        // 4 wooden stilts
-        [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.5, 8), islandWoodMat);
-          leg.position.set(lx, 2.75, lz);
-          lgTower.add(leg);
-        });
-        const lgCabin = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 4.2), islandWhiteMat);
-        lgCabin.position.y = 5.8;
-        lgTower.add(lgCabin);
-        const lgRoof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.4, 4), islandRedMat);
-        lgRoof.position.y = 7.6;
-        lgRoof.rotation.y = Math.PI / 4;
-        lgTower.add(lgRoof);
-        const lgSign = signMesh(['LIFEGUARD STATION 4', 'CENTRE ISLAND BEACH'], 3.6, 0.8, { bg: '#b91c1c', fg: '#fef08a', borderColor: '#ef4444', size: 42 });
-        lgSign.position.set(0, 6.2, 2.15);
-        lgTower.add(lgSign);
-        lgTower.position.set(220, 0, 1420);
-        bg.add(lgTower);
-
-        // 3. Beach Volleyball Court at x = 120, z = 1420
-        const vbCourt = new THREE.Group();
-        const net = new THREE.Mesh(new THREE.BoxGeometry(9.5, 1.1, 0.08), islandWhiteMat);
-        net.position.set(0, 2.0, 0);
-        vbCourt.add(net);
-        [-4.8, 4.8].forEach(px => {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.8, 6), islandWoodMat);
-          post.position.set(px, 1.4, 0);
-          vbCourt.add(post);
-        });
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), islandGoldMat);
-        ball.position.set(1.5, 0.3, 2.0);
-        vbCourt.add(ball);
-        vbCourt.position.set(120, 0, 1420);
-        bg.add(vbCourt);
-
-        // 4. Colorful Rainbow Beach Umbrellas & Lounge Towels
-        const beachSpots = [
-          [80, 1405], [100, 1435], [140, 1410], [160, 1440],
-          [200, 1405], [240, 1435], [260, 1410], [280, 1440]
-        ];
-        beachSpots.forEach(([bx, bz], bi) => {
-          const uPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6), islandWhiteMat);
-          uPole.position.set(bx, 1.3, bz);
-          uPole.rotation.z = (bi % 2 === 0 ? 0.1 : -0.1);
-          bg.add(uPole);
-
-          const uCap = new THREE.Mesh(new THREE.ConeGeometry(2.1, 0.8, 8), [islandRedMat, islandGoldMat, islandCyanMat, islandOrangeMat][bi % 4]);
-          uCap.position.set(bx, 2.5, bz);
-          uCap.rotation.z = (bi % 2 === 0 ? 0.1 : -0.1);
-          bg.add(uCap);
-
-          // Beach towel on sand
-          const towel = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 2.2), [islandCyanMat, islandOrangeMat, islandFlowerPurple, islandRedMat][bi % 4]);
-          towel.position.set(bx + 1.2, 0.05, bz + 0.8);
-          bg.add(towel);
-        });
-
-        // 5. Heavy Stone Breakwater Jetty into Lake Ontario (x: 175..185, z: 1380..1475)
-        const breakwater = new THREE.Group();
-        const jettyDeck = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.2, 95), islandStoneMat);
-        jettyDeck.position.set(180, 0.6, 1427.5);
-        breakwater.add(jettyDeck);
-
-        // Riprap boulders on both sides
-        for (let bz = 1382; bz <= 1472; bz += 8) {
-          [-5.2, 5.2].forEach(rx => {
-            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4), islandStoneMat);
-            rock.position.set(180 + rx, 0.4, bz);
-            breakwater.add(rock);
+        // ---------- H. Olympic Island & Western Meadows (x = -60, z = 1240) ----------
+        {
+          const oig = new THREE.Group();
+          // Wooden Picnic Shelters
+          [[-80, 1180], [-80, 1280]].forEach(([px, pz]) => {
+            const shelter = new THREE.Mesh(new THREE.BoxGeometry(16, 0.6, 10), islandWoodMat);
+            shelter.position.set(px, 3.8, pz);
+            oig.add(shelter);
+            // 4 posts
+            [[-7, -4], [7, -4], [-7, 4], [7, 4]].forEach(([sx, sz]) => {
+              const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.8, 0.4), islandWoodMat);
+              post.position.set(px + sx, 1.9, pz + sz);
+              oig.add(post);
+            });
+            // Picnic tables inside
+            [-3.5, 3.5].forEach(tx => {
+              const pTable = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.75, 4.5), islandWoodMat);
+              pTable.position.set(px + tx, 0.38, pz);
+              oig.add(pTable);
+            });
           });
+
+          // Panoramic Skyline Viewing Bench Area
+          const benchSign = signMesh(['TORONTO SKYLINE'], 2.6, 0.55, { bg: '#1c1917', fg: '#e7e5e4', borderColor: '#78716c', size: 42 });
+          benchSign.position.set(-80, 1.6, 1120);
+          benchSign.rotation.y = Math.PI;
+          oig.add(benchSign);
+
+          centreIsland.add(oig);
         }
 
-        // Binocular viewing station at the end of the jetty overlooking Lake Ontario
-        const binoPost = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.5, 8), islandStoneMat);
-        binoPost.position.set(180, 1.35, 1472);
-        breakwater.add(binoPost);
-        const binoHead = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.85), islandCyanMat);
-        binoHead.position.set(180, 2.1, 1472);
-        breakwater.add(binoHead);
+        // ---------- I. Enchanted Toronto Island Forest & Woodland Canopies ----------
+        // Authentic Toronto Island geography: a lush, ancient urban forest with dense canopies
+        // of giant Eastern Cottonwoods (Populus deltoides), weeping willows, sugar maples, and oaks,
+        // where you wander beneath the forest canopy to discover secluded, sunlit clearings!
+        {
+          const treesGroup = new THREE.Group();
 
-        const binoSign = signMesh(['LAKE ONTARIO OVERLOOK'], 2.4, 0.55, { bg: '#1e293b', fg: '#e0f2fe', borderColor: '#64748b', size: 40 });
-        binoSign.position.set(180, 1.9, 1471);
-        breakwater.add(binoSign);
+          // Dedicated materials for distinct island species
+          const islandBarkDark = new THREE.MeshBasicMaterial({ color: 0x3d2b1f, fog: false });  // dark furrowed cottonwood bark
+          const islandBarkWillow = new THREE.MeshBasicMaterial({ color: 0x524332, fog: false }); // weathered willow trunk
+          const islandCottonwoodLeaf1 = new THREE.MeshBasicMaterial({ color: 0x15803d, fog: false }); // lush cottonwood green
+          const islandCottonwoodLeaf2 = new THREE.MeshBasicMaterial({ color: 0x166534, fog: false }); // deep canopy green
+          const islandWillowLeaf = new THREE.MeshBasicMaterial({ color: 0x4d7c0f, fog: false });     // golden-green weeping willow foliage
+          const islandPineLeaf = new THREE.MeshBasicMaterial({ color: 0x052e16, fog: false });       // coastal white pine evergreen
+          const islandOakLeaf = new THREE.MeshBasicMaterial({ color: 0x14532d, fog: false });        // rich oak canopy
+          const islandBushMat = new THREE.MeshBasicMaterial({ color: 0x14532d, fog: false });        // forest understory thicket
 
-        bg.add(breakwater);
-        centreIsland.add(bg);
-      }
+          // Helper: Giant Eastern Cottonwood (Populus deltoides)
+          function makeCottonwood(x, z, s, isAncient) {
+            const sc = s || 1.0;
+            const trunkH = (isAncient ? 13.0 : 10.5) * sc;
+            const trunkR = (isAncient ? 0.85 : 0.60) * sc;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkR * 0.7, trunkR, trunkH, 8), islandBarkDark);
+            trunk.position.set(x, trunkH / 2, z);
+            treesGroup.add(trunk);
 
-      // ---------- H. Olympic Island & Western Meadows (x = -60, z = 1240) ----------
-      {
-        const oig = new THREE.Group();
-        // Wooden Picnic Shelters
-        [[-80, 1180], [-80, 1280]].forEach(([px, pz]) => {
-          const shelter = new THREE.Mesh(new THREE.BoxGeometry(16, 0.6, 10), islandWoodMat);
-          shelter.position.set(px, 3.8, pz);
-          oig.add(shelter);
-          // 4 posts
-          [[-7, -4], [7, -4], [-7, 4], [7, 4]].forEach(([sx, sz]) => {
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.8, 0.4), islandWoodMat);
-            post.position.set(px + sx, 1.9, pz + sz);
-            oig.add(post);
-          });
-          // Picnic tables inside
-          [-3.5, 3.5].forEach(tx => {
-            const pTable = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.75, 4.5), islandWoodMat);
-            pTable.position.set(px + tx, 0.38, pz);
-            oig.add(pTable);
-          });
-        });
+            // Broad spreading multi-tiered crown
+            const crownR = (isAncient ? 6.2 : 5.0) * sc;
+            const mainCrown = new THREE.Mesh(new THREE.DodecahedronGeometry(crownR), isAncient ? islandCottonwoodLeaf1 : islandCottonwoodLeaf2);
+            mainCrown.position.set(x, trunkH + crownR * 0.4, z);
+            treesGroup.add(mainCrown);
 
-        // Panoramic Skyline Viewing Bench Area
-        const benchSign = signMesh(['TORONTO SKYLINE'], 2.6, 0.55, { bg: '#1c1917', fg: '#e7e5e4', borderColor: '#78716c', size: 42 });
-        benchSign.position.set(-80, 1.6, 1120);
-        benchSign.rotation.y = Math.PI;
-        oig.add(benchSign);
+            // Side spreading lobes for wind-sculpted woodland look
+            const lobe1 = new THREE.Mesh(new THREE.DodecahedronGeometry(crownR * 0.72), isAncient ? islandCottonwoodLeaf2 : islandCottonwoodLeaf1);
+            lobe1.position.set(x + crownR * 0.5, trunkH - 0.5, z - crownR * 0.3);
+            treesGroup.add(lobe1);
 
-        centreIsland.add(oig);
-      }
-
-      // ---------- I. Enchanted Toronto Island Forest & Woodland Canopies ----------
-      // Authentic Toronto Island geography: a lush, ancient urban forest with dense canopies
-      // of giant Eastern Cottonwoods (Populus deltoides), weeping willows, sugar maples, and oaks,
-      // where you wander beneath the forest canopy to discover secluded, sunlit clearings!
-      {
-        const treesGroup = new THREE.Group();
-
-        // Dedicated materials for distinct island species
-        const islandBarkDark = new THREE.MeshBasicMaterial({ color: 0x3d2b1f, fog: false });  // dark furrowed cottonwood bark
-        const islandBarkWillow = new THREE.MeshBasicMaterial({ color: 0x524332, fog: false }); // weathered willow trunk
-        const islandCottonwoodLeaf1 = new THREE.MeshBasicMaterial({ color: 0x15803d, fog: false }); // lush cottonwood green
-        const islandCottonwoodLeaf2 = new THREE.MeshBasicMaterial({ color: 0x166534, fog: false }); // deep canopy green
-        const islandWillowLeaf = new THREE.MeshBasicMaterial({ color: 0x4d7c0f, fog: false });     // golden-green weeping willow foliage
-        const islandPineLeaf = new THREE.MeshBasicMaterial({ color: 0x052e16, fog: false });       // coastal white pine evergreen
-        const islandOakLeaf = new THREE.MeshBasicMaterial({ color: 0x14532d, fog: false });        // rich oak canopy
-        const islandBushMat = new THREE.MeshBasicMaterial({ color: 0x14532d, fog: false });        // forest understory thicket
-
-        // Helper: Giant Eastern Cottonwood (Populus deltoides)
-        function makeCottonwood(x, z, s, isAncient) {
-          const sc = s || 1.0;
-          const trunkH = (isAncient ? 13.0 : 10.5) * sc;
-          const trunkR = (isAncient ? 0.85 : 0.60) * sc;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkR * 0.7, trunkR, trunkH, 8), islandBarkDark);
-          trunk.position.set(x, trunkH / 2, z);
-          treesGroup.add(trunk);
-
-          // Broad spreading multi-tiered crown
-          const crownR = (isAncient ? 6.2 : 5.0) * sc;
-          const mainCrown = new THREE.Mesh(new THREE.DodecahedronGeometry(crownR), isAncient ? islandCottonwoodLeaf1 : islandCottonwoodLeaf2);
-          mainCrown.position.set(x, trunkH + crownR * 0.4, z);
-          treesGroup.add(mainCrown);
-
-          // Side spreading lobes for wind-sculpted woodland look
-          const lobe1 = new THREE.Mesh(new THREE.DodecahedronGeometry(crownR * 0.72), isAncient ? islandCottonwoodLeaf2 : islandCottonwoodLeaf1);
-          lobe1.position.set(x + crownR * 0.5, trunkH - 0.5, z - crownR * 0.3);
-          treesGroup.add(lobe1);
-
-          const lobe2 = new THREE.Mesh(new THREE.DodecahedronGeometry(crownR * 0.65), islandOakLeaf);
-          lobe2.position.set(x - crownR * 0.45, trunkH + 0.5, z + crownR * 0.4);
-          treesGroup.add(lobe2);
-        }
-
-        // Helper: Old-Growth Weeping Willow
-        function makeWillow(x, z, s, rz) {
-          const sc = s || 1.0;
-          const trunkH = 8.5 * sc;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * sc, 0.75 * sc, trunkH, 8), islandBarkWillow);
-          trunk.position.set(x, trunkH / 2, z);
-          trunk.rotation.z = rz || 0.12;
-          treesGroup.add(trunk);
-
-          // Cascading drooping canopy hanging toward water / ground
-          const upperCanopy = new THREE.Mesh(new THREE.ConeGeometry(5.2 * sc, 9.5 * sc, 8), islandWillowLeaf);
-          upperCanopy.position.set(x, trunkH + 2.0 * sc, z);
-          treesGroup.add(upperCanopy);
-
-          const lowerCurtain = new THREE.Mesh(new THREE.ConeGeometry(6.5 * sc, 5.5 * sc, 8), islandWillowLeaf);
-          lowerCurtain.position.set(x, trunkH - 1.2 * sc, z);
-          treesGroup.add(lowerCurtain);
-        }
-
-        // Helper: Mature Island Oak / Sugar Maple
-        function makeOak(x, z, s, isMaple) {
-          const sc = s || 1.0;
-          const trunkH = 8.5 * sc;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * sc, 0.6 * sc, trunkH, 8), islandWoodMat);
-          trunk.position.set(x, trunkH / 2, z);
-          treesGroup.add(trunk);
-
-          const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(5.2 * sc), isMaple ? islandCottonwoodLeaf1 : islandOakLeaf);
-          crown.position.set(x, trunkH + 3.0 * sc, z);
-          treesGroup.add(crown);
-        }
-
-        // Helper: Coastal White Pine
-        function makePine(x, z, s) {
-          const sc = s || 1.0;
-          const trunkH = 13.0 * sc;
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * sc, 0.45 * sc, trunkH, 7), islandBarkDark);
-          trunk.position.set(x, trunkH / 2, z);
-          treesGroup.add(trunk);
-
-          for (let pTier = 0; pTier < 3; pTier++) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry((4.5 - pTier * 1.1) * sc, 4.2 * sc, 7), islandPineLeaf);
-            cone.position.set(x, (8.5 + pTier * 2.8) * sc, z);
-            treesGroup.add(cone);
+            const lobe2 = new THREE.Mesh(new THREE.DodecahedronGeometry(crownR * 0.65), islandOakLeaf);
+            lobe2.position.set(x - crownR * 0.45, trunkH + 0.5, z + crownR * 0.4);
+            treesGroup.add(lobe2);
           }
-        }
 
-        // Protected Clearings & Openings (Preserve sunlit spaces)
-        const clearings = [
-          [165, 195, 1060, 1100],  // Ferry Landing Plaza
-          [173, 187, 1100, 1234],  // Avenue Promenade
-          [166, 194, 1156, 1184],  // Grand Fountain Plaza
-          [44, 126, 1146, 1224],   // William Meany Hedge Maze
-          [255, 345, 1148, 1200],  // Centreville Rides (Carousel & Ferris Wheel)
-          [226, 254, 1198, 1224],  // Pizza Pizza & Dining Patio
-          [350, 370, 1232, 1246],  // Train Depot
-          [-95, -65, 1165, 1195],  // Olympic Meadow 1
-          [-95, -65, 1265, 1295],  // Olympic Meadow 2
-          [-140, 460, 1385, 1490], // Centre Island Beach & Sand Dunes
-          [-195, -165, 1325, 1355] // Gibraltar Point Lighthouse clearing
-        ];
+          // Helper: Old-Growth Weeping Willow
+          function makeWillow(x, z, s, rz) {
+            const sc = s || 1.0;
+            const trunkH = 8.5 * sc;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * sc, 0.75 * sc, trunkH, 8), islandBarkWillow);
+            trunk.position.set(x, trunkH / 2, z);
+            trunk.rotation.z = rz || 0.12;
+            treesGroup.add(trunk);
 
-        // Trails corridors (keep 3.2m walking clearance under canopy)
-        const trailPolys = [
-          [[180, 1160], [145, 1155], [115, 1150], [85, 1150]],
-          [[85, 1150], [55, 1175], [35, 1205], [10, 1225]],
-          [[180, 1145], [215, 1145], [245, 1145]],
-          [[245, 1145], [265, 1155], [260, 1180], [240, 1202]],
-          [[240, 1205], [265, 1225], [290, 1235], [340, 1235], [360, 1235]],
-          [[180, 1264], [180, 1295], [182, 1330], [180, 1360], [180, 1380]],
-          [[10, 1262], [85, 1266], [180, 1264], [240, 1262], [320, 1266]],
-          [[10, 1215], [-25, 1212], [-55, 1210], [-80, 1210]],
-          [[-80, 1210], [-80, 1180], [-80, 1130]],
-          [[10, 1245], [-25, 1260], [-55, 1268], [-80, 1270]],
-          [[-80, 1210], [-80, 1270], [-115, 1295], [-150, 1320], [-175, 1335]]
-        ];
+            // Cascading drooping canopy hanging toward water / ground
+            const upperCanopy = new THREE.Mesh(new THREE.ConeGeometry(5.2 * sc, 9.5 * sc, 8), islandWillowLeaf);
+            upperCanopy.position.set(x, trunkH + 2.0 * sc, z);
+            treesGroup.add(upperCanopy);
 
-        function isNearTrail(px, pz, radius) {
-          const r = radius || 3.2;
-          for (let p = 0; p < trailPolys.length; p++) {
-            const poly = trailPolys[p];
-            for (let i = 0; i < poly.length - 1; i++) {
-              const ax = poly[i][0], az = poly[i][1], bx = poly[i + 1][0], bz = poly[i + 1][1];
-              const dx = bx - ax, dz = bz - az;
-              const L2 = dx * dx + dz * dz;
-              if (L2 === 0) {
-                if (Math.hypot(px - ax, pz - az) < r) return true;
-                continue;
+            const lowerCurtain = new THREE.Mesh(new THREE.ConeGeometry(6.5 * sc, 5.5 * sc, 8), islandWillowLeaf);
+            lowerCurtain.position.set(x, trunkH - 1.2 * sc, z);
+            treesGroup.add(lowerCurtain);
+          }
+
+          // Helper: Mature Island Oak / Sugar Maple
+          function makeOak(x, z, s, isMaple) {
+            const sc = s || 1.0;
+            const trunkH = 8.5 * sc;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * sc, 0.6 * sc, trunkH, 8), islandWoodMat);
+            trunk.position.set(x, trunkH / 2, z);
+            treesGroup.add(trunk);
+
+            const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(5.2 * sc), isMaple ? islandCottonwoodLeaf1 : islandOakLeaf);
+            crown.position.set(x, trunkH + 3.0 * sc, z);
+            treesGroup.add(crown);
+          }
+
+          // Helper: Coastal White Pine
+          function makePine(x, z, s) {
+            const sc = s || 1.0;
+            const trunkH = 13.0 * sc;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * sc, 0.45 * sc, trunkH, 7), islandBarkDark);
+            trunk.position.set(x, trunkH / 2, z);
+            treesGroup.add(trunk);
+
+            for (let pTier = 0; pTier < 3; pTier++) {
+              const cone = new THREE.Mesh(new THREE.ConeGeometry((4.5 - pTier * 1.1) * sc, 4.2 * sc, 7), islandPineLeaf);
+              cone.position.set(x, (8.5 + pTier * 2.8) * sc, z);
+              treesGroup.add(cone);
+            }
+          }
+
+          // Protected Clearings & Openings (Preserve sunlit spaces)
+          const clearings = [
+            [165, 195, 1060, 1100],  // Ferry Landing Plaza
+            [173, 187, 1100, 1234],  // Avenue Promenade
+            [166, 194, 1156, 1184],  // Grand Fountain Plaza
+            [44, 126, 1146, 1224],   // William Meany Hedge Maze
+            [255, 345, 1148, 1200],  // Centreville Rides (Carousel & Ferris Wheel)
+            [226, 254, 1198, 1224],  // Pizza Pizza & Dining Patio
+            [350, 370, 1232, 1246],  // Train Depot
+            [-95, -65, 1165, 1195],  // Olympic Meadow 1
+            [-95, -65, 1265, 1295],  // Olympic Meadow 2
+            [-140, 460, 1385, 1490], // Centre Island Beach & Sand Dunes
+            [-195, -165, 1325, 1355] // Gibraltar Point Lighthouse clearing
+          ];
+
+          // Trails corridors (keep 3.2m walking clearance under canopy)
+          const trailPolys = [
+            [[180, 1160], [145, 1155], [115, 1150], [85, 1150]],
+            [[85, 1150], [55, 1175], [35, 1205], [10, 1225]],
+            [[180, 1145], [215, 1145], [245, 1145]],
+            [[245, 1145], [265, 1155], [260, 1180], [240, 1202]],
+            [[240, 1205], [265, 1225], [290, 1235], [340, 1235], [360, 1235]],
+            [[180, 1264], [180, 1295], [182, 1330], [180, 1360], [180, 1380]],
+            [[10, 1262], [85, 1266], [180, 1264], [240, 1262], [320, 1266]],
+            [[10, 1215], [-25, 1212], [-55, 1210], [-80, 1210]],
+            [[-80, 1210], [-80, 1180], [-80, 1130]],
+            [[10, 1245], [-25, 1260], [-55, 1268], [-80, 1270]],
+            [[-80, 1210], [-80, 1270], [-115, 1295], [-150, 1320], [-175, 1335]]
+          ];
+
+          function isNearTrail(px, pz, radius) {
+            const r = radius || 3.2;
+            for (let p = 0; p < trailPolys.length; p++) {
+              const poly = trailPolys[p];
+              for (let i = 0; i < poly.length - 1; i++) {
+                const ax = poly[i][0], az = poly[i][1], bx = poly[i + 1][0], bz = poly[i + 1][1];
+                const dx = bx - ax, dz = bz - az;
+                const L2 = dx * dx + dz * dz;
+                if (L2 === 0) {
+                  if (Math.hypot(px - ax, pz - az) < r) return true;
+                  continue;
+                }
+                const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2));
+                if (Math.hypot(px - (ax + t * dx), pz - (az + t * dz)) < r) return true;
               }
-              const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2));
-              if (Math.hypot(px - (ax + t * dx), pz - (az + t * dz)) < r) return true;
+            }
+            return false;
+          }
+
+          function isInClearing(px, pz, pad) {
+            const p = pad || 2.5;
+            for (let c = 0; c < clearings.length; c++) {
+              const [x0, x1, z0, z1] = clearings[c];
+              if (px >= x0 - p && px <= x1 + p && pz >= z0 - p && pz <= z1 + p) return true;
+            }
+            return false;
+          }
+
+          function isInLagoon(px, pz) {
+            return (pz >= 1238 && pz <= 1256 && px >= -90 && px <= 420);
+          }
+
+          // Deterministic procedural woodland distribution across the island
+          const step = 19.5;
+          for (let gx_i = Math.floor(-135 / step); gx_i <= Math.floor(425 / step); gx_i++) {
+            const gx = gx_i * step;
+            for (let gz_i = Math.floor(1080 / step); gz_i <= Math.floor(1380 / step); gz_i++) {
+              const gz = gz_i * step;
+              const h1 = ((Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453) % 1 + 1) % 1;
+              const h2 = ((Math.cos(gx * 39.346 + gz * 11.135) * 23421.631) % 1 + 1) % 1;
+              const tx = gx + (h1 - 0.5) * (step * 0.72);
+              const tz = gz + (h2 - 0.5) * (step * 0.72);
+
+              if (tx < -135 || tx > 425 || tz < 1080 || tz > 1378) continue;
+              if (tx < -35 && (tz < 1120 || tz > 1355)) continue;
+              if (isInLagoon(tx, tz)) continue;
+              if (isInClearing(tx, tz)) continue;
+              if (isNearTrail(tx, tz, 3.2)) continue;
+
+              const scale = 0.85 + h2 * 0.35;
+              // Classify and place species
+              if ((tz >= 1228 && tz <= 1238) || (tz >= 1256 && tz <= 1268)) {
+                makeWillow(tx, tz, scale, h1 > 0.5 ? 0.12 : -0.12);
+              } else if (tx < -20) {
+                if (h1 > 0.4) makeCottonwood(tx, tz, scale * 1.15, true);
+                else makePine(tx, tz, scale);
+              } else if (tz >= 1270) {
+                if (h1 > 0.45) makeCottonwood(tx, tz, scale, false);
+                else makeOak(tx, tz, scale, false);
+              } else {
+                if (h1 > 0.6) makeOak(tx, tz, scale, true);
+                else if (h1 > 0.3) makeCottonwood(tx, tz, scale, false);
+                else makeOak(tx, tz, scale, false);
+              }
             }
           }
-          return false;
-        }
 
-        function isInClearing(px, pz, pad) {
-          const p = pad || 2.5;
-          for (let c = 0; c < clearings.length; c++) {
-            const [x0, x1, z0, z1] = clearings[c];
-            if (px >= x0 - p && px <= x1 + p && pz >= z0 - p && pz <= z1 + p) return true;
-          }
-          return false;
-        }
-
-        function isInLagoon(px, pz) {
-          return (pz >= 1238 && pz <= 1256 && px >= -90 && px <= 420);
-        }
-
-        // Deterministic procedural woodland distribution across the island
-        const step = 19.5;
-        for (let gx_i = Math.floor(-135 / step); gx_i <= Math.floor(425 / step); gx_i++) {
-          const gx = gx_i * step;
-          for (let gz_i = Math.floor(1080 / step); gz_i <= Math.floor(1380 / step); gz_i++) {
-            const gz = gz_i * step;
-            const h1 = ((Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453) % 1 + 1) % 1;
-            const h2 = ((Math.cos(gx * 39.346 + gz * 11.135) * 23421.631) % 1 + 1) % 1;
-            const tx = gx + (h1 - 0.5) * (step * 0.72);
-            const tz = gz + (h2 - 0.5) * (step * 0.72);
-
-            if (tx < -135 || tx > 425 || tz < 1080 || tz > 1378) continue;
-            if (tx < -35 && (tz < 1120 || tz > 1355)) continue;
-            if (isInLagoon(tx, tz)) continue;
-            if (isInClearing(tx, tz)) continue;
-            if (isNearTrail(tx, tz, 3.2)) continue;
-
-            const scale = 0.85 + h2 * 0.35;
-            // Classify and place species
-            if ((tz >= 1228 && tz <= 1238) || (tz >= 1256 && tz <= 1268)) {
-              makeWillow(tx, tz, scale, h1 > 0.5 ? 0.12 : -0.12);
-            } else if (tx < -20) {
-              if (h1 > 0.4) makeCottonwood(tx, tz, scale * 1.15, true);
-              else makePine(tx, tz, scale);
-            } else if (tz >= 1270) {
-              if (h1 > 0.45) makeCottonwood(tx, tz, scale, false);
-              else makeOak(tx, tz, scale, false);
-            } else {
-              if (h1 > 0.6) makeOak(tx, tz, scale, true);
-              else if (h1 > 0.3) makeCottonwood(tx, tz, scale, false);
-              else makeOak(tx, tz, scale, false);
+          // Understory fern & wild berry thickets along the forest edges
+          const thicketSpots = [
+            [160, 1152], [130, 1162], [100, 1146], [70, 1165],
+            [200, 1142], [225, 1148], [250, 1175], [235, 1215],
+            [270, 1230], [315, 1232], [-40, 1225], [-70, 1215],
+            [-100, 1280], [-140, 1310], [172, 1290], [188, 1315],
+            [174, 1345], [186, 1370], [45, 1264], [120, 1266]
+          ];
+          thicketSpots.forEach(([bx, bz], bi) => {
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5), islandBushMat);
+            bush.scale.set(1.4, 0.65, 1.4);
+            bush.position.set(bx, 0.5, bz);
+            treesGroup.add(bush);
+            // Scatter wild forest blossoms
+            if (bi % 2 === 0) {
+              const blossom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4), bi % 4 === 0 ? islandFlowerRed : islandFlowerYellow);
+              blossom.position.set(bx + 0.3, 0.8, bz + 0.2);
+              treesGroup.add(blossom);
             }
-          }
+          });
+
+          centreIsland.add(treesGroup);
         }
 
-        // Understory fern & wild berry thickets along the forest edges
-        const thicketSpots = [
-          [160, 1152], [130, 1162], [100, 1146], [70, 1165],
-          [200, 1142], [225, 1148], [250, 1175], [235, 1215],
-          [270, 1230], [315, 1232], [-40, 1225], [-70, 1215],
-          [-100, 1280], [-140, 1310], [172, 1290], [188, 1315],
-          [174, 1345], [186, 1370], [45, 1264], [120, 1266]
-        ];
-        thicketSpots.forEach(([bx, bz], bi) => {
-          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5), islandBushMat);
-          bush.scale.set(1.4, 0.65, 1.4);
-          bush.position.set(bx, 0.5, bz);
-          treesGroup.add(bush);
-          // Scatter wild forest blossoms
-          if (bi % 2 === 0) {
-            const blossom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4), bi % 4 === 0 ? islandFlowerRed : islandFlowerYellow);
-            blossom.position.set(bx + 0.3, 0.8, bz + 0.2);
-            treesGroup.add(blossom);
-          }
-        });
+        // ---------- J. Gibraltar Point Lighthouse (historic 1808 lighthouse at x = -180, z = 1340) ----------
+        {
+          const lhGroup = new THREE.Group();
+          const lhTower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.2, 34, 8), islandStoneMat);
+          lhTower.position.y = 17;
+          lhGroup.add(lhTower);
+          const lhLantern = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 4.8, 10), islandRedMat);
+          lhLantern.position.y = 36;
+          lhGroup.add(lhLantern);
+          const lhRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.5, 10), islandRedMat);
+          lhRoof.position.y = 40;
+          lhGroup.add(lhRoof);
+          lighthouseBeam = new THREE.Group();
+          const beamCone = new THREE.Mesh(
+            new THREE.ConeGeometry(9.5, 75, 12, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, fog: false })
+          );
+          beamCone.rotation.z = Math.PI / 2;
+          beamCone.position.x = 38;
+          lighthouseBeam.add(beamCone);
+          lighthouseBeam.position.y = 36;
+          lhGroup.add(lighthouseBeam);
 
-        centreIsland.add(treesGroup);
-      }
+          const lhSign = signMesh(['GIBRALTAR POINT LIGHTHOUSE • 1808'], 2.8, 0.58, { bg: '#1c1917', fg: '#fef08a', borderColor: '#b45309', size: 42 });
+          lhSign.position.set(0, 1.8, 5.6);
+          lhGroup.add(lhSign);
 
-      // ---------- J. Gibraltar Point Lighthouse (historic 1808 lighthouse at x = -180, z = 1340) ----------
-      {
-        const lhGroup = new THREE.Group();
-        const lhTower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.2, 34, 8), islandStoneMat);
-        lhTower.position.y = 17;
-        lhGroup.add(lhTower);
-        const lhLantern = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 4.8, 10), islandRedMat);
-        lhLantern.position.y = 36;
-        lhGroup.add(lhLantern);
-        const lhRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.5, 10), islandRedMat);
-        lhRoof.position.y = 40;
-        lhGroup.add(lhRoof);
-        lighthouseBeam = new THREE.Group();
-        const beamCone = new THREE.Mesh(
-          new THREE.ConeGeometry(9.5, 75, 12, 1, true),
-          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, fog: false })
-        );
-        beamCone.rotation.z = Math.PI / 2;
-        beamCone.position.x = 38;
-        lighthouseBeam.add(beamCone);
-        lighthouseBeam.position.y = 36;
-        lhGroup.add(lighthouseBeam);
-
-        const lhSign = signMesh(['GIBRALTAR POINT LIGHTHOUSE • 1808'], 2.8, 0.58, { bg: '#1c1917', fg: '#fef08a', borderColor: '#b45309', size: 42 });
-        lhSign.position.set(0, 1.8, 5.6);
-        lhGroup.add(lhSign);
-
-        lhGroup.position.set(-180, 0, 1340);
-        centreIsland.add(lhGroup);
-        addSolid({ type: 'circle', x: -180, z: 1340, r: 5.5 });
-      }
-
-
-      // 3. East Island: Royal Canadian Yacht Club (RCYC) & Ward's Island (x = 980, z = 980)
-      const wardsIsland = addIslandMass(980, 980, 320, 140, -0.32, 95);
-      {
-        // Historic white RCYC Clubhouse with wraparound veranda & pitched red roof
-        const rcyc = new THREE.Mesh(new THREE.BoxGeometry(44, 12, 22), islandStoneMat);
-        rcyc.position.set(-110, 8.0, -70);
-        wardsIsland.add(rcyc);
-        const rcycRoof = new THREE.Mesh(new THREE.ConeGeometry(28, 7.5, 4), islandRedMat);
-        rcycRoof.rotation.y = Math.PI / 4;
-        rcycRoof.scale.set(1.3, 1, 0.7);
-        rcycRoof.position.set(-110, 17.5, -70);
-        wardsIsland.add(rcycRoof);
-        // Ward's Island colorful beach cottages
-        const cottageCols = [0xef4444, 0x3b82f6, 0xfacc15, 0x10b981, 0xf97316, 0xa855f7];
-        for (let ci = 0; ci < 12; ci++) {
-          const cMat = new THREE.MeshBasicMaterial({ color: cottageCols[ci % cottageCols.length], fog: false });
-          const cot = new THREE.Mesh(new THREE.BoxGeometry(10, 6.5, 9), cMat);
-          cot.position.set(20 + (ci % 6) * 26, 5.2, -55 + Math.floor(ci / 6) * 28);
-          wardsIsland.add(cot);
+          lhGroup.position.set(-180, 0, 1340);
+          centreIsland.add(lhGroup);
+          addSolid({ type: 'circle', x: -180, z: 1340, r: 5.5 });
         }
-        const wSign = signMesh(["WARD'S ISLAND • RCYC"], 6.5, 1.0, { bg: '#1e293b', fg: '#e2e8f0', borderColor: '#64748b', size: 48 });
-        wSign.material.forEach(m => { m.fog = false; });
-        wSign.position.set(45, 5.5, -125);
-        wSign.rotation.y = Math.PI;
-        wardsIsland.add(wSign);
-      }
+
+
+        // 3. East Island: Royal Canadian Yacht Club (RCYC) & Ward's Island (x = 980, z = 980)
+        const wardsIsland = addIslandMass(980, 980, 320, 140, -0.32, 95);
+        {
+          // Historic white RCYC Clubhouse with wraparound veranda & pitched red roof
+          const rcyc = new THREE.Mesh(new THREE.BoxGeometry(44, 12, 22), islandStoneMat);
+          rcyc.position.set(-110, 8.0, -70);
+          wardsIsland.add(rcyc);
+          const rcycRoof = new THREE.Mesh(new THREE.ConeGeometry(28, 7.5, 4), islandRedMat);
+          rcycRoof.rotation.y = Math.PI / 4;
+          rcycRoof.scale.set(1.3, 1, 0.7);
+          rcycRoof.position.set(-110, 17.5, -70);
+          wardsIsland.add(rcycRoof);
+          // Ward's Island colorful beach cottages
+          const cottageCols = [0xef4444, 0x3b82f6, 0xfacc15, 0x10b981, 0xf97316, 0xa855f7];
+          for (let ci = 0; ci < 12; ci++) {
+            const cMat = new THREE.MeshBasicMaterial({ color: cottageCols[ci % cottageCols.length], fog: false });
+            const cot = new THREE.Mesh(new THREE.BoxGeometry(10, 6.5, 9), cMat);
+            cot.position.set(20 + (ci % 6) * 26, 5.2, -55 + Math.floor(ci / 6) * 28);
+            wardsIsland.add(cot);
+          }
+          const wSign = signMesh(["WARD'S ISLAND • RCYC"], 6.5, 1.0, { bg: '#1e293b', fg: '#e2e8f0', borderColor: '#64748b', size: 48 });
+          wSign.material.forEach(m => { m.fog = false; });
+          wSign.position.set(45, 5.5, -125);
+          wSign.rotation.y = Math.PI;
+          wardsIsland.add(wSign);
+        }
 
         scene.add(islandsGroup);
       }
@@ -19662,21 +19723,28 @@
           if (pointInPoly(cx, cz, portSouthSpitPoly)) eastTreeSpots.push([cx, cz, 0.85 + hash(i * 3.7) * 0.65]);
         }
         if (eastTreeSpots.length) {
-          const eastTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.44, 3.8, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), eastTreeSpots.length);
-          const eastCrownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.4, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), eastTreeSpots.length);
-          const tm = new THREE.Matrix4(), tPos = new THREE.Vector3(), tQ = new THREE.Quaternion(), tScl = new THREE.Vector3(), tCol = new THREE.Color();
-          const ePal = [0x2d6a3e, 0x3a7d44, 0x1b4d32, 0x4b8f4c];
-          eastTreeSpots.forEach(([tx, tz, sc], i) => {
-            tm.compose(tPos.set(tx, 0.55 + 1.9 * sc, tz), tQ, tScl.set(sc, sc, sc));
-            eastTrunkInst.setMatrixAt(i, tm);
-            tm.compose(tPos.set(tx, 0.55 + 5.1 * sc, tz), tQ, tScl.set(sc, sc * 1.1, sc));
-            eastCrownInst.setMatrixAt(i, tm);
-            eastCrownInst.setColorAt(i, tCol.setHex(ePal[i % ePal.length]));
-          });
-          eastTrunkInst.instanceMatrix.needsUpdate = true;
-          eastCrownInst.instanceMatrix.needsUpdate = true;
-          if (eastCrownInst.instanceColor) eastCrownInst.instanceColor.needsUpdate = true;
-          eastGroup.add(eastTrunkInst, eastCrownInst);
+          if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+            const eBroad = [], ePines = [], eWillows = [];
+            eastTreeSpots.forEach(([tx, tz, sc], i) => {
+              const item = { x: tx, y: 0.55, z: tz, s: sc * 1.35, sy: sc * (1.28 + (i % 3) * 0.1), ry: (i * 1.43) % 6.28 };
+              if (i % 5 === 0) ePines.push(item);
+              else if (i % 6 === 0) eWillows.push(item);
+              else eBroad.push(item);
+            });
+            if (eBroad.length) window.FOD2_PBR.addRealisticFoliage(eastGroup, eBroad, 'broadleaf', { autumnChance: 0.12 });
+            if (ePines.length) window.FOD2_PBR.addRealisticFoliage(eastGroup, ePines, 'pine');
+            if (eWillows.length) window.FOD2_PBR.addRealisticFoliage(eastGroup, eWillows, 'willow');
+          } else {
+            const eastTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.44, 3.8, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), eastTreeSpots.length);
+            const eastCrownInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.4, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), eastTreeSpots.length);
+            const tm = new THREE.Matrix4(), tPos = new THREE.Vector3(), tQ = new THREE.Quaternion(), tScl = new THREE.Vector3(), tCol = new THREE.Color();
+            const ePal = [0x2d6a3e, 0x3a7d44, 0x1b4d32, 0x4b8f4c];
+            eastTreeSpots.forEach(([tx, tz, sc], i) => {
+              tm.compose(tPos.set(tx, 0.55 + 1.9 * sc, tz), tQ, tScl.set(sc, sc, sc)); eastTrunkInst.setMatrixAt(i, tm);
+              tm.compose(tPos.set(tx, 0.55 + 5.1 * sc, tz), tQ, tScl.set(sc, sc * 1.1, sc)); eastCrownInst.setMatrixAt(i, tm); eastCrownInst.setColorAt(i, tCol.setHex(ePal[i % ePal.length]));
+            });
+            eastGroup.add(eastTrunkInst, eastCrownInst);
+          }
         }
 
         greaterTorontoGroup.add(eastGroup);
@@ -20241,24 +20309,29 @@
           }
         }
         if (outerTrees.length) {
-          const otTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.50, 4.2, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), outerTrees.length);
-          const otCrown = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.8, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), outerTrees.length);
-          const tM = new THREE.Matrix4(), tP = new THREE.Vector3(), tQ = new THREE.Quaternion(), tS = new THREE.Vector3(), tC = new THREE.Color();
-          const tPal = [0x265c36, 0x326e41, 0x1a472a, 0x457d44, 0x5b7c3b];
-          outerTrees.forEach(([tx, tz, sc], i) => {
-            const gy = outerGroundY(tx, tz);
-            tM.compose(tP.set(tx, gy + 2.1 * sc, tz), tQ, tS.set(sc, sc, sc));
-            otTrunk.setMatrixAt(i, tM);
-            tM.compose(tP.set(tx, gy + 5.6 * sc, tz), tQ, tS.set(sc, sc * 1.15, sc));
-            otCrown.setMatrixAt(i, tM);
-            otCrown.setColorAt(i, tC.setHex(tPal[i % tPal.length]));
-          });
-          otTrunk.instanceMatrix.needsUpdate = true;
-          otCrown.instanceMatrix.needsUpdate = true;
-          if (otCrown.instanceColor) otCrown.instanceColor.needsUpdate = true;
-          otTrunk.frustumCulled = false;
-          otCrown.frustumCulled = false;
-          greaterTorontoGroup.add(otTrunk, otCrown);
+          if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+            const otBroad = [], otPines = [];
+            outerTrees.forEach(([tx, tz, sc], i) => {
+              const gy = outerGroundY(tx, tz);
+              const item = { x: tx, y: gy, z: tz, s: sc * 1.48, sy: sc * (1.42 + (i % 3) * 0.12), ry: (i * 1.61) % 6.28 };
+              if (i % 4 === 0) otPines.push(item);
+              else otBroad.push(item);
+            });
+            if (otBroad.length) window.FOD2_PBR.addRealisticFoliage(greaterTorontoGroup, otBroad, 'broadleaf', { frustumCulled: false, autumnChance: 0.16 });
+            if (otPines.length) window.FOD2_PBR.addRealisticFoliage(greaterTorontoGroup, otPines, 'pine', { frustumCulled: false });
+          } else {
+            const otTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.50, 4.2, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), outerTrees.length);
+            const otCrown = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.8, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), outerTrees.length);
+            const tM = new THREE.Matrix4(), tP = new THREE.Vector3(), tQ = new THREE.Quaternion(), tS = new THREE.Vector3(), tC = new THREE.Color();
+            const tPal = [0x265c36, 0x326e41, 0x1a472a, 0x457d44, 0x5b7c3b];
+            outerTrees.forEach(([tx, tz, sc], i) => {
+              const gy = outerGroundY(tx, tz);
+              tM.compose(tP.set(tx, gy + 2.1 * sc, tz), tQ, tS.set(sc, sc, sc)); otTrunk.setMatrixAt(i, tM);
+              tM.compose(tP.set(tx, gy + 5.6 * sc, tz), tQ, tS.set(sc, sc * 1.15, sc)); otCrown.setMatrixAt(i, tM); otCrown.setColorAt(i, tC.setHex(tPal[i % tPal.length]));
+            });
+            otTrunk.frustumCulled = false; otCrown.frustumCulled = false;
+            greaterTorontoGroup.add(otTrunk, otCrown);
+          }
         }
 
         // 8H. Downtown Parks, Art Museums, Athletic Fields & Beaches Landmarks (1 merged GeoBuilder + 2 tree layers!)
@@ -20365,23 +20438,27 @@
         pushDTParkTrees(1126, 1164, -80, -20, 12, 606);
         pushDTParkTrees(1630, 1840, -210, 15, 48, 707);
         if (dtTrees.length) {
-          const dtTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.36, 3.4, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), dtTrees.length);
-          const dtCrown = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.8, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), dtTrees.length);
-          const dm = new THREE.Matrix4(), dP = new THREE.Vector3(), dQ = new THREE.Quaternion(), dS = new THREE.Vector3(), dC = new THREE.Color();
-          const dPal = [0x246234, 0x337640, 0x1b4b2a, 0x458546];
-          dtTrees.forEach(([tx, tz, sc], i) => {
-            dm.compose(dP.set(tx, 1.7 * sc, tz), dQ, dS.set(sc, sc, sc));
-            dtTrunk.setMatrixAt(i, dm);
-            dm.compose(dP.set(tx, 4.4 * sc, tz), dQ, dS.set(sc, sc * 1.15, sc));
-            dtCrown.setMatrixAt(i, dm);
-            dtCrown.setColorAt(i, dC.setHex(dPal[i % dPal.length]));
-          });
-          dtTrunk.instanceMatrix.needsUpdate = true;
-          dtCrown.instanceMatrix.needsUpdate = true;
-          if (dtCrown.instanceColor) dtCrown.instanceColor.needsUpdate = true;
-          dtTrunk.frustumCulled = false;
-          dtCrown.frustumCulled = false;
-          greaterTorontoGroup.add(dtTrunk, dtCrown);
+          if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+            const dtBroad = [], dtPines = [];
+            dtTrees.forEach(([tx, tz, sc], i) => {
+              const item = { x: tx, y: 0.08, z: tz, s: sc * 1.32, sy: sc * (1.28 + (i % 3) * 0.1), ry: (i * 1.83) % 6.28 };
+              if (i % 5 === 0) dtPines.push(item);
+              else dtBroad.push(item);
+            });
+            if (dtBroad.length) window.FOD2_PBR.addRealisticFoliage(greaterTorontoGroup, dtBroad, 'broadleaf', { frustumCulled: false, autumnChance: 0.14 });
+            if (dtPines.length) window.FOD2_PBR.addRealisticFoliage(greaterTorontoGroup, dtPines, 'pine', { frustumCulled: false });
+          } else {
+            const dtTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.36, 3.4, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), dtTrees.length);
+            const dtCrown = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.8, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), dtTrees.length);
+            const dm = new THREE.Matrix4(), dP = new THREE.Vector3(), dQ = new THREE.Quaternion(), dS = new THREE.Vector3(), dC = new THREE.Color();
+            const dPal = [0x246234, 0x337640, 0x1b4b2a, 0x458546];
+            dtTrees.forEach(([tx, tz, sc], i) => {
+              dm.compose(dP.set(tx, 1.7 * sc, tz), dQ, dS.set(sc, sc, sc)); dtTrunk.setMatrixAt(i, dm);
+              dm.compose(dP.set(tx, 4.4 * sc, tz), dQ, dS.set(sc, sc * 1.15, sc)); dtCrown.setMatrixAt(i, dm); dtCrown.setColorAt(i, dC.setHex(dPal[i % dPal.length]));
+            });
+            dtTrunk.frustumCulled = false; dtCrown.frustumCulled = false;
+            greaterTorontoGroup.add(dtTrunk, dtCrown);
+          }
         }
       }
 
@@ -21311,7 +21388,7 @@
       return a + diff * t;
     }
 
-    updateSubwayTrain = function(dt, playerPos) {
+    updateSubwayTrain = function (dt, playerPos) {
       // Smoothly animate sliding pocket doors (open = 0.66m offset, closed = 0m)
       const targetDoor = subwayTrainState.doorsOpen ? 1.0 : 0.0;
       subwayTrainState.doorAnim += (targetDoor - subwayTrainState.doorAnim) * Math.min(1, dt * 6.5);
@@ -21324,7 +21401,7 @@
       if (subwayTrainState.isStopped) {
         // Hold train doors open at the station while the player is walking down the stairs or across the platform toward it!
         if (!subwayTrainState.hasPlayer && playerPos && playerPos.y < -1.5 &&
-            Math.abs(playerPos.x - subwayTrainState.x) < 28 && Math.abs(playerPos.z - subwayTrainState.z) < 72) {
+          Math.abs(playerPos.x - subwayTrainState.x) < 28 && Math.abs(playerPos.z - subwayTrainState.z) < 72) {
           subwayTrainState.stopTimer = Math.max(subwayTrainState.stopTimer, 3.5);
         }
         subwayTrainState.stopTimer -= dt;
@@ -21931,7 +22008,7 @@
               if (mB.total <= MIN_SUB_LEN * 2) continue;
               if (ex < mB.minx || ex > mB.maxx || ez < mB.minz || ez > mB.maxz) continue;
               if (Math.hypot(ex - B.pts[0][0], ez - B.pts[0][1]) < 3.4 ||
-                  Math.hypot(ex - B.pts[B.pts.length - 1][0], ez - B.pts[B.pts.length - 1][1]) < 3.4) continue;
+                Math.hypot(ex - B.pts[B.pts.length - 1][0], ez - B.pts[B.pts.length - 1][1]) < 3.4) continue;
               let bestDist = 2.6, bestD = -1, bestX = 0, bestZ = 0;
               for (let sj = 0; sj < B.pts.length - 1; sj++) {
                 const bx0 = B.pts[sj][0], bz0 = B.pts[sj][1], dx = B.pts[sj + 1][0] - bx0, dz = B.pts[sj + 1][1] - bz0;

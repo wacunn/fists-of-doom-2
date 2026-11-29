@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.7.0 — Photoreal Botanical Foliage Upgrade Across Ontario Place, Toronto Islands & All City Parks
+- **4 Multi-Leaf Alpha-Cutout PBR Botanical Species (`realism_v2.js`):**
+  - Expanded `FOD2_PBR` beyond street trees with 4 instanced PBR botanical builders using real bark trunks and alpha-cutout `foliage_leaf.webp` leaf clusters (with zero alpha-tested shadow overhead for locked 60 FPS on Mac & Windows):
+    1. **Deciduous Broadleaf** (Cottonwoods, Silver Maples, Oaks, Birches — with per-tree lush green & subtle golden-amber autumn variation).
+    2. **Lakeside Weeping Willows** (*Salix babylonica* — gnarled multi-fork bark trunks, overarching domes, and cascading drooping leaf frond curtains).
+    3. **Eastern White Pines** (*Pinus strobus* — tall tapered bark trunks with 5 layered feathery evergreen bough tiers, eliminating flat plastic cones).
+    4. **Leafy Understory Shrubs** (organic crossed alpha-cutout leafy bushes replacing low-poly dodecahedrons).
+- **Toronto Islands Full Botanical, Heritage Cottage, Beach & Formal Gardens Upgrade (`islands.js`):**
+  - **Botanical Foliage & Wetlands**: Replaced all legacy dodecahedron broadleaf crowns, cylinder-curtain willows, conical pines, dodecahedron shrubs, and blocky cone reeds across **Centre Island, Hanlan's Point, Ward's Island, Gibraltar Point, Algonquin Island, and Olympic Island** with the 4 instanced multi-leaf PBR species plus slender 5-blade marsh sedge tufts and tactile sand/lawn terrain micro-grain.
+  - **Heritage Cottages (Ward's & Algonquin Islands)**: Upgraded all 26 cottages with procedural horizontal painted clapboard siding, staggered cedar/slate roof shingles, PBR brick chimneys & stone foundations, textured leafy window boxes & rose arbors, sculpted 5-petal sunlit flower clusters, pointed curved cedar-strip canoes, and a clapboard/shingle **Ward's Island Cafe**.
+  - **Grand Formal Gardens & Hedge Maze**: Upgraded the **Avenue of the Islands & Parterre Gardens** with dark soil mulch + lush perennial foliage bases, sculpted 5-petal sunlit flower clusters, 6 romantic cedar & climbing-rose pergola arches along the East & West Garden Promenades, frothy gradient water-spray fountain jets, and dense leafy boxwood texture across the **William Meany Hedge Maze** and parterre hedges.
+  - **Beaches (Centre Island, Hanlan's Point, Gibraltar Point & Ward's Beach)**: Replaced blocky box dune grass with waving 5-blade coastal marram grass tufts, added 36 instanced striped scalloped beach umbrellas & colourful beach towels, 2 regulation beach volleyball courts (posts, net, court lines & ball), sun-bleached Lake Ontario driftwood, and clapboard/shingle upgrades + string lights on **South Beach Cafe & Bicycle Rental**.
+- **Ontario Place, Trillium Park, Waterfront & All Toronto Parks (`city.js`):**
+  - Upgraded **Ontario Place Forest & Trillium Park** (broadleafs, feathery white pines, shoreline weeping willows, and woodland shrubs), **Harbour Square Park** willows, **Waterfront Parks** (HTO, Little Norway, Ireland, Coronation Park & 1937 Royal Oak Avenue), **Downtown Parks** (Trinity Bellwoods, Grange, Alexandra, Moss, Sherbourne Common, Corktown Common), **East Toronto** (Biidaasige Park / Villiers Island & Tommy Thompson Park), **Outer Parks & Ravines** (High Park, Queen's Park, Don/Rosedale ravines, Scarborough Bluffs), plus **Olympic Park**, **Google Rooftop**, **New Times Square**, and **Market Wharf** planter trees.
+
 ## 2.6.0 — 1-Click Start Screen Hardware Auto-Tune Benchmark & Manual Quality Controls
 - **Start Screen `⚡ AUTO-TUNE OPTIMAL` GPU Benchmark (`index.html`, `styles.css`, `game.js`):**
   - Added a sleek Graphics & Hardware Auto-Tune strip directly on the Start Screen across all platforms (Windows, macOS, Chromebook, Linux) featuring a 1-click **`⚡ AUTO-TUNE OPTIMAL`** button, manual **`ULTRA` / `LAPTOP` / `LITE`** selector pills, and **`↺ RESET`** to restore automatic hardware defaults.

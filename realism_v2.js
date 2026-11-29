@@ -419,20 +419,20 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     const pos = [], nrm = [], uv = [], col = [], idx = [];
     const cardCenters = isLiteHW()
       ? [
-          [0.0, 4.85, 0.0, 2.75, 0.88],
-          [0.95, 4.45, 0.45, 2.45, 0.96],
-          [-0.92, 4.50, -0.45, 2.45, 0.94]
-        ]
+        [0.0, 4.85, 0.0, 2.75, 0.88],
+        [0.95, 4.45, 0.45, 2.45, 0.96],
+        [-0.92, 4.50, -0.45, 2.45, 0.94]
+      ]
       : [
-          [0.0, 4.9, 0.0, 2.60, 0.86],
-          [1.05, 4.45, 0.55, 2.35, 0.96],
-          [-1.02, 4.55, -0.52, 2.35, 0.94],
-          [0.88, 4.35, -0.92, 2.25, 0.90],
-          [-0.88, 4.40, 0.88, 2.25, 0.92],
-          [0.0, 5.80, 0.12, 2.25, 1.08],
-          [0.58, 5.35, -0.42, 2.05, 1.04],
-          [-0.58, 5.30, 0.42, 2.05, 1.02]
-        ];
+        [0.0, 4.9, 0.0, 2.60, 0.86],
+        [1.05, 4.45, 0.55, 2.35, 0.96],
+        [-1.02, 4.55, -0.52, 2.35, 0.94],
+        [0.88, 4.35, -0.92, 2.25, 0.90],
+        [-0.88, 4.40, 0.88, 2.25, 0.92],
+        [0.0, 5.80, 0.12, 2.25, 1.08],
+        [0.58, 5.35, -0.42, 2.05, 1.04],
+        [-0.58, 5.30, 0.42, 2.05, 1.02]
+      ];
     function addCard(cx, cy, cz, size, yaw, pitch, shade) {
       const half = size * 0.5;
       const cyw = Math.cos(yaw), syw = Math.sin(yaw);
@@ -489,23 +489,232 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     return { trunkGeo, trunkMat, canopyGeo, canopyMat };
   }
 
-  let _sharedParkTreeRes = null;
-  function addRealisticParkTrees(parent, items) {
-    if (!parent || !items || !items.length) return false;
-    if (!_sharedParkTreeRes) _sharedParkTreeRes = buildRealisticTreeResources();
-    const res = _sharedParkTreeRes;
-    const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, items.length);
-    const canopies = new THREE.InstancedMesh(res.canopyGeo, res.canopyMat, items.length);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    items.forEach((it, idx) => {
-      const s = it.s || 1.15;
-      q.setFromAxisAngle(up, it.ry !== undefined ? it.ry : ((idx * 2.17) % 6.28));
-      m4.compose(pos.set(it.x, it.y || 0, it.z), q, sc.set(s, s * (0.95 + (idx % 3) * 0.08), s));
-      trunks.setMatrixAt(idx, m4);
-      canopies.setMatrixAt(idx, m4);
+  // ---------- 4B. Botanical Species Builders: Weeping Willow, Eastern White Pine & Leafy Shrub ----------
+  function makeLeafCardBuilder(normCenterY) {
+    const pos = [], nrm = [], uv = [], col = [], idx = [];
+    function addCard(cx, cy, cz, w, h, yaw, pitch, shade) {
+      const hw = w * 0.5, hh = h * 0.5;
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const corners = [
+        [-hw, -hh, 0, 0, 0],
+        [hw, -hh, 0, 1, 0],
+        [hw, hh, 0, 1, 1],
+        [-hw, hh, 0, 0, 1]
+      ];
+      const base = pos.length / 3;
+      for (let i = 0; i < 4; i++) {
+        const lx = corners[i][0], ly = corners[i][1];
+        const y1 = ly * cp, z1 = ly * sp;
+        const wx = cx + lx * cyw + z1 * syw;
+        const wy = cy + y1;
+        const wz = cz - lx * syw + z1 * cyw;
+        pos.push(wx, wy, wz);
+        const nx = wx, ny = (wy - normCenterY) * 0.8 + 0.55, nz = wz;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nrm.push(nx / nl, ny / nl, nz / nl);
+        uv.push(corners[i][3], corners[i][4]);
+        const vShade = shade * (0.86 + corners[i][4] * 0.24);
+        col.push(vShade, vShade, vShade);
+      }
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    function build() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx);
+      g.computeBoundingSphere();
+      return g;
+    }
+    return { addCard, build };
+  }
+
+  function buildRealisticWillowResources() {
+    const baseRes = _sharedFoliageRes.broadleaf || (_sharedFoliageRes.broadleaf = buildRealisticTreeResources());
+    const parts = [];
+    const mainTrunk = new THREE.CylinderGeometry(0.18, 0.30, 3.5, 8, 2);
+    mainTrunk.translate(0, 1.75, 0);
+    mainTrunk.rotateZ(0.07);
+    parts.push(mainTrunk);
+    [
+      [0.65, 3.5, 0.25, 0.08, 0.14, 2.0, 0.32, 0, -0.78],
+      [-0.62, 3.6, -0.22, 0.08, 0.14, 1.9, -0.28, 0, 0.74],
+      [0.12, 3.55, -0.64, 0.07, 0.13, 1.95, -0.76, 0, -0.15],
+      [-0.14, 3.45, 0.62, 0.07, 0.13, 1.85, 0.74, 0, 0.18]
+    ].forEach(([x, y, z, rt, rb, h, rx, ry, rz]) => {
+      const b = new THREE.CylinderGeometry(rt, rb, h, 6, 1);
+      b.rotateX(rx); b.rotateY(ry); b.rotateZ(rz);
+      b.translate(x, y, z);
+      parts.push(b);
     });
-    parent.add(trunks, canopies);
-    return true;
+    const trunkGeo = mergeSimpleGeos(parts);
+
+    const cb = makeLeafCardBuilder(4.2);
+    // Broad overarching willow crown dome
+    const domePts = isLiteHW()
+      ? [[0, 5.2, 0, 3.2], [1.2, 4.7, 0.6, 2.6], [-1.2, 4.8, -0.6, 2.6]]
+      : [[0, 5.4, 0, 3.1], [1.35, 4.9, 0.65, 2.55], [-1.35, 4.95, -0.65, 2.55], [0.7, 4.8, -1.25, 2.45], [-0.7, 4.85, 1.25, 2.45], [0, 6.1, 0, 2.5]];
+    domePts.forEach(([cx, cy, cz, sz], i) => {
+      const a = i * 1.1;
+      cb.addCard(cx, cy, cz, sz, sz * 0.9, a, 0.25, 0.96);
+      cb.addCard(cx, cy, cz, sz * 0.95, sz * 0.88, a + 1.57, -0.25, 0.92);
+    });
+    // Cascading drooping willow frond curtains hanging gracefully toward the ground/lake!
+    const nFronds = isLiteHW() ? 7 : 13;
+    for (let i = 0; i < nFronds; i++) {
+      const ang = (i / nFronds) * Math.PI * 2 + (i % 2) * 0.14;
+      const r = 1.75 + (i % 3) * 0.32;
+      const fx = Math.cos(ang) * r;
+      const fz = Math.sin(ang) * r;
+      const fy = 2.85 + (i % 2) * 0.35;
+      const fh = 3.2 + (i % 3) * 0.4;
+      const fw = 1.55 + (i % 2) * 0.25;
+      cb.addCard(fx, fy, fz, fw, fh, -ang + 0.38, -0.14, 0.90 + (i % 3) * 0.05);
+      if (!isLiteHW() && i % 2 === 0) {
+        cb.addCard(fx * 0.92, fy + 0.15, fz * 0.92, fw * 0.9, fh * 0.92, -ang + 1.42, -0.10, 0.88);
+      }
+    }
+    return { trunkGeo, trunkMat: baseRes.trunkMat, canopyGeo: cb.build(), canopyMat: baseRes.canopyMat };
+  }
+
+  function buildRealisticPineResources() {
+    const baseRes = _sharedFoliageRes.broadleaf || (_sharedFoliageRes.broadleaf = buildRealisticTreeResources());
+    const parts = [];
+    const mainTrunk = new THREE.CylinderGeometry(0.06, 0.22, 7.6, 7, 2);
+    mainTrunk.translate(0, 3.8, 0);
+    parts.push(mainTrunk);
+    [
+      [0.42, 3.1, 0.15, 0.04, 0.08, 1.3, 0.2, 0, -1.15],
+      [-0.40, 3.4, -0.18, 0.04, 0.08, 1.25, -0.2, 0, 1.15],
+      [0.10, 4.4, -0.36, 0.035, 0.07, 1.1, -1.15, 0, -0.1],
+      [-0.12, 4.7, 0.34, 0.035, 0.07, 1.05, 1.12, 0, 0.12]
+    ].forEach(([x, y, z, rt, rb, h, rx, ry, rz]) => {
+      const b = new THREE.CylinderGeometry(rt, rb, h, 5, 1);
+      b.rotateX(rx); b.rotateY(ry); b.rotateZ(rz);
+      b.translate(x, y, z);
+      parts.push(b);
+    });
+    const trunkGeo = mergeSimpleGeos(parts);
+
+    const cb = makeLeafCardBuilder(5.2);
+    // Tiered feathery Eastern White Pine / Spruce boughs tapering naturally to the leader
+    const tiers = isLiteHW()
+      ? [
+        { y: 2.9, r: 1.70, w: 2.95, h: 2.20, n: 5, sh: 0.78 },
+        { y: 5.0, r: 1.18, w: 2.45, h: 1.95, n: 4, sh: 0.92 },
+        { y: 7.1, r: 0.48, w: 1.85, h: 2.00, n: 3, sh: 1.06 }
+      ]
+      : [
+        { y: 2.5, r: 1.85, w: 2.90, h: 2.15, n: 6, sh: 0.76 },
+        { y: 3.9, r: 1.55, w: 2.65, h: 2.00, n: 5, sh: 0.84 },
+        { y: 5.3, r: 1.18, w: 2.35, h: 1.85, n: 5, sh: 0.94 },
+        { y: 6.7, r: 0.72, w: 1.95, h: 1.75, n: 4, sh: 1.02 },
+        { y: 8.0, r: 0.25, w: 1.55, h: 1.90, n: 3, sh: 1.10 }
+      ];
+    tiers.forEach((tr, ti) => {
+      for (let i = 0; i < tr.n; i++) {
+        const ang = (i / tr.n) * Math.PI * 2 + ti * 0.65;
+        const bx = Math.cos(ang) * tr.r;
+        const bz = Math.sin(ang) * tr.r;
+        cb.addCard(bx, tr.y, bz, tr.w, tr.h, -ang + Math.PI * 0.5, 0.48, tr.sh);
+        if (!isLiteHW() && i % 2 === 0) {
+          cb.addCard(bx * 0.55, tr.y + 0.35, bz * 0.55, tr.w * 0.9, tr.h * 0.9, -ang, -0.35, tr.sh * 0.96);
+        }
+      }
+    });
+    return { trunkGeo, trunkMat: baseRes.trunkMat, canopyGeo: cb.build(), canopyMat: baseRes.canopyMat };
+  }
+
+  function buildRealisticShrubResources() {
+    const baseRes = _sharedFoliageRes.broadleaf || (_sharedFoliageRes.broadleaf = buildRealisticTreeResources());
+    const cb = makeLeafCardBuilder(0.75);
+    const pts = isLiteHW()
+      ? [[0, 0.72, 0, 1.8], [0.55, 0.55, 0.35, 1.35], [-0.55, 0.58, -0.35, 1.35]]
+      : [[0, 0.78, 0, 1.85], [0.62, 0.58, 0.38, 1.4], [-0.60, 0.60, -0.38, 1.4], [0.42, 0.54, -0.58, 1.3], [-0.42, 0.56, 0.58, 1.3]];
+    pts.forEach(([cx, cy, cz, sz], i) => {
+      const a = i * 1.23;
+      cb.addCard(cx, cy, cz, sz, sz * 0.82, a, 0.26, 0.94);
+      cb.addCard(cx, cy, cz, sz * 0.92, sz * 0.80, a + 1.55, -0.24, 0.90);
+    });
+    return { trunkGeo: null, trunkMat: null, canopyGeo: cb.build(), canopyMat: baseRes.canopyMat };
+  }
+
+  const _sharedFoliageRes = {};
+  function getFoliageResources(kind) {
+    const k = (kind === 'willow' || kind === 'pine' || kind === 'shrub') ? kind : 'broadleaf';
+    if (!_sharedFoliageRes[k]) {
+      if (k === 'willow') _sharedFoliageRes[k] = buildRealisticWillowResources();
+      else if (k === 'pine') _sharedFoliageRes[k] = buildRealisticPineResources();
+      else if (k === 'shrub') _sharedFoliageRes[k] = buildRealisticShrubResources();
+      else _sharedFoliageRes[k] = buildRealisticTreeResources();
+    }
+    return _sharedFoliageRes[k];
+  }
+
+  function addRealisticFoliage(parent, items, kind, opts) {
+    if (!parent || !items || !items.length) return null;
+    const k = (kind === 'willow' || kind === 'pine' || kind === 'shrub') ? kind : 'broadleaf';
+    const res = getFoliageResources(k);
+    const o = opts || {};
+    const trunks = res.trunkGeo ? new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, items.length) : null;
+    const canopies = new THREE.InstancedMesh(res.canopyGeo, res.canopyMat, items.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+
+    items.forEach((it, idx) => {
+      const s = it.s || 1.1;
+      const sy = it.sy || (s * (0.94 + (idx % 4) * 0.05));
+      q.setFromAxisAngle(up, it.ry !== undefined ? it.ry : ((idx * 2.17) % 6.28));
+      m4.compose(pos.set(it.x, it.y || 0, it.z), q, sc.set(s, sy, s));
+      if (trunks) trunks.setMatrixAt(idx, m4);
+      canopies.setMatrixAt(idx, m4);
+
+      if (it.color !== undefined && it.color !== null) {
+        // Gentle luminance lift so supplied hex tints multiply cleanly over foliage_leaf.webp!
+        col.setHex(it.color);
+        col.lerp(new THREE.Color(0xffffff), 0.36);
+      } else if (k === 'willow') {
+        const h = 0.21 + ((idx * 0.037) % 0.05);
+        col.setHSL(h, 0.26, 0.88 + (idx % 3) * 0.04);
+      } else if (k === 'pine') {
+        const h = 0.35 + ((idx * 0.029) % 0.05);
+        col.setHSL(h, 0.24, 0.64 + (idx % 3) * 0.06);
+      } else if (k === 'shrub') {
+        const h = 0.24 + ((idx * 0.041) % 0.08);
+        col.setHSL(h, 0.22, 0.78 + (idx % 4) * 0.05);
+      } else {
+        // Broadleaf: lush Toronto maple/oak/cottonwood greens with ~12% golden-amber sunlit leaves
+        if (o.autumnChance && ((idx * 73) % 100) < o.autumnChance * 100) {
+          col.setHSL(0.09 + ((idx * 0.017) % 0.04), 0.45, 0.78);
+        } else {
+          const h = 0.24 + ((idx * 0.031) % 0.09);
+          col.setHSL(h, 0.16 + (idx % 3) * 0.05, 0.80 + (idx % 4) * 0.05);
+        }
+      }
+      canopies.setColorAt(idx, col);
+    });
+
+    if (trunks) {
+      trunks.instanceMatrix.needsUpdate = true;
+      trunks.castShadow = !isReducedPbr() && !!o.castTrunkShadow;
+      if (o.frustumCulled === false) trunks.frustumCulled = false;
+    }
+    canopies.instanceMatrix.needsUpdate = true;
+    if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+    canopies.castShadow = false; // never shadow-cast alpha-cutout foliage (keeps 60 FPS!)
+    canopies.receiveShadow = !isReducedPbr();
+    if (o.frustumCulled === false) canopies.frustumCulled = false;
+    if (o.name) canopies.name = o.name;
+
+    if (trunks) parent.add(trunks, canopies);
+    else parent.add(canopies);
+    return { trunks, canopies };
+  }
+
+  function addRealisticParkTrees(parent, items, opts) {
+    return !!addRealisticFoliage(parent, items, 'broadleaf', opts);
   }
 
   // ---------- Geometry Utility: Merge & Parametric Anatomical Loft Builder ----------
@@ -1293,6 +1502,11 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     makePbrStorefrontMaterial,
     makePbrGroundMaterial,
     buildRealisticTreeResources,
+    buildRealisticWillowResources,
+    buildRealisticPineResources,
+    buildRealisticShrubResources,
+    getFoliageResources,
+    addRealisticFoliage,
     addRealisticParkTrees,
     buildTorontoStreetProps,
     getCharacterGeos,
