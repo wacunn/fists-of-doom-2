@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.10.0 — Full Toronto City Walkthrough Polish (Historic Masonry, 3D TORONTO Sign, Chinatown, Sugar Beach, Berczy Park, Trinity Bellwoods, Grange Park & Music Garden)
+- **Historic Masonry & Architectural Facade Scale Fix (`city.js`):**
+  - Re-authored `makeSandstoneRomanesqueTexture`, `makeHistoricBrickTexture`, and `makeGothicStoneTexture` with realistic architectural proportions (3 properly scaled tall Romanesque/Victorian/Gothic arched windows per tile instead of overly tiled microscopic grids) and authentic warm buff-grey Gothic limestone on **St. Michael's Cathedral Basilica** & **Metropolitan United Church**, dramatically improving **Old City Hall**, **Massey Hall**, **Ed Mirvish Theatre**, **Hudson's Bay**, and **Chinatown**.
+- **Nathan Phillips Square Freestanding 3D `TORONTO` Sign (`city.js`):**
+  - Replaced the solid black monolith sign boxes with sculpted open-air 3D illuminated `T O R O N T O` letters framed in white aluminum on a concrete plinth, flanked by circular Maple Leaf & Indigenous Medicine Wheel medallions.
+- **Chinatown (`Spadina & Dundas`) Upgrade (`city.js`):**
+  - Replaced oversized glowing spheres with authentic sculpted crimson-silk Chinese lanterns with gold end-caps, hanging arms & gold tassels; upgraded Chinatown storefronts with warm illuminated ground-floor shop windows, dark-jade sloped pagoda eaves, and properly oriented bilingual street signs.
+- **Sugar Beach & HTO Park Upgrade (`city.js`):**
+  - Replaced flat white sand and giant candy-cane spheres with warm golden-cream textured fine beach sand, granite curbs, 14 vibrant candy-pink fiberglass beach umbrellas with crisp white Muskoka/Adirondack chairs, and subtle sculpted Canadian Shield granite bedrock outcrops.
+- **Unburied Park Lawns & Upgraded Downtown Parks (`city.js`):**
+  - Raised **Berczy Park** (unburying the green lawns & Claude Cormier 27-Dog Fountain plaza), **David Pecaut Square**, and **Toronto Music Garden** cleanly above the concrete sidewalk slab; relocated the obstructing Music Garden sign & lamp clear of the Copper Music Pavilion sightline.
+  - Replaced flat mint-green untextured slabs at **Trinity Bellwoods Park** and **Grange Park** with photographic PBR grass turf, crushed-granite pathways, grassy berms, tennis courts with nets, park benches, Grange Park's circular wading pool, and Henry Moore's bronze *Large Two Forms* sculpture, plus accurate `PARK_ZONES` HUD names for **Trinity Bellwoods Park**, **Grange Park**, and **Sugar Beach**.
+
 ## 2.9.0 — Authentic Yonge-Dundas & Eaton Centre, Harbour Square Park, Roundhouse Park, Exterior CN Tower EdgeWalk & Calm Realistic Traffic
 - **Yonge-Dundas Square (Sankofa Square) & CF Toronto Eaton Centre Rebuild (`city.js`):**
   - Corrected the north-south layout across Dundas Street so **Yonge-Dundas Square** sits cleanly on the authentic SE corner (zero road overlap), **10 Dundas East (The Tenor / Cineplex)** sits on the NE corner overlooking the square, **TMU Student Learning Centre & Gould St** sit north of 10 Dundas East, and a brick heritage corner + curved billboard tower anchors the NW corner.

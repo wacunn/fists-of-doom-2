@@ -9161,10 +9161,12 @@
       const dpsPlazaPoly = [
         [-358, -315], [-258, -315], [-258, -225], [-358, -225]
       ];
-      const dpsPlazaMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
+      const dpsPlazaMatBase = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
         color: 0xc8cdd5, roughness: 0.8
       });
-      const dpsPlazaMesh = new THREE.Mesh(capGeo(dpsPlazaPoly, () => 0.020), dpsPlazaMat);
+      const dpsPlazaMat = dpsPlazaMatBase.clone ? dpsPlazaMatBase.clone() : dpsPlazaMatBase;
+      dpsPlazaMat.polygonOffset = true; dpsPlazaMat.polygonOffsetFactor = -1; dpsPlazaMat.polygonOffsetUnits = -1;
+      const dpsPlazaMesh = new THREE.Mesh(capGeo(dpsPlazaPoly, () => 0.12), dpsPlazaMat);
       dpsPlazaMesh.receiveShadow = true;
       dpsGrp.add(dpsPlazaMesh);
 
@@ -9172,10 +9174,12 @@
       const dpsLawnPoly = [
         [-338, -298], [-278, -298], [-278, -242], [-338, -242]
       ];
-      const dpsTurfMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
+      const dpsTurfMatBase = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
         color: 0x224d1a, roughness: 0.95
       });
-      const dpsLawnMesh = new THREE.Mesh(capGeo(dpsLawnPoly, () => 0.030), dpsTurfMat);
+      const dpsTurfMat = dpsTurfMatBase.clone ? dpsTurfMatBase.clone() : dpsTurfMatBase;
+      dpsTurfMat.polygonOffset = true; dpsTurfMat.polygonOffsetFactor = -2; dpsTurfMat.polygonOffsetUnits = -2;
+      const dpsLawnMesh = new THREE.Mesh(capGeo(dpsLawnPoly, () => 0.14), dpsTurfMat);
       dpsLawnMesh.receiveShadow = true;
       dpsGrp.add(dpsLawnMesh);
       // Low architectural granite lawn border curbs so the Great Lawn edge reads crisply against the plaza
@@ -10480,14 +10484,16 @@
       {
         const berczyGrp = new THREE.Group();
 
-        // Full park turf base layer across entire parcel (strictly below car roads)
-        const bGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
+        // Full park turf base layer across entire parcel (cleanly above concrete apron!)
+        const bGrassMatBase = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({
           color: 0x234419, roughness: 0.95
         });
+        const bGrassMat = bGrassMatBase.clone ? bGrassMatBase.clone() : bGrassMatBase;
+        bGrassMat.polygonOffset = true; bGrassMat.polygonOffsetFactor = -1; bGrassMat.polygonOffsetUnits = -1;
         const fullParkPoly = [
           [608.3, -454.6], [719.0, -484.5], [726.5, -471.5], [626.3, -394.4]
         ];
-        const bGrassMesh = new THREE.Mesh(capGeo(fullParkPoly, () => 0.020), bGrassMat);
+        const bGrassMesh = new THREE.Mesh(capGeo(fullParkPoly, () => 0.13), bGrassMat);
         bGrassMesh.receiveShadow = true;
         berczyGrp.add(bGrassMesh);
 
@@ -10495,10 +10501,12 @@
         const westPlazaPoly = [
           [608.3, -454.6], [660.0, -468.5], [660.0, -418.0], [626.3, -394.4]
         ];
-        const plazaPavingMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
+        const plazaPavingMatBase = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('sidewalk')) || new THREE.MeshStandardMaterial({
           color: 0xc8cdd5, roughness: 0.8
         });
-        const bPlazaMesh = new THREE.Mesh(capGeo(westPlazaPoly, () => 0.028), plazaPavingMat);
+        const plazaPavingMat = plazaPavingMatBase.clone ? plazaPavingMatBase.clone() : plazaPavingMatBase;
+        plazaPavingMat.polygonOffset = true; plazaPavingMat.polygonOffsetFactor = -2; plazaPavingMat.polygonOffsetUnits = -2;
+        const bPlazaMesh = new THREE.Mesh(capGeo(westPlazaPoly, () => 0.15), plazaPavingMat);
         bPlazaMesh.receiveShadow = true;
         berczyGrp.add(bPlazaMesh);
 
@@ -12131,58 +12139,51 @@
         const c = document.createElement('canvas');
         c.width = 512; c.height = 512;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = opts.baseColor || '#9a3412';
+        ctx.fillStyle = opts.baseColor || '#8d4327';
         ctx.fillRect(0, 0, 512, 512);
 
-        const courseH = 32;
+        // Authentic Credit Valley rust-brown & warm buff ashlar sandstone courses
+        const courseH = 24;
         for (let y = 0; y < 512; y += courseH) {
-          const isBuff = Math.sin(y * 1.5) > 0;
-          ctx.fillStyle = isBuff ? '#b45309' : '#7c2d12';
-          ctx.fillRect(0, y, 512, courseH);
-          ctx.fillStyle = '#431407';
+          const row = (y / courseH) | 0;
+          const tones = ['#964b2c', '#863f24', '#a15636', '#7b3820'];
+          const blockW = 72;
+          const xOff = (row % 2 === 0) ? 0 : (blockW >> 1);
+          for (let x = -blockW + xOff; x < 512; x += blockW) {
+            ctx.fillStyle = tones[(row * 5 + Math.abs(x) * 3) % tones.length];
+            ctx.fillRect(x + 1, y + 1, blockW - 2, courseH - 2);
+          }
+          ctx.fillStyle = 'rgba(42,18,8,0.45)';
           ctx.fillRect(0, y + courseH - 2, 512, 2);
-
-          const blockW = 64;
-          const xOff = (y / courseH) % 2 === 0 ? 0 : blockW / 2;
-          for (let x = xOff; x < 512; x += blockW) {
-            ctx.fillStyle = '#270a03';
-            ctx.fillRect(x, y, 2, courseH);
-            ctx.fillStyle = 'rgba(255,255,255,0.12)';
-            ctx.fillRect(x + 2, y, blockW - 4, 2);
-          }
         }
 
-        for (let y = 16; y < 512; y += 128) {
-          for (let x = 16; x < 512; x += 64) {
-            ctx.fillStyle = '#18181b';
-            ctx.beginPath();
-            ctx.arc(x + 16, y + 16, 12, Math.PI, 0);
-            ctx.fill();
-            ctx.fillRect(x + 4, y + 16, 24, 32);
-
-            // Carved red-brown Credit Valley sandstone voussoirs (authentic Romanesque arch ring)
-            ctx.strokeStyle = '#6f2e17';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(x + 16, y + 16, 14, Math.PI, 0);
-            ctx.stroke();
-            ctx.strokeStyle = 'rgba(214, 180, 138, 0.45)';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(x + 16, y + 16, 15.5, Math.PI, 0);
-            ctx.stroke();
-
-            ctx.fillStyle = 'rgba(30, 58, 95, 0.72)';
-            ctx.fillRect(x + 7, y + 18, 8, 12);
-            ctx.fillRect(x + 17, y + 18, 8, 12);
-            ctx.fillRect(x + 7, y + 33, 8, 12);
-            ctx.fillRect(x + 17, y + 33, 8, 12);
-          }
-        }
+        // 3 Grand Richardsonian Romanesque Arched Windows per tile (realistic architectural scale!)
+        const winCols = [44, 212, 380];
+        [52, 292].forEach(wy => {
+          // Carved stone stringcourse belt
+          ctx.fillStyle = '#b47852'; ctx.fillRect(0, wy + 168, 512, 10);
+          ctx.fillStyle = 'rgba(35,14,6,0.5)'; ctx.fillRect(0, wy + 178, 512, 4);
+          winCols.forEach(wx => {
+            // Deep recessed arched stone reveal
+            ctx.fillStyle = '#181e28';
+            ctx.beginPath(); ctx.arc(wx + 44, wy + 46, 38, Math.PI, 0); ctx.fill();
+            ctx.fillRect(wx + 6, wy + 46, 76, 118);
+            // Carved sandstone voussoir arch ring
+            ctx.strokeStyle = '#6d2e17'; ctx.lineWidth = 10;
+            ctx.beginPath(); ctx.arc(wx + 44, wy + 46, 42, Math.PI, 0); ctx.stroke();
+            ctx.strokeStyle = 'rgba(225,190,152,0.45)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(wx + 44, wy + 46, 47, Math.PI, 0); ctx.stroke();
+            // Mullioned dark-blue sky-reflective glass panes
+            ctx.fillStyle = 'rgba(36,64,98,0.72)';
+            ctx.fillRect(wx + 12, wy + 52, 28, 48); ctx.fillRect(wx + 48, wy + 52, 28, 48);
+            ctx.fillRect(wx + 12, wy + 108, 28, 48); ctx.fillRect(wx + 48, wy + 108, 28, 48);
+            ctx.fillStyle = '#c2a080'; ctx.fillRect(wx - 2, wy + 162, 92, 8);
+          });
+        });
 
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(opts.repeatX || 4, opts.repeatY || 3);
+        tex.repeat.set(opts.repeatX || 1.6, opts.repeatY || 1.2);
         return tex;
       }
 
@@ -12191,12 +12192,12 @@
         const c = document.createElement('canvas');
         c.width = 512; c.height = 512;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = opts.baseColor || '#732920';
+        ctx.fillStyle = opts.baseColor || '#732c22';
         ctx.fillRect(0, 0, 512, 512);
 
-        // Fine realistic pressed Toronto heritage brickwork (8px course, 18px stretch)
-        const brickH = 8, brickW = 18;
-        const tones = ['#7d2e22', '#6e261c', '#8a372a', '#642018', '#964232'];
+        // Realistic Toronto pressed red heritage brickwork
+        const brickH = 8, brickW = 20;
+        const tones = ['#7d3024', '#6e281d', '#88392b', '#632118', '#914232'];
         for (let y = 0; y < 512; y += brickH) {
           const row = (y / brickH) | 0;
           const xOff = (row % 2) ? 0 : (brickW >> 1);
@@ -12204,27 +12205,32 @@
             ctx.fillStyle = tones[(row * 7 + Math.abs(x) * 3) % tones.length];
             ctx.fillRect(x, y, brickW - 1.5, brickH - 1.5);
           }
-          ctx.fillStyle = 'rgba(182, 174, 162, 0.32)';
+          ctx.fillStyle = 'rgba(182, 174, 162, 0.28)';
           ctx.fillRect(0, y + brickH - 1.5, 512, 1.5);
         }
 
-        for (let y = 16; y < 512; y += 96) {
-          for (let x = 16; x < 512; x += 64) {
-            ctx.fillStyle = '#d6cfc2';
-            ctx.fillRect(x + 6, y + 6, 28, 48);
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(x + 9, y + 9, 10, 19);
-            ctx.fillRect(x + 21, y + 9, 10, 19);
-            ctx.fillRect(x + 9, y + 31, 10, 19);
-            ctx.fillRect(x + 21, y + 31, 10, 19);
-            ctx.fillStyle = '#9e9589';
-            ctx.fillRect(x + 4, y + 54, 32, 4);
-          }
-        }
+        // 3 Properly-Scaled Tall Victorian Heritage Windows per tile (NO microscopic dot grid!)
+        [46, 214, 382].forEach(wx => {
+          [44, 286].forEach(wy => {
+            // Limestone header lintel & sill
+            ctx.fillStyle = '#cfc6b6'; ctx.fillRect(wx - 4, wy - 12, 92, 14);
+            ctx.fillStyle = '#cfc6b6'; ctx.fillRect(wx - 6, wy + 158, 96, 12);
+            // Recessed dark window frame & divided lights
+            ctx.fillStyle = '#141c28'; ctx.fillRect(wx, wy, 84, 158);
+            ctx.strokeStyle = '#d6cfc2'; ctx.lineWidth = 4;
+            ctx.strokeRect(wx + 3, wy + 3, 78, 152);
+            ctx.beginPath();
+            ctx.moveTo(wx + 42, wy + 3); ctx.lineTo(wx + 42, wy + 155);
+            ctx.moveTo(wx + 3, wy + 78); ctx.lineTo(wx + 81, wy + 78);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(56,92,132,0.34)';
+            ctx.fillRect(wx + 6, wy + 6, 33, 68); ctx.fillRect(wx + 45, wy + 6, 33, 68);
+          });
+        });
 
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(opts.repeatX || 4, opts.repeatY || 3);
+        tex.repeat.set(opts.repeatX || 1.6, opts.repeatY || 1.2);
         return tex;
       }
 
@@ -12233,45 +12239,47 @@
         const c = document.createElement('canvas');
         c.width = 512; c.height = 512;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = opts.baseColor || '#94a3b8';
+        // Authentic warm Toronto buff-grey Gothic ashlar limestone (NOT cold blue-white stripes!)
+        ctx.fillStyle = opts.baseColor || '#9e9585';
         ctx.fillRect(0, 0, 512, 512);
 
-        for (let y = 0; y < 512; y += 32) {
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(0, y, 512, 2);
-          const xOff = (y / 32) % 2 === 0 ? 0 : 32;
-          for (let x = xOff; x < 512; x += 64) {
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(x, y, 2, 32);
+        const courseH = 26;
+        const stTones = ['#a49b8b', '#968d7d', '#aea595', '#8c8373'];
+        for (let y = 0; y < 512; y += courseH) {
+          const row = (y / courseH) | 0;
+          const xOff = (row % 2 === 0) ? 0 : 36;
+          for (let x = -72 + xOff; x < 512; x += 72) {
+            ctx.fillStyle = stTones[(row * 5 + Math.abs(x) * 3) % stTones.length];
+            ctx.fillRect(x + 1, y + 1, 70, courseH - 2);
           }
+          ctx.fillStyle = 'rgba(55,50,42,0.35)';
+          ctx.fillRect(0, y + courseH - 2, 512, 2);
         }
 
-        for (let y = 16; y < 512; y += 128) {
-          for (let x = 16; x < 512; x += 64) {
-            ctx.fillStyle = '#0f172a';
+        // 3 Tall Gothic Pointed Lancet Stained-Glass Windows with Stone Tracery
+        [44, 212, 380].forEach(wx => {
+          [48, 294].forEach(wy => {
+            ctx.fillStyle = '#151b26';
             ctx.beginPath();
-            ctx.moveTo(x + 6, y + 30);
-            ctx.lineTo(x + 18, y + 8);
-            ctx.lineTo(x + 30, y + 30);
-            ctx.lineTo(x + 30, y + 72);
-            ctx.lineTo(x + 6, y + 72);
+            ctx.moveTo(wx + 6, wy + 52);
+            ctx.quadraticCurveTo(wx + 12, wy + 12, wx + 44, wy);
+            ctx.quadraticCurveTo(wx + 76, wy + 12, wx + 82, wy + 52);
+            ctx.lineTo(wx + 82, wy + 168);
+            ctx.lineTo(wx + 6, wy + 168);
             ctx.closePath();
             ctx.fill();
 
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.55)';
-            ctx.fillRect(x + 9, y + 32, 8, 36);
-            ctx.fillStyle = 'rgba(59, 130, 246, 0.55)';
-            ctx.fillRect(x + 19, y + 32, 8, 36);
-          }
-        }
+            ctx.strokeStyle = '#c8bfb0'; ctx.lineWidth = 6; ctx.stroke();
+            // Subtle deep jewel-toned stained glass + stone mullion bar
+            ctx.fillStyle = 'rgba(30,64,125,0.45)'; ctx.fillRect(wx + 14, wy + 56, 26, 104);
+            ctx.fillStyle = 'rgba(153,27,27,0.42)'; ctx.fillRect(wx + 48, wy + 56, 26, 104);
+            ctx.fillStyle = '#c8bfb0'; ctx.fillRect(wx + 41, wy + 22, 6, 144);
+          });
+        });
 
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(opts.repeatX || 4, opts.repeatY || 3);
+        tex.repeat.set(opts.repeatX || 1.5, opts.repeatY || 1.15);
         return tex;
       }
 
@@ -12647,26 +12655,58 @@
           return gt;
         };
 
-        const glyphSideMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+        // Sculptural 3D Freestanding Illuminated "T O R O N T O" Sign Letters (real open-air letter geometry, NOT solid black boxes!)
+        const signFrameMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.45 });
+        const signPlinth = new THREE.Mesh(new THREE.BoxGeometry(27.5, 0.36, 1.3), concreteMat);
+        signPlinth.position.set(9.2, 0.18, 0);
+        signGroup.add(signPlinth);
+        const build3DLetter = (ch, hexColor) => {
+          const lg = new THREE.Group();
+          const glowM = new THREE.MeshBasicMaterial({ color: hexColor, toneMapped: false });
+          const bar = (w, h, x, y, rz = 0) => {
+            const shell = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.62), signFrameMat);
+            shell.position.set(x, y, 0); shell.rotation.z = rz; lg.add(shell);
+            const face = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.66), glowM);
+            face.position.set(x, y, 0); face.rotation.z = rz; lg.add(face);
+          };
+          if (ch === 'T') {
+            bar(2.1, 0.48, 0, 2.75);
+            bar(0.50, 2.65, 0, 1.32);
+          } else if (ch === 'O') {
+            const ringShell = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.32, 8, 22), signFrameMat);
+            ringShell.scale.set(0.86, 1.24, 0.9); ringShell.position.set(0, 1.56, 0); lg.add(ringShell);
+            const ringFace = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.24, 8, 22), glowM);
+            ringFace.scale.set(0.86, 1.24, 1.05); ringFace.position.set(0, 1.56, 0); lg.add(ringFace);
+          } else if (ch === 'R') {
+            bar(0.48, 2.95, -0.75, 1.52);
+            bar(1.35, 0.44, -0.08, 2.78);
+            bar(1.35, 0.44, -0.08, 1.56);
+            bar(0.46, 1.25, 0.65, 2.18);
+            bar(0.46, 1.72, 0.25, 0.78, 0.48);
+          } else if (ch === 'N') {
+            bar(0.48, 2.95, -0.82, 1.52);
+            bar(0.48, 2.95, 0.82, 1.52);
+            bar(0.44, 3.15, 0, 1.52, 0.50);
+          }
+          return lg;
+        };
         const letters = ['T', 'O', 'R', 'O', 'N', 'T', 'O'];
         const letterColors = [0x06b6d4, 0xec4899, 0xfacc15, 0x38bdf8, 0x10b981, 0x8b5cf6, 0x06b6d4];
         letters.forEach((char, idx) => {
-          const frontMat = new THREE.MeshBasicMaterial({ map: makeGlyphTex(char, letterColors[idx], false, false), toneMapped: false });
-          const lMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(2.3, 3.3, 0.85),
-            [glyphSideMat, glyphSideMat, glyphSideMat, glyphSideMat, frontMat, frontMat]
-          );
-          lMesh.position.set(idx * 3.1, 1.65, 0);
-          signGroup.add(lMesh);
+          const lGrp = build3DLetter(char, letterColors[idx]);
+          lGrp.position.set(idx * 3.0, 0.36, 0);
+          signGroup.add(lGrp);
         });
-        // Red Maple Leaf & Indigenous Medicine Wheel flanking emblems
+        // Red Maple Leaf & Indigenous Medicine Wheel flanking emblems on crisp white aluminum circular frames
         const leafFrontMat = new THREE.MeshBasicMaterial({ map: makeGlyphTex('', 0xef4444, true, false), toneMapped: false });
-        const mapleLeaf = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.3, 0.85), [glyphSideMat, glyphSideMat, glyphSideMat, glyphSideMat, leafFrontMat, leafFrontMat]);
-        mapleLeaf.position.set(letters.length * 3.1 + 0.4, 1.65, 0);
+        const mapleLeaf = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.62, 20), [signFrameMat, leafFrontMat, leafFrontMat]);
+        mapleLeaf.rotation.x = Math.PI / 2;
+        mapleLeaf.position.set(letters.length * 3.0 + 0.45, 1.85, 0);
         signGroup.add(mapleLeaf);
         const wheelFrontMat = new THREE.MeshBasicMaterial({ map: makeGlyphTex('', 0xffffff, false, true), toneMapped: false });
-        const medWheel = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.3, 0.85), [glyphSideMat, glyphSideMat, glyphSideMat, glyphSideMat, wheelFrontMat, wheelFrontMat]);
-        medWheel.position.set(-2.9, 1.65, 0);
+        const medWheel = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.62, 20), [signFrameMat, wheelFrontMat, wheelFrontMat]);
+        medWheel.rotation.x = Math.PI / 2;
+        medWheel.position.set(-2.95, 1.85, 0);
         signGroup.add(medWheel);
 
         nps.add(signGroup);
@@ -13934,39 +13974,80 @@
             lCoords.push([lx + (lz === -1050 ? 0 : side), lz + (lz === -1050 ? side : 0)]);
           });
         });
-        const ctPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.14, 4.6, 8), darkGlassMat, lCoords.length);
-        const ctLanterns = new THREE.InstancedMesh(new THREE.SphereGeometry(0.45, 12, 10), neonRedMat, lCoords.length);
-        const ctTassels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.12, 0.5, 6), goldMat, lCoords.length);
-        const lm4 = new THREE.Matrix4(), lq = new THREE.Quaternion(), lp = new THREE.Vector3(), ls1 = new THREE.Vector3(1, 1, 1), lsLan = new THREE.Vector3(1, 1.25, 1);
+        const ctLanternMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x991b1b, emissiveIntensity: 0.35, roughness: 0.55 });
+        const ctPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.10, 0.13, 5.2, 8), darkGlassMat, lCoords.length);
+        const ctArms = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.08, 0.08), darkGlassMat, lCoords.length);
+        const ctLanterns = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 12, 10), ctLanternMat, lCoords.length);
+        const ctCaps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.18, 0.10, 10), goldMat, lCoords.length * 2);
+        const ctTassels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.09, 0.42, 6), goldMat, lCoords.length);
+        const lm4 = new THREE.Matrix4(), lq = new THREE.Quaternion(), lp = new THREE.Vector3(), ls1 = new THREE.Vector3(1, 1, 1), lsLan = new THREE.Vector3(1.15, 0.92, 1.15);
         lCoords.forEach(([px, pz], idx) => {
-          lm4.compose(lp.set(px, 2.3, pz), lq, ls1); ctPosts.setMatrixAt(idx, lm4);
-          lm4.compose(lp.set(px, 4.2, pz), lq, lsLan); ctLanterns.setMatrixAt(idx, lm4);
-          lm4.compose(lp.set(px, 3.4, pz), lq, ls1); ctTassels.setMatrixAt(idx, lm4);
+          lm4.compose(lp.set(px, 2.6, pz), lq, ls1); ctPosts.setMatrixAt(idx, lm4);
+          lm4.compose(lp.set(px + 0.42, 5.15, pz), lq, ls1); ctArms.setMatrixAt(idx, lm4);
+          lm4.compose(lp.set(px + 0.78, 4.65, pz), lq, lsLan); ctLanterns.setMatrixAt(idx, lm4);
+          lm4.compose(lp.set(px + 0.78, 4.96, pz), lq, ls1); ctCaps.setMatrixAt(idx * 2, lm4);
+          lm4.compose(lp.set(px + 0.78, 4.34, pz), lq, ls1); ctCaps.setMatrixAt(idx * 2 + 1, lm4);
+          lm4.compose(lp.set(px + 0.78, 4.05, pz), lq, ls1); ctTassels.setMatrixAt(idx, lm4);
         });
-        ct.add(ctPosts, ctLanterns, ctTassels);
+        ct.add(ctPosts, ctArms, ctLanterns, ctCaps, ctTassels);
 
-        // 3. Authentic Chinatown Commercial Storefront Blocks
+        // 3. Authentic Chinatown Commercial Storefront Blocks (dark-jade sloped eaves, warm mullioned shopfronts & bilingual signs!)
+        const ctJadeMat = new THREE.MeshStandardMaterial({ color: 0x165344, roughness: 0.46, metalness: 0.22 });
+        const ctShopWinTex = (() => {
+          const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+          const ctx = c.getContext('2d');
+          // Dark bronze/charcoal commercial storefront surround
+          ctx.fillStyle = '#1f2329'; ctx.fillRect(0, 0, 256, 128);
+          // Warm interior restaurant / bakery glass bays with subtle hanging lantern glow + vertical mullions
+          for (let i = 0; i < 4; i++) {
+            const bx = 8 + i * 62;
+            const g = ctx.createLinearGradient(0, 12, 0, 108);
+            g.addColorStop(0, '#3a2b1d'); g.addColorStop(0.45, '#7c5329'); g.addColorStop(1, '#3d2817');
+            ctx.fillStyle = g; ctx.fillRect(bx, 12, 54, 92);
+            // Warm upper window signage / neon accent glow
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(254, 215, 138, 0.55)' : 'rgba(252, 165, 165, 0.42)';
+            ctx.fillRect(bx + 6, 20, 42, 14);
+            // Subtle diagonal glass reflection sheen
+            ctx.fillStyle = 'rgba(220, 235, 250, 0.16)';
+            ctx.beginPath(); ctx.moveTo(bx + 4, 12); ctx.lineTo(bx + 24, 12); ctx.lineTo(bx + 10, 104); ctx.lineTo(bx, 104); ctx.fill();
+            // Lower transom sill / stallriser tile
+            ctx.fillStyle = '#2d2420'; ctx.fillRect(bx - 2, 104, 58, 24);
+          }
+          const t = new THREE.CanvasTexture(c);
+          t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+          t.repeat.set(3, 1); t.colorSpace = THREE.SRGBColorSpace;
+          return t;
+        })();
+        const ctShopWinMat = new THREE.MeshStandardMaterial({ map: ctShopWinTex, emissiveMap: ctShopWinTex, emissive: 0xffe4b5, emissiveIntensity: 0.28, roughness: 0.28, metalness: 0.22 });
         const chinatownStores = [
-          { name: 'Swatow Restaurant (潮州汕頭飯店)', x: -558, z: -1030, w: 22, d: 24, h: 14, col: '#b91c1c' },
-          { name: 'Rol San Dim Sum (金山酒家)', x: -610, z: -1030, w: 24, d: 24, h: 15, col: '#ca8a04' },
-          { name: 'Hong Kong Island Bakery (香港餅店)', x: -558, z: -1072, w: 22, d: 24, h: 14, col: '#ea580c' },
-          { name: 'Tung Hing Bakery (東興餅家)', x: -610, z: -1072, w: 24, d: 24, h: 15, col: '#15803d' },
-          { name: 'Tong Ren Tang Chinese Herbs (同仁堂)', x: -558, z: -1098, w: 22, d: 24, h: 16, col: '#0f766e' },
-          { name: 'Lucky Moose Food Mart (吉祥超市)', x: -610, z: -1098, w: 24, d: 24, h: 15, col: '#dc2626' }
+          { name: 'Swatow Restaurant (潮州汕頭飯店)', x: -558, z: -1030, w: 22, d: 24, h: 12.5, col: '#991b1b' },
+          { name: 'Rol San Dim Sum (金山酒家)', x: -610, z: -1030, w: 24, d: 24, h: 13.5, col: '#b45309' },
+          { name: 'Hong Kong Island Bakery (香港餅店)', x: -558, z: -1072, w: 22, d: 24, h: 12.5, col: '#c2410c' },
+          { name: 'Tung Hing Bakery (東興餅家)', x: -610, z: -1072, w: 24, d: 24, h: 13.5, col: '#166534' },
+          { name: 'Tong Ren Tang Chinese Herbs (同仁堂)', x: -558, z: -1098, w: 22, d: 24, h: 14.0, col: '#0f766e' },
+          { name: 'Lucky Moose Food Mart (吉祥超市)', x: -610, z: -1098, w: 24, d: 24, h: 13.5, col: '#b91c1c' }
         ];
 
         chinatownStores.forEach(s => {
           const bldg = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, s.d), historicBrickMat);
           bldg.position.set(s.x, s.h / 2, s.z);
           ct.add(bldg);
-          // Green Pagoda Eaves
-          const eaves = new THREE.Mesh(new THREE.BoxGeometry(s.w + 1.6, 1.2, s.d + 1.6), glazedGreenMat);
-          eaves.position.set(s.x, s.h + 0.6, s.z);
-          ct.add(eaves);
-          // Storefront Bilingual Neon Sign
-          const sSign = signMesh([s.name, 'CHINATOWN TORONTO • DOWNTOWN WEST'], s.w * 0.85, 2.0, { bg: s.col, fg: '#fef08a', borderColor: '#facc15', size: 46 });
-          const faceZ = s.z > -1050 ? s.z - s.d / 2 - 0.2 : s.z + s.d / 2 + 0.2;
-          sSign.position.set(s.x, 4.5, faceZ);
+          // Warm lit ground-floor shopfront glazing + sloped dark-jade terracotta eaves awning
+          const shopWin = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.25, 3.4, s.d + 0.25), ctShopWinMat);
+          shopWin.position.set(s.x, 1.85, s.z);
+          ct.add(shopWin);
+          const lowEave = new THREE.Mesh(new THREE.BoxGeometry(s.w + 2.2, 0.35, s.d + 2.2), ctJadeMat);
+          lowEave.position.set(s.x, 3.85, s.z);
+          ct.add(lowEave);
+          const topEave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(s.w, s.d) * 0.62, Math.max(s.w, s.d) * 0.78, 2.2, 4), ctJadeMat);
+          topEave.rotation.y = Math.PI / 4;
+          topEave.position.set(s.x, s.h + 1.1, s.z);
+          ct.add(topEave);
+          // Storefront Bilingual Sign facing Dundas St
+          const sSign = signMesh([s.name, 'CHINATOWN TORONTO'], s.w * 0.78, 1.45, { bg: s.col, fg: '#fef08a', borderColor: '#facc15', size: 44 });
+          const faceZ = s.z > -1050 ? s.z - s.d / 2 - 0.35 : s.z + s.d / 2 + 0.35;
+          sSign.position.set(s.x, 4.9, faceZ);
+          if (s.z > -1050) sSign.rotation.y = Math.PI;
           ct.add(sSign);
 
           addSolid({
@@ -16875,45 +16956,76 @@
       buildWaveDeck(-22, 524, 22, 10, -0.22, 'REES WAVEDECK');
       buildWaveDeck(-650, 622, 26, 12, -0.04, 'SPADINA WAVEDECK');
 
-      // ---------- B. HTO Park Beach (Yellow Umbrellas) & Sugar Beach (Candy-Pink Umbrellas & Striped Rocks) ----------
+      // ---------- B. HTO Park Beach (Yellow Umbrellas) & Sugar Beach (Candy-Pink Umbrellas & Sculpted Granite Outcrops) ----------
+      const fineSandTex = (() => {
+        const [sc, sctx] = canvas2(256, 256);
+        sctx.fillStyle = '#e5d4b3'; sctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 2400; i++) {
+          sctx.fillStyle = (i % 3 === 0) ? 'rgba(182,155,112,0.38)' : ((i % 2 === 0) ? 'rgba(255,248,232,0.35)' : 'rgba(154,132,98,0.28)');
+          sctx.fillRect((i * 53) % 256, (i * 97) % 256, 2, 2);
+        }
+        const st = new THREE.CanvasTexture(sc);
+        st.wrapS = st.wrapT = THREE.RepeatWrapping; st.repeat.set(6, 4);
+        if (THREE.sRGBEncoding !== undefined) st.encoding = THREE.sRGBEncoding;
+        return st;
+      })();
+      const fineBeachSandMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: fineSandTex, roughness: 0.92, metalness: 0.02 });
+      const beachCurbMat = new THREE.MeshStandardMaterial({ color: 0x9aa2ae, roughness: 0.72 });
+      const whiteChairMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.48, metalness: 0.04 });
+      const candyPinkUmbMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.36, metalness: 0.08 });
       const stripedRockTex = (() => {
         const [rc, rctx] = canvas2(256, 256);
-        for (let y = 0; y < 256; y += 32) {
-          rctx.fillStyle = ((y / 32) % 2 === 0) ? '#f472b6' : '#f8fafc';
-          rctx.fillRect(0, y, 256, 32);
+        rctx.fillStyle = '#b9aeb2'; rctx.fillRect(0, 0, 256, 256);
+        // Natural diagonal Canadian Shield granite pink-and-white bedrock strata (subtle, NOT neon candy-cane UFOs!)
+        rctx.save(); rctx.translate(128, 128); rctx.rotate(-0.35);
+        for (let y = -200; y < 200; y += 26) {
+          rctx.fillStyle = ((Math.abs(Math.floor(y / 26)) % 2) === 0) ? '#d68da6' : '#d8d4cf';
+          rctx.fillRect(-200, y, 400, 14);
+        }
+        rctx.restore();
+        for (let i = 0; i < 1200; i++) {
+          rctx.fillStyle = (i % 2 === 0) ? 'rgba(40,35,38,0.14)' : 'rgba(255,255,255,0.14)';
+          rctx.fillRect((i * 67) % 256, (i * 113) % 256, 2, 2);
         }
         const rt = new THREE.CanvasTexture(rc);
-        rt.wrapS = rt.wrapT = THREE.RepeatWrapping;
-        rt.repeat.set(2, 2);
+        rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(2, 2);
+        if (THREE.sRGBEncoding !== undefined) rt.encoding = THREE.sRGBEncoding;
         return rt;
       })();
-      const stripedRockMat = new THREE.MeshStandardMaterial({ map: stripedRockTex, roughness: 0.72 });
+      const stripedRockMat = new THREE.MeshStandardMaterial({ map: stripedRockTex, roughness: 0.86 });
 
       const buildBeach = (cx, cz, rx, rz, rotY, umbMat, umbPositions, signTitle, rockColor) => {
         const bg = new THREE.Group();
-        const sand = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.18, 20), beachSandMat);
+        const sandCurb = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.04, 0.16, 28), beachCurbMat);
+        sandCurb.scale.set(rx, 1, rz);
+        sandCurb.position.y = 0.08;
+        bg.add(sandCurb);
+        const sand = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.20, 28), fineBeachSandMat);
         sand.scale.set(rx, 1, rz);
-        sand.position.y = 0.06;
+        sand.position.y = 0.11;
+        sand.receiveShadow = true;
         bg.add(sand);
-        const poleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 8), railSteelMat, umbPositions.length);
-        const coneInst = new THREE.InstancedMesh(new THREE.ConeGeometry(1.85, 0.75, 12), umbMat, umbPositions.length);
+        const poleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.06, 2.7, 8), railSteelMat, umbPositions.length);
+        const coneInst = new THREE.InstancedMesh(new THREE.ConeGeometry(1.95, 0.65, 16), umbMat, umbPositions.length);
         const chairGB = new GeoBuilder();
         const pm4 = new THREE.Matrix4();
         umbPositions.forEach(([ux, uz], ui) => {
           pm4.makeTranslation(ux, 1.4, uz); poleInst.setMatrixAt(ui, pm4);
-          pm4.makeTranslation(ux, 2.8, uz); coneInst.setMatrixAt(ui, pm4);
-          // Tilted Muskoka beach lounger (seat + angled backrest facing Lake Ontario)
-          emitBoxToGB(chairGB, 0.72, 0.16, 0.85, ux + 0.9, 0.24, uz + 0.4, 0, -0.18);
-          emitBoxToGB(chairGB, 0.72, 0.72, 0.16, ux + 0.9, 0.52, uz + 0.02, 0, -0.48);
+          pm4.makeTranslation(ux, 2.75, uz); coneInst.setMatrixAt(ui, pm4);
+          // Crisp White Muskoka / Adirondack beach loungers flanking each umbrella
+          [-0.95, 0.95].forEach(ox => {
+            emitBoxToGB(chairGB, 0.68, 0.14, 0.85, ux + ox, 0.28, uz + 0.45, 0, -0.18);
+            emitBoxToGB(chairGB, 0.68, 0.72, 0.14, ux + ox, 0.56, uz + 0.06, 0, -0.45);
+          });
         });
-        bg.add(poleInst, coneInst, new THREE.Mesh(chairGB.build(), umbMat));
+        bg.add(poleInst, coneInst, new THREE.Mesh(chairGB.build(), whiteChairMat));
         if (rockColor) {
-          // Sugar Beach iconic pink-and-white candy-striped Canadian Shield granite boulders
-          [[-rx * 0.36, -rz * 0.26, 3.2], [rx * 0.32, -rz * 0.34, 2.4]].forEach(([bx, bz, rad], ri) => {
+          // Authentic low sculpted pink-and-white striped Muskoka granite boulders along Sugar Beach edge
+          [[-rx * 0.44, -rz * 0.48, 1.55], [rx * 0.40, -rz * 0.50, 1.35], [-rx * 0.12, -rz * 0.56, 1.15]].forEach(([bx, bz, rad], ri) => {
             const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), stripedRockMat);
-            rock.scale.set(1.75 - ri * 0.25, 0.65, 1.2);
-            rock.rotation.y = ri * 0.9;
-            rock.position.set(bx, 0.75, bz);
+            rock.scale.set(1.55, 0.52, 1.15);
+            rock.rotation.y = ri * 1.1;
+            rock.position.set(bx, 0.45, bz);
             bg.add(rock);
           });
         }
@@ -16922,7 +17034,7 @@
         scene.add(bg);
         if (signTitle) {
           const sn = Math.sin(rotY), cs = Math.cos(rotY);
-          const lz = -rz * 0.75;
+          const lz = -rz * 0.82;
           emitSignAtlas([signTitle], 3.0, 0.6, { bg: '#1c1917', fg: '#e7e5e4', borderColor: '#78716c', size: 48 }, cx + lz * sn, 1.45, cz + lz * cs, rotY);
         }
       };
@@ -16935,24 +17047,25 @@
       ], null, 0);
       // HTO Park sculpted emerald rolling dunes & cedar boardwalk between West & East bays
       {
-        const htoGrassMat = new THREE.MeshStandardMaterial({ color: 0x2d6a27, roughness: 0.94 });
+        const htoGrassMat = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({ color: 0x2d6a27, roughness: 0.94 });
         const htoDeckMat = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.82 });
         const htoGrp = new THREE.Group();
         [[-224, 568, 12, 7, 1.15], [-186, 564, 11, 6.5, 1.0], [-128, 557, 10, 6, 0.95]].forEach(([hx, hz, rx, rz, hh]) => {
           const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), htoGrassMat);
           hill.scale.set(rx, hh, rz);
-          hill.position.set(hx, 0.02, hz);
+          hill.position.set(hx, 0.08, hz);
           htoGrp.add(hill);
         });
-        const htoWalk = new THREE.Mesh(capGeo([[-238, 564], [-96, 564], [-96, 570], [-238, 570]], () => 0.08), htoDeckMat);
+        const htoWalk = new THREE.Mesh(capGeo([[-238, 564], [-96, 564], [-96, 570], [-238, 570]], () => 0.14), htoDeckMat);
         htoWalk.receiveShadow = true;
         htoGrp.add(htoWalk);
         scene.add(htoGrp);
       }
-      // Sugar Beach (11 Dockside Dr, just east of Redpath Sugar) with iconic candy-pink umbrellas
-      buildBeach(1112, 102, 24, 14, -0.35, pinkUmbMat, [
-        [-14, -2], [-6, 2], [2, -2], [10, 3], [16, -1], [-10, 6], [0, 5], [9, 6]
-      ], 'SUGAR BEACH • WATERFRONT', 0xf472b6);
+      // Sugar Beach (11 Dockside Dr, just east of Redpath Sugar) with 14 iconic vibrant candy-pink umbrellas & white Muskoka chairs
+      buildBeach(1112, 102, 26, 15, -0.35, candyPinkUmbMat, [
+        [-16, -3], [-9, 1], [-2, -3], [5, 1], [12, -3], [17, 1],
+        [-14, 5], [-7, 6], [0, 4], [7, 6], [14, 5], [-4, -7], [4, -7], [11, -7]
+      ], 'SUGAR BEACH • WATERFRONT', 0xec4899);
 
       // ---------- C. The Power Plant Contemporary Art Gallery Smokestack & Harbourfront Centre ----------
       {
@@ -17269,17 +17382,19 @@
         const flowerGoldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.85 });
         const wildFlowerMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, roughness: 0.85 });
 
-        // Base sculpted lawn bed along harbour (-608..-428, z=575..610)
+        // Base sculpted lawn bed along harbour (-608..-428, z=575..610, cleanly above concrete apron)
+        const mgLawnMat = mgGrassMat.clone ? mgGrassMat.clone() : mgGrassMat;
+        mgLawnMat.polygonOffset = true; mgLawnMat.polygonOffsetFactor = -1; mgLawnMat.polygonOffsetUnits = -1;
         const mgLawn = new THREE.Mesh(
-          capGeo([[-608, 576], [-520, 574], [-428, 575], [-428, 606], [-520, 612], [-608, 608]], () => 0.020),
-          mgGrassMat
+          capGeo([[-608, 576], [-520, 574], [-428, 575], [-428, 606], [-520, 612], [-608, 608]], () => 0.13),
+          mgLawnMat
         );
         mgLawn.receiveShadow = true;
         mgGrp.add(mgLawn);
 
         // Sinuous lakeside crushed-granite promenade walk
         const mgWalk = new THREE.Mesh(
-          capGeo([[-606, 594], [-560, 597], [-522, 588], [-482, 593], [-432, 591], [-432, 595], [-482, 597], [-522, 592], [-560, 601], [-606, 598]], () => 0.028),
+          capGeo([[-606, 594], [-560, 597], [-522, 588], [-482, 593], [-432, 591], [-432, 595], [-482, 597], [-522, 592], [-560, 601], [-606, 598]], () => 0.15),
           mgPathMat
         );
         mgWalk.receiveShadow = true;
@@ -17305,7 +17420,7 @@
         const pavX = -522, pavZ = 592;
         const pavPlaza = new THREE.Mesh(new THREE.CircleGeometry(8.2, 28), graniteMat);
         pavPlaza.rotation.x = -Math.PI / 2;
-        pavPlaza.position.set(pavX, 0.1, pavZ);
+        pavPlaza.position.set(pavX, 0.16, pavZ);
         pavPlaza.receiveShadow = true;
         mgGrp.add(pavPlaza);
         for (let k = 0; k < 6; k++) {
@@ -17354,7 +17469,7 @@
         }
 
         const mgSign = signMesh(['TORONTO MUSIC GARDEN'], 2.8, 0.58, { bg: '#1c1917', fg: '#e7e5e4', borderColor: '#78716c', size: 46 });
-        mgSign.position.set(-522, 1.45, 576.5);
+        mgSign.position.set(-538, 1.45, 577.0);
         mgSign.rotation.y = Math.PI;
         mgGrp.add(mgSign);
 
@@ -17607,7 +17722,7 @@
         [[-604, 582, 1.25, 0x2a6620], [-582, 580, 1.1, 0x3f842f], [-566, 603, 1.15, 0x5d8d2d],
         [-540, 580, 1.2, 0x2e6f22], [-504, 582, 1.15, 0x438832], [-494, 603, 1.1, 0x2a6620],
         [-466, 581, 1.2, 0x3b7f2b], [-438, 582, 1.15, 0x4d8c34], [-436, 602, 1.05, 0x2e6f22]].forEach(t => addWfTree(...t));
-        [[-600, 594], [-560, 598], [-522, 582], [-482, 594], [-442, 592]].forEach(l => addWfLamp(...l));
+        [[-600, 594], [-560, 598], [-538, 594], [-482, 594], [-442, 592]].forEach(l => addWfLamp(...l));
 
         // C. Little Norway Park & Ireland Park Royal Avenues
         [[-1236, 502, 1.2, 0x2e6f22], [-1218, 518, 1.15, 0x3a7d2c], [-1232, 552, 1.25, 0x285e1e],
@@ -21748,14 +21863,156 @@
           }
         };
         const parkGrn = [0.10, 0.25, 0.11], turfGrn = [0.08, 0.30, 0.11], walkTan = [0.36, 0.34, 0.30];
-        // 1. Trinity Bellwoods Park North Valley (continuous Queen W to Dundas W)
-        pushFlatQuad(-1755, -1595, -720, -390, 0.08, parkGrn);
-        pushFlatQuad(-1682, -1668, -715, -395, 0.10, walkTan);
-        pushFlatQuad(-1742, -1690, -640, -565, 0.11, [0.14, 0.28, 0.20]); // Tennis courts
-        // 2. Grange Park + Historic Grange Mansion & AGO Gehry Galleria Wing
-        pushFlatQuad(-618, -482, -905, -785, 0.08, parkGrn);
-        pushFlatQuad(-572, -528, -860, -825, 0.10, [0.22, 0.32, 0.36]); // Grange circular wading pool
-        pushBoxDV(-550, 0.08, -892, 34, 11, 20, [0.48, 0.20, 0.16]); // The Grange 1817 Georgian Brick Mansion
+        // 1. Trinity Bellwoods Park, Grange Park & Historic 1817 Grange Mansion — Real PBR grass turf, crushed-stone walkways, tennis courts & Georgian brick!
+        {
+          const dtGrassBase = (_hasPbrV2 && window.FOD2_PBR.makePbrGroundMaterial('grass')) || new THREE.MeshStandardMaterial({ color: 0x2c6422, roughness: 0.94 });
+          const dtGrassMat = dtGrassBase.clone ? dtGrassBase.clone() : dtGrassBase;
+          dtGrassMat.polygonOffset = true; dtGrassMat.polygonOffsetFactor = -1; dtGrassMat.polygonOffsetUnits = -1;
+          const dtPathTex = (() => {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#978e7e'; ctx.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 4200; i++) {
+              const x = (i * 73) % 256, y = (i * 139 + (i >> 3) * 19) % 256;
+              const v = 128 + ((i * 37) % 44);
+              ctx.fillStyle = `rgb(${v},${v - 7},${v - 17})`;
+              ctx.fillRect(x, y, 2, 2);
+            }
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 1); t.colorSpace = THREE.SRGBColorSpace;
+            return t;
+          })();
+          const dtPathMat = new THREE.MeshStandardMaterial({ map: dtPathTex, roughness: 0.94, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+          const dtStoneRimMat = new THREE.MeshStandardMaterial({ color: 0x9c968c, roughness: 0.86 });
+          const dtCourtMat = new THREE.MeshStandardMaterial({ color: 0x1e5c45, roughness: 0.80, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+          const dtWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+          const dtWaterMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.85 });
+          const dtBronzeMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.34, metalness: 0.84 });
+          const dtWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.78 });
+          const dtIronMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.55, metalness: 0.55 });
+          const dtSlateMat = new THREE.MeshStandardMaterial({ color: 0x333c47, roughness: 0.78 });
+          const dtGrangeBrickTex = (() => {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#7d3b2b'; ctx.fillRect(0, 0, 256, 256);
+            for (let y = 0; y < 256; y += 8) {
+              const off = (y % 16 === 0) ? 0 : 10;
+              for (let x = -10; x < 256; x += 20) {
+                const shade = ((x * 13 + y * 29) & 15) - 8;
+                ctx.fillStyle = `rgb(${128 + shade},${58 + (shade >> 1)},${42 + (shade >> 1)})`;
+                ctx.fillRect(x + off + 1, y + 1, 18, 6);
+              }
+            }
+            // Georgian 6-over-6 white-sash windows with limestone lintels
+            for (let row = 0; row < 2; row++) {
+              const wy = 24 + row * 124;
+              for (let col = 0; col < 4; col++) {
+                const wx = 18 + col * 60;
+                ctx.fillStyle = '#d6cfc2'; ctx.fillRect(wx - 3, wy - 7, 36, 8);
+                ctx.fillStyle = '#e8e2d5'; ctx.fillRect(wx - 2, wy + 76, 34, 6);
+                ctx.fillStyle = '#1b2633'; ctx.fillRect(wx, wy, 30, 76);
+                ctx.fillStyle = '#ece8df';
+                ctx.fillRect(wx, wy, 30, 3); ctx.fillRect(wx, wy + 37, 30, 3); ctx.fillRect(wx, wy + 73, 30, 3);
+                ctx.fillRect(wx, wy, 3, 76); ctx.fillRect(wx + 14, wy, 2, 76); ctx.fillRect(wx + 27, wy, 3, 76);
+              }
+            }
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); t.colorSpace = THREE.SRGBColorSpace;
+            return t;
+          })();
+          const dtGrangeBrickMat = new THREE.MeshStandardMaterial({ map: dtGrangeBrickTex, roughness: 0.86 });
+          const addParkBench = (bx, bz, rotY = 0) => {
+            const g = new THREE.Group();
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 2.2), dtWoodMat); seat.position.set(0, 0.45, 0); g.add(seat);
+            const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 2.2), dtWoodMat); back.position.set(-0.24, 0.72, 0); back.rotation.z = 0.14; g.add(back);
+            [-0.85, 0.85].forEach(lz => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.08), dtIronMat); leg.position.set(0, 0.22, lz); g.add(leg);
+            });
+            g.position.set(bx, 0.14, bz); g.rotation.y = rotY;
+            greaterTorontoGroup.add(g);
+          };
+
+          const makeTiledPlane = (w, d, mat, tileMeters = 12) => {
+            const geo = new THREE.PlaneGeometry(w, d);
+            const uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / tileMeters), uv.getY(i) * (d / tileMeters));
+            const m = new THREE.Mesh(geo, mat);
+            m.rotation.x = -Math.PI / 2;
+            return m;
+          };
+
+          // Trinity Bellwoods Park lush PBR turf + central promenade + tennis courts + dog-bowl grassy berms + benches
+          const tbLawn = makeTiledPlane(162, 332, dtGrassMat, 14);
+          tbLawn.position.set(-1675, 0.13, -555); tbLawn.receiveShadow = true;
+          greaterTorontoGroup.add(tbLawn);
+          const tbPath = makeTiledPlane(9.5, 322, dtPathMat, 8);
+          tbPath.position.set(-1675, 0.15, -555);
+          greaterTorontoGroup.add(tbPath);
+          const tbCross = makeTiledPlane(148, 5.5, dtPathMat, 8);
+          tbCross.position.set(-1675, 0.15, -540);
+          greaterTorontoGroup.add(tbCross);
+          const tbCourts = new THREE.Mesh(new THREE.PlaneGeometry(52, 74), dtCourtMat);
+          tbCourts.rotation.x = -Math.PI / 2; tbCourts.position.set(-1716, 0.16, -602);
+          greaterTorontoGroup.add(tbCourts);
+          [-624, -602, -580].forEach(cz => {
+            const net = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.95, 0.12), dtWhiteMat);
+            net.position.set(-1716, 0.62, cz); greaterTorontoGroup.add(net);
+          });
+          [[-1642, -520, 18, 22, 1.4], [-1640, -610, 16, 18, 1.2], [-1712, -470, 15, 16, 1.1]].forEach(([bx, bz, rx, rz, hh]) => {
+            const bm = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), dtGrassMat);
+            bm.scale.set(rx, hh, rz); bm.position.set(bx, 0.12, bz); greaterTorontoGroup.add(bm);
+          });
+          [-440, -490, -565, -625, -675].forEach(bz => addParkBench(-1668.5, bz, Math.PI));
+
+          // Grange Park lush PBR turf + circular wading pool + radiating paths + Henry Moore bronze sculpture + benches
+          const gpLawn = makeTiledPlane(138, 122, dtGrassMat, 14);
+          gpLawn.position.set(-550, 0.13, -845); gpLawn.receiveShadow = true;
+          greaterTorontoGroup.add(gpLawn);
+          const gpPathNS = makeTiledPlane(5.8, 118, dtPathMat, 8);
+          gpPathNS.position.set(-550, 0.15, -845);
+          greaterTorontoGroup.add(gpPathNS);
+          const gpPathEW = makeTiledPlane(134, 5.4, dtPathMat, 8);
+          gpPathEW.position.set(-550, 0.15, -842);
+          greaterTorontoGroup.add(gpPathEW);
+          const gpPoolRim = new THREE.Mesh(new THREE.TorusGeometry(10.5, 0.45, 8, 28), dtStoneRimMat);
+          gpPoolRim.rotation.x = Math.PI / 2; gpPoolRim.position.set(-550, 0.30, -842); greaterTorontoGroup.add(gpPoolRim);
+          const gpPoolWater = new THREE.Mesh(new THREE.CircleGeometry(10.2, 28), dtWaterMat);
+          gpPoolWater.rotation.x = -Math.PI / 2; gpPoolWater.position.set(-550, 0.24, -842); greaterTorontoGroup.add(gpPoolWater);
+          [-566, -534].forEach(bx => addParkBench(bx, -828, Math.PI / 2));
+          // Henry Moore "Large Two Forms" bronze sculpture in Grange Park facing AGO
+          const hm1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), dtBronzeMat);
+          hm1.scale.set(1.25, 1.35, 0.85); hm1.position.set(-532, 2.1, -866); greaterTorontoGroup.add(hm1);
+          const hm2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 1), dtBronzeMat);
+          hm2.scale.set(0.95, 1.45, 0.85); hm2.position.set(-528, 1.75, -865); greaterTorontoGroup.add(hm2);
+
+          // Historic Grange Mansion (1817) — Georgian red-brick manor house with slate hipped roof, white portico & chimneys
+          const grange = new THREE.Group();
+          grange.position.set(-550, 0.14, -892);
+          const gBody = new THREE.Mesh(new THREE.BoxGeometry(34, 10.5, 19), dtGrangeBrickMat);
+          gBody.position.set(0, 5.25, 0); grange.add(gBody);
+          const gCornice = new THREE.Mesh(new THREE.BoxGeometry(35.2, 0.65, 20.2), dtWhiteMat);
+          gCornice.position.set(0, 10.65, 0); grange.add(gCornice);
+          const gRoof = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 24.5, 4.2, 4), dtSlateMat);
+          gRoof.rotation.y = Math.PI / 4; gRoof.scale.set(1.06, 1.0, 0.62); gRoof.position.set(0, 13.0, 0); grange.add(gRoof);
+          // Classical south entrance portico facing Grange Park (+z)
+          const gPorticoTop = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.65, 4.2), dtWhiteMat);
+          gPorticoTop.position.set(0, 5.3, 11.4); grange.add(gPorticoTop);
+          [-3.8, -1.3, 1.3, 3.8].forEach(cx => {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 5.1, 10), dtWhiteMat);
+            col.position.set(cx, 2.55, 12.8); grange.add(col);
+          });
+          [-11, 11].forEach(chx => {
+            const chim = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4.0, 1.6), dtGrangeBrickMat);
+            chim.position.set(chx, 13.5, 0); grange.add(chim);
+          });
+          greaterTorontoGroup.add(grange);
+
+          // Sherbourne Common lush PBR waterfront park lawn
+          const scLawn = makeTiledPlane(48, 72, dtGrassMat, 14);
+          scLawn.position.set(1145, 0.13, -50);
+          greaterTorontoGroup.add(scLawn);
+        }
+        // 2. AGO Frank Gehry Curved Glass & Douglas-Fir Galleria Wing
         pushBoxDV(-520, 20.0, -985, 92, 8.5, 16, [0.42, 0.56, 0.68], -0.07); // AGO Gehry Dundas curved titanium/glass canopy
         pushBoxDV(-520, 22.0, -935, 86, 6.0, 12, [0.48, 0.36, 0.24], -0.07); // AGO South Galleria Douglas fir sculptural rib
         // 3. OCAD University Sharp Centre for Design ("Tabletop on Multi-Colored Legs", x: -440, z: -856)
@@ -21781,14 +22038,7 @@
         pushFlatQuad(962, 982, -892, -870, 0.10, walkTan);
         pushFlatQuad(1182, 1280, -1165, -1072, 0.09, turfGrn);
         pushFlatQuad(1229, 1233, -1162, -1075, 0.11, [0.84, 0.86, 0.88]);
-        // 6. Canada's Sugar Beach (1175..1305, 16..50: white sand, striped granite & 10 pink umbrellas) + Sherbourne Common
-        pushFlatQuad(1122, 1168, -85, -15, 0.08, parkGrn);
-        pushFlatQuad(1176, 1305, 16, 50, 0.09, [0.68, 0.66, 0.61]);
-        pushBoxDV(1212, 0.1, 30, 14, 3.2, 10, [0.76, 0.42, 0.50], 0.4); // Candy-striped pink granite outcrop
-        for (let ui = 0; ui < 10; ui++) {
-          const ux = 1190 + (ui % 5) * 23, uz = 23 + Math.floor(ui / 5) * 16;
-          pushBoxDV(ux, 2.4, uz, 4.2, 0.9, 4.2, [0.94, 0.36, 0.58], ui * 0.3);
-        }
+        // (Sugar Beach is rendered at real Jarvis/Queens Quay at x=820..955 with golden sand, Muskoka chairs & sculpted fiberglass umbrellas; Sherbourne Common lawn upgraded above!)
         // 7. Corktown Common Parkland overlooking the Don River (1620..1850, -220..+25)
         pushFlatQuad(1620, 1850, -220, 25, 0.08, parkGrn);
         pushFlatQuad(1720, 1790, -135, -35, 0.10, [0.10, 0.24, 0.30]); // Marsh pond
@@ -23067,6 +23317,9 @@
       { name: 'David Pecaut Square', x0: -362, x1: -232, z0: -315, z1: -205 },
       { name: 'Roundhouse Park', x0: -295, x1: -90, z0: 215, z1: 405 },
       { name: 'Harbour Square Park', x0: 420, x1: 655, z0: 435, z1: 565 },
+      { name: 'Trinity Bellwoods Park', x0: -1765, x1: -1585, z0: -730, z1: -380 },
+      { name: 'Grange Park', x0: -625, x1: -475, z0: -910, z1: -780 },
+      { name: 'Sugar Beach', x0: 1080, x1: 1150, z0: 78, z1: 128 },
       { name: 'Jack Layton Ferry Terminal', x0: 655, x1: 762, z0: 255, z1: 360 },
       { name: 'HTO Park', x0: -255, x1: -65, z0: 566, z1: 625 },
       { name: 'Harbourfront Centre Plaza', x0: -440, x1: -260, z0: 566, z1: 625 },
