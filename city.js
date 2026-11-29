@@ -5921,13 +5921,114 @@
       color: 0x50d4ff, roughness: 0.05, metalness: 0.82,
       transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false
     });
-    const deckFloor1Mat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.6, metalness: 0.25, side: THREE.DoubleSide }); // slate / granite
-    const deckFloor2Mat = new THREE.MeshStandardMaterial({ color: 0xd6d1c4, roughness: 0.25, metalness: 0.15 }); // polished warm terrazzo
-    const concreteCoreMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.72, metalness: 0.12 }); // solid reinforced concrete core
-    const stainlessMat = new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.2, metalness: 0.85 });
-    const woodFloorMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.45, metalness: 0.05 });
-    const burgundyCarpetMat = new THREE.MeshStandardMaterial({ color: 0x581c24, roughness: 0.88, metalness: 0.02 });
-    const whiteLinenMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.75, metalness: 0.02 });
+    // Procedural architectural interior PBR textures for the CN Tower decks & 360 Restaurant
+    function makeCnTex(size, drawFn, repX, repY) {
+      const [cv, ctx] = canvas2(size, size);
+      drawFn(ctx, size);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      if (repX || repY) t.repeat.set(repX || 1, repY || 1);
+      if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = PERF_HW ? 1 : 4;
+      return t;
+    }
+    const cnGraniteTex = makeCnTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#242b35'; ctx.fillRect(0, 0, sz, sz);
+      for (let i = 0; i < 650; i++) {
+        const v = 30 + (i * 19) % 34;
+        ctx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
+        ctx.fillRect((i * 53) % sz, (i * 97) % sz, 3, 3);
+      }
+      ctx.strokeStyle = 'rgba(12,15,20,0.65)'; ctx.lineWidth = 2;
+      for (let g = 0; g < sz; g += 64) {
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, sz); ctx.moveTo(0, g); ctx.lineTo(sz, g); ctx.stroke();
+      }
+    }, 10, 10);
+    const cnTerrazzoTex = makeCnTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#ddd7ca'; ctx.fillRect(0, 0, sz, sz);
+      const chips = ['#b8afa0', '#8d867a', '#f2ede4', '#6d665c', '#c9b896'];
+      for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = chips[i % chips.length];
+        ctx.fillRect((i * 71) % sz, (i * 113) % sz, 2 + (i % 4), 2 + ((i >> 1) % 3));
+      }
+      ctx.strokeStyle = 'rgba(180,155,105,0.45)'; ctx.lineWidth = 2;
+      for (let g = 0; g < sz; g += 128) {
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, sz); ctx.moveTo(0, g); ctx.lineTo(sz, g); ctx.stroke();
+      }
+    }, 10, 10);
+    const cnWalnutTex = makeCnTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#472c20'; ctx.fillRect(0, 0, sz, sz);
+      for (let y = 0; y < sz; y += 16) {
+        const shade = (y % 48 === 0) ? '#513325' : ((y % 32 === 0) ? '#44291e' : '#3d241a');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, y, sz, 15);
+        ctx.fillStyle = 'rgba(18,10,6,0.42)';
+        ctx.fillRect(0, y + 15, sz, 1);
+      }
+      ctx.strokeStyle = 'rgba(255,220,185,0.05)'; ctx.lineWidth = 1;
+      for (let i = 0; i < 60; i++) {
+        const gy = (i * 19) % sz;
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(sz, gy + 2); ctx.stroke();
+      }
+    }, 6, 6);
+    const cnCarpetTex = makeCnTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#5e1b24'; ctx.fillRect(0, 0, sz, sz);
+      ctx.strokeStyle = 'rgba(212,175,55,0.28)'; ctx.lineWidth = 2;
+      for (let y = 0; y < sz; y += 32) {
+        for (let x = 0; x < sz; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x + 16, y + 3); ctx.lineTo(x + 29, y + 16);
+          ctx.lineTo(x + 16, y + 29); ctx.lineTo(x + 3, y + 16);
+          ctx.closePath(); ctx.stroke();
+        }
+      }
+    }, 10, 10);
+    const cnConcreteTex = makeCnTex(256, (ctx, sz) => {
+      ctx.fillStyle = '#6c7785'; ctx.fillRect(0, 0, sz, sz);
+      for (let x = 0; x < sz; x += 16) {
+        ctx.fillStyle = (x % 32 === 0) ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+        ctx.fillRect(x, 0, 14, sz);
+      }
+      ctx.fillStyle = 'rgba(20,26,34,0.18)';
+      for (let y = 0; y < sz; y += 64) ctx.fillRect(0, y, sz, 2);
+    }, 4, 4);
+    function makeCnMuralPanel(title, line1, line2, accentHex) {
+      const [cv, ctx] = canvas2(512, 256);
+      const grad = ctx.createLinearGradient(0, 0, 512, 256);
+      grad.addColorStop(0, '#0c1322'); grad.addColorStop(1, '#182438');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = accentHex || '#38bdf8'; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 496, 240);
+      // Stylized Toronto skyline & CN Tower silhouette strip along bottom
+      ctx.fillStyle = 'rgba(56,189,248,0.16)';
+      [34, 58, 42, 76, 48, 92, 54, 150, 62, 84, 52, 70, 44].forEach((bh, bi) => {
+        ctx.fillRect(28 + bi * 36, 244 - bh, bi === 7 ? 10 : 28, bh);
+      });
+      ctx.fillStyle = accentHex || '#38bdf8';
+      ctx.font = 'bold 34px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 68);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '600 22px "Rajdhani", sans-serif';
+      ctx.fillText(line1, 256, 124);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 18px "Rajdhani", sans-serif';
+      ctx.fillText(line2, 256, 162);
+      const tex = new THREE.CanvasTexture(cv);
+      if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+      const fm = new THREE.MeshBasicMaterial({ map: tex, fog: false });
+      const bm = new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.4, metalness: 0.7 });
+      return new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.65, 0.12), [bm, bm, bm, bm, fm, bm]);
+    }
+
+    const deckFloor1Mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cnGraniteTex, roughness: 0.48, metalness: 0.22, side: THREE.DoubleSide }); // honed granite tiles
+    const deckFloor2Mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cnTerrazzoTex, roughness: 0.24, metalness: 0.14 }); // polished warm terrazzo
+    const concreteCoreMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cnConcreteTex, roughness: 0.68, metalness: 0.12 }); // board-formed concrete core
+    const stainlessMat = new THREE.MeshStandardMaterial({ color: 0xd5dee4, roughness: 0.18, metalness: 0.88 });
+    const woodFloorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cnWalnutTex, roughness: 0.42, metalness: 0.06 });
+    const burgundyCarpetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cnCarpetTex, roughness: 0.86, metalness: 0.02 });
+    const whiteLinenMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72, metalness: 0.02 });
+    const marbleBarMat = new THREE.MeshStandardMaterial({ color: 0xf1eee8, map: cnTerrazzoTex, roughness: 0.16, metalness: 0.12 });
+    const leatherDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, roughness: 0.42, metalness: 0.08 });
     const amberCandleMat = new THREE.MeshBasicMaterial({ color: 0xffb703, fog: false });
     const wineBottleMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.85 });
     const brassGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
@@ -6098,7 +6199,7 @@
     glassFloorSign.rotation.x = Math.PI / 4;
     level1Group.add(glassFloorSign);
 
-    // C) Outdoor SkyTerrace perimeter safety cable fence along r = 23.0
+    // C) Outdoor SkyTerrace perimeter safety cable fence along r = 23.0 (posts + 4 tension cables)
     const railPostGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8);
     for (let i = 0; i < 40; i++) {
       const pa = (i * Math.PI * 2) / 40;
@@ -6106,21 +6207,50 @@
       post.position.set(Math.cos(pa) * 23.0, 0.7, Math.sin(pa) * 23.0);
       level1Group.add(post);
     }
-    const railTopRing = new THREE.Mesh(new THREE.TorusGeometry(23.0, 0.06, 8, 48), chromeRailMat);
-    railTopRing.rotation.x = Math.PI / 2;
-    railTopRing.position.y = 1.4;
-    level1Group.add(railTopRing);
+    [0.38, 0.72, 1.06, 1.40].forEach((ry, ri) => {
+      const railRing = new THREE.Mesh(new THREE.TorusGeometry(23.0, ri === 3 ? 0.065 : 0.022, 6, 48), chromeRailMat);
+      railRing.rotation.x = Math.PI / 2;
+      railRing.position.y = ry;
+      level1Group.add(railRing);
+    });
 
-    // Level 1 Elevator Doorway Portal at local (3.25, 0, 5.63) facing outward toward elevator cab
+    // D) Illuminated Heritage Mural Panels around the Hexagonal Core + Curved Glass-Floor Viewing Benches
+    const f1Murals = [
+      { a: Math.PI * 0.5, t: '342m GLASS FLOOR', l1: '2.5-INCH LAMINATED STRUCTURAL GLASS', l2: 'TESTED TO SUPPORT 35 FULL-GROWN MOOSE', c: '#38bdf8' },
+      { a: Math.PI * 1.16, t: 'CN TOWER • EST. 1976', l1: '553.33 METRES • 1,815 FEET TALL', l2: 'ICON OF TORONTO & CANADIAN ENGINEERING', c: '#f59e0b' },
+      { a: Math.PI * 1.83, t: 'OUTDOOR SKYTERRACE', l1: 'FRESH LAKE ONTARIO BREEZE AT 1,122 FT', l2: 'PANORAMIC VIEWS UP TO 160 KM ON CLEAR DAYS', c: '#34d399' }
+    ];
+    f1Murals.forEach(m => {
+      const pnl = makeCnMuralPanel(m.t, m.l1, m.l2, m.c);
+      pnl.position.set(Math.cos(m.a) * 6.72, 2.25, Math.sin(m.a) * 6.72);
+      pnl.rotation.y = -m.a + Math.PI / 2;
+      level1Group.add(pnl);
+    });
+    // Sleek walnut & chrome viewing benches flanking the Glass Floor perimeter
+    [Math.PI * 0.16, Math.PI * 0.84, Math.PI * 1.35, Math.PI * 1.65].forEach(ba => {
+      const bx = Math.cos(ba) * 10.6, bz = Math.sin(ba) * 10.6;
+      const bSeat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.65), woodFloorMat);
+      bSeat.position.set(bx, 0.48, bz);
+      bSeat.rotation.y = -ba + Math.PI / 2;
+      level1Group.add(bSeat);
+      [-1.0, 1.0].forEach(ox => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.46, 0.55), chromeRailMat);
+        leg.position.set(bx + Math.sin(ba) * ox, 0.23, bz - Math.cos(ba) * ox);
+        leg.rotation.y = -ba + Math.PI / 2;
+        level1Group.add(leg);
+      });
+    });
+
+    // Level 1 Elevator Doorway Portal at r = 6.74m (cleanly outside hexagonal core)
     const f1ElevPortal = new THREE.Group();
-    f1ElevPortal.position.set(3.25, 0, 5.63);
+    f1ElevPortal.position.set(3.37, 0, 5.84);
     f1ElevPortal.rotation.y = -Math.PI / 3 + Math.PI / 2;
-    const elevFrameGeo = new THREE.BoxGeometry(3.6, 2.8, 0.25);
+    const elevFrameGeo = new THREE.BoxGeometry(3.6, 2.8, 0.22);
     const f1ElevFrame = new THREE.Mesh(elevFrameGeo, stainlessMat);
     f1ElevFrame.position.set(0, 1.4, 0);
     f1ElevPortal.add(f1ElevFrame);
     const f1Sign = makeMarqueeCanvasMesh('LEVEL 1 • 342m • GLASS FLOOR & OUTDOOR SKYTERRACE', 3.6, 0.5, '#0ea5e9');
-    f1Sign.position.set(0, 2.7, 0.15);
+    f1Sign.position.set(0, 3.08, 0.14);
     f1ElevPortal.add(f1Sign);
     level1Group.add(f1ElevPortal);
 
@@ -6128,7 +6258,7 @@
 
     // ----------------------------------------------------------------------
     // LOWER TWIN GRAND STAIRCASES (Connect Level 1: 342m to Level 2: 348m)
-    // North Staircase: a = 1.25 to 1.75 rad | South Staircase: a = 3.85 to 4.35 rad
+    // Sleek architectural terrazzo floating treads, flush cyan LED nosings & chrome balustrades
     // ----------------------------------------------------------------------
     const lowerStairArcs = [
       { startA: 1.25, endA: 1.75 },
@@ -6136,20 +6266,38 @@
     ];
     lowerStairArcs.forEach(arc => {
       const stepsCount = 12;
+      const stepR = 10.5;
       for (let s = 0; s < stepsCount; s++) {
         const t = (s + 0.5) / stepsCount;
         const sa = arc.startA + (arc.endA - arc.startA) * t;
         const sy = 342.0 + (s + 1) * (6.0 / stepsCount);
-        const stepR = 10.5;
-        const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.45, 1.2), deckFloor2Mat);
-        step.position.set(Math.cos(sa) * stepR, sy - 0.22, Math.sin(sa) * stepR);
-        step.rotation.y = -sa + Math.PI / 2;
-        tower.add(step);
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 2.35), deckFloor2Mat);
+        tread.position.set(Math.cos(sa) * stepR, sy - 0.09, Math.sin(sa) * stepR);
+        tread.rotation.y = -sa + Math.PI / 2;
+        tower.add(tread);
 
-        const stepLed = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.1), neonCyanMat);
-        stepLed.position.set(Math.cos(sa) * (stepR + 1.18), sy, Math.sin(sa) * (stepR + 1.18));
-        stepLed.rotation.y = -sa + Math.PI / 2;
-        tower.add(stepLed);
+        // Dark-steel structural spine beam underneath tread
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.24, 0.42), steelDarkMat);
+        spine.position.set(Math.cos(sa) * stepR, sy - 0.28, Math.sin(sa) * stepR);
+        spine.rotation.y = -sa + Math.PI / 2;
+        tower.add(spine);
+
+        // Flush glowing LED nosing strip along front edge of tread (skip top landing step)
+        if (s < stepsCount - 1) {
+          const stepLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 2.28), neonCyanMat);
+          const leadA = sa - ((arc.endA - arc.startA) / stepsCount) * 0.45;
+          stepLed.position.set(Math.cos(leadA) * stepR, sy + 0.015, Math.sin(leadA) * stepR);
+          stepLed.rotation.y = -leadA + Math.PI / 2;
+          tower.add(stepLed);
+        }
+        // Sleek chrome handrail stanchions on every 3rd step
+        if (s % 3 === 0 || s === stepsCount - 1) {
+          [-1.12, 1.12].forEach(ro => {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.96, 6), chromeRailMat);
+            post.position.set(Math.cos(sa) * (stepR + ro), sy + 0.48, Math.sin(sa) * (stepR + ro));
+            tower.add(post);
+          });
+        }
       }
     });
 
@@ -6172,24 +6320,83 @@
     ceilingMesh.position.y = 5.4;
     level2Group.add(ceilingMesh);
 
-    // Recessed warm LED spotlight discs on ceiling
+    // Architectural Coffered Ceiling Ribs, Glowing Cove Rings & Recessed Warm Spotlights
+    [10.2, 16.5, 22.4].forEach((cr, ci) => {
+      const cove = new THREE.Mesh(new THREE.TorusGeometry(cr, ci === 1 ? 0.14 : 0.08, 8, 48), ci === 1 ? brassGoldMat : chromeRailMat);
+      cove.rotation.x = Math.PI / 2;
+      cove.position.y = 5.32;
+      level2Group.add(cove);
+    });
+    // Inlaid brushed-brass architectural compass rings flush on terrazzo floor
+    [10.2, 19.6].forEach(fr => {
+      const fRing = new THREE.Mesh(new THREE.RingGeometry(fr - 0.07, fr + 0.07, 48), brassGoldMat);
+      fRing.rotation.x = -Math.PI / 2;
+      fRing.position.y = 0.015;
+      level2Group.add(fRing);
+    });
+    // Panoramic window-sill leaning rail around outer perimeter
+    const sillRail = new THREE.Mesh(new THREE.TorusGeometry(22.75, 0.075, 8, 48), chromeRailMat);
+    sillRail.rotation.x = Math.PI / 2;
+    sillRail.position.y = 1.05;
+    level2Group.add(sillRail);
     for (let i = 0; i < 24; i++) {
       const ca = (i * Math.PI * 2) / 24;
-      const spot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), glowingRingMat);
+      const spot = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), glowingRingMat);
       spot.rotateX(Math.PI / 2);
-      spot.position.set(Math.cos(ca) * 17.5, 5.38, Math.sin(ca) * 17.5);
+      spot.position.set(Math.cos(ca) * 17.5, 5.36, Math.sin(ca) * 17.5);
       level2Group.add(spot);
+      if (i % 2 === 0) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 16.2), steelDarkMat);
+        rib.position.set(Math.cos(ca) * 14.9, 5.28, Math.sin(ca) * 14.9);
+        rib.rotation.y = -ca + Math.PI / 2;
+        level2Group.add(rib);
+      }
     }
 
-    // Level 2 Elevator Portal
+    // LookOut Café & Souvenir Bar Kiosk (placed at a = 3.25..4.15, open & unobstructed!) + Murals + Leather Lounge Benches
+    for (let k = 0; k < 8; k++) {
+      const ka = 3.25 + (k + 0.5) * (0.90 / 8);
+      const front = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.06, 0.24), woodFloorMat);
+      front.position.set(Math.cos(ka) * 8.45, 0.53, Math.sin(ka) * 8.45);
+      front.rotation.y = -ka + Math.PI / 2;
+      level2Group.add(front);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.08, 0.85), marbleBarMat);
+      top.position.set(Math.cos(ka) * 8.28, 1.09, Math.sin(ka) * 8.28);
+      top.rotation.y = -ka + Math.PI / 2;
+      level2Group.add(top);
+    }
+    const kioskSign = makeCnMuralPanel('LOOKOUT CAFÉ & BOUTIQUE', 'ESPRESSO • MAPLE TREATS • CN TOWER SOUVENIRS', 'LEVEL 2 • 348 METRES ABOVE TORONTO', '#f59e0b');
+    kioskSign.position.set(Math.cos(3.70) * 6.76, 2.45, Math.sin(3.70) * 6.76);
+    kioskSign.rotation.y = -3.70 + Math.PI / 2;
+    level2Group.add(kioskSign);
+
+    [0.0, Math.PI * 1.48, Math.PI * 1.78].forEach((la, li) => {
+      const lx = Math.cos(la) * 8.4, lz = Math.sin(la) * 8.4;
+      const lBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 0.95), leatherDarkMat);
+      lBase.position.set(lx, 0.28, lz);
+      lBase.rotation.y = -la + Math.PI / 2;
+      level2Group.add(lBase);
+      const lBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.55, 0.22), leatherDarkMat);
+      lBack.position.set(Math.cos(la) * 8.0, 0.68, Math.sin(la) * 8.0);
+      lBack.rotation.y = -la + Math.PI / 2;
+      level2Group.add(lBack);
+      if (li === 0) {
+        const m2 = makeCnMuralPanel('360° TORONTO PANORAMA', 'LAKE ONTARIO • TORONTO ISLANDS • BAY STREET', 'USE TELESCOPES [E] AROUND THE DECK TO ZOOM', '#38bdf8');
+        m2.position.set(Math.cos(la) * 6.76, 2.4, Math.sin(la) * 6.76);
+        m2.rotation.y = -la + Math.PI / 2;
+        level2Group.add(m2);
+      }
+    });
+
+    // Level 2 Elevator Portal (cleanly outside hexagonal core)
     const f2ElevPortal = new THREE.Group();
-    f2ElevPortal.position.set(3.25, 0, 5.63);
+    f2ElevPortal.position.set(3.37, 0, 5.84);
     f2ElevPortal.rotation.y = -Math.PI / 3 + Math.PI / 2;
     const f2ElevFrame = new THREE.Mesh(elevFrameGeo, stainlessMat);
     f2ElevFrame.position.set(0, 1.4, 0);
     f2ElevPortal.add(f2ElevFrame);
     const f2Sign = makeMarqueeCanvasMesh('LEVEL 2 • 348m • MAIN 360° INDOOR LOOKOUT', 3.6, 0.5, '#f59e0b');
-    f2Sign.position.set(0, 2.7, 0.15);
+    f2Sign.position.set(0, 3.08, 0.14);
     f2ElevPortal.add(f2Sign);
     level2Group.add(f2ElevPortal);
 
@@ -6276,7 +6483,7 @@
 
     // ----------------------------------------------------------------------
     // UPPER TWIN GRAND STAIRCASES (Connect Level 2: 348m to Level 3: 354m)
-    // ENE Staircase: a = 0.45 to 0.95 rad | WSW Staircase: a = 2.45 to 2.95 rad
+    // Sleek walnut floating treads, flush warm gold LED nosings & brass balustrades
     // ----------------------------------------------------------------------
     const upperStairArcs = [
       { startA: 0.45, endA: 0.95 },
@@ -6284,20 +6491,36 @@
     ];
     upperStairArcs.forEach(arc => {
       const stepsCount = 12;
+      const stepR = 10.5;
       for (let s = 0; s < stepsCount; s++) {
         const t = (s + 0.5) / stepsCount;
         const sa = arc.startA + (arc.endA - arc.startA) * t;
         const sy = 348.0 + (s + 1) * (6.0 / stepsCount);
-        const stepR = 10.5;
-        const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.45, 1.2), woodFloorMat);
-        step.position.set(Math.cos(sa) * stepR, sy - 0.22, Math.sin(sa) * stepR);
-        step.rotation.y = -sa + Math.PI / 2;
-        tower.add(step);
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 2.35), woodFloorMat);
+        tread.position.set(Math.cos(sa) * stepR, sy - 0.10, Math.sin(sa) * stepR);
+        tread.rotation.y = -sa + Math.PI / 2;
+        tower.add(tread);
 
-        const stepLed = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.1), neonGoldMat);
-        stepLed.position.set(Math.cos(sa) * (stepR + 1.18), sy, Math.sin(sa) * (stepR + 1.18));
-        stepLed.rotation.y = -sa + Math.PI / 2;
-        tower.add(stepLed);
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.24, 0.42), steelDarkMat);
+        spine.position.set(Math.cos(sa) * stepR, sy - 0.29, Math.sin(sa) * stepR);
+        spine.rotation.y = -sa + Math.PI / 2;
+        tower.add(spine);
+
+        // Flush warm gold LED nosing strip along front edge (skip top landing step so nothing pokes above 354m floor)
+        if (s < stepsCount - 1) {
+          const stepLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 2.28), neonGoldMat);
+          const leadA = sa - ((arc.endA - arc.startA) / stepsCount) * 0.45;
+          stepLed.position.set(Math.cos(leadA) * stepR, sy + 0.01, Math.sin(leadA) * stepR);
+          stepLed.rotation.y = -leadA + Math.PI / 2;
+          tower.add(stepLed);
+        }
+        if (s % 3 === 0 || s === stepsCount - 1) {
+          [-1.12, 1.12].forEach(ro => {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.96, 6), brassGoldMat);
+            post.position.set(Math.cos(sa) * (stepR + ro), sy + 0.46, Math.sin(sa) * (stepR + ro));
+            tower.add(post);
+          });
+        }
       }
     });
 
@@ -6314,15 +6537,15 @@
     const f3Center = new THREE.Mesh(f3CenterGeo, woodFloorMat);
     level3Group.add(f3Center);
 
-    // Level 3 Elevator Portal
+    // Level 3 Elevator Portal (cleanly outside hexagonal core)
     const f3ElevPortal = new THREE.Group();
-    f3ElevPortal.position.set(3.25, 0, 5.63);
+    f3ElevPortal.position.set(3.37, 0, 5.84);
     f3ElevPortal.rotation.y = -Math.PI / 3 + Math.PI / 2;
     const f3ElevFrame = new THREE.Mesh(elevFrameGeo, brassGoldMat);
     f3ElevFrame.position.set(0, 1.4, 0);
     f3ElevPortal.add(f3ElevFrame);
     const f3Sign = makeMarqueeCanvasMesh('LEVEL 3 • 354m • 360 ROTATING RESTAURANT', 3.6, 0.5, '#f59e0b');
-    f3Sign.position.set(0, 2.7, 0.15);
+    f3Sign.position.set(0, 3.08, 0.14);
     f3ElevPortal.add(f3Sign);
     level3Group.add(f3ElevPortal);
 
@@ -6334,61 +6557,112 @@
     goldMenu.position.set(0, 1.12, -7.8);
     level3Group.add(goldMenu);
 
-    // World's Highest Wine Cellar (Curved backlit display cabinet, r = 8.6, a = 1.2 to 2.4 rad)
+    // World's Highest Wine Cellar ("9,000 BOTTLES" — Backlit amber mahogany & glass gallery facing outward!)
     const wineCellarGroup = new THREE.Group();
-    for (let w = 0; w < 12; w++) {
-      const wa = 1.25 + (w * 1.1) / 11;
-      const wx = Math.cos(wa) * 8.6;
-      const wz = Math.sin(wa) * 8.6;
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.4, 0.25), woodFloorMat);
-      shelf.position.set(wx, 1.2, wz);
-      shelf.rotation.y = -wa + Math.PI / 2;
-      wineCellarGroup.add(shelf);
+    const cellarHeader = makeMarqueeCanvasMesh("360 CELLAR IN THE SKY • 9,000 BOTTLES • WORLD'S HIGHEST", 5.2, 0.55, '#fbbf24');
+    cellarHeader.position.set(Math.cos(2.05) * 8.95, 3.12, Math.sin(2.05) * 8.95);
+    cellarHeader.rotation.y = -2.05 + Math.PI / 2;
+    wineCellarGroup.add(cellarHeader);
+    const bottleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.042, 0.046, 0.32, 8), wineBottleMat, 12 * 16);
+    {
+      const bm = new THREE.Matrix4(), bq = new THREE.Quaternion(), bp = new THREE.Vector3(), bs = new THREE.Vector3(1, 1, 1);
+      let bIdx = 0;
+      for (let w = 0; w < 12; w++) {
+        const wa = 1.45 + (w * 1.20) / 11;
+        const cwa = Math.cos(wa), swa = Math.sin(wa);
+        // Dark walnut rear wall at r = 8.48
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.82, 0.18), woodFloorMat);
+        backWall.position.set(cwa * 8.48, 1.41, swa * 8.48);
+        backWall.rotation.y = -wa + Math.PI / 2;
+        wineCellarGroup.add(backWall);
 
-      // Backlit amber glow
-      const shelfLight = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.2, 0.04), amberCandleMat);
-      shelfLight.position.set(wx, 1.2, wz);
-      shelfLight.rotation.y = -wa + Math.PI / 2;
-      wineCellarGroup.add(shelfLight);
+        // Warm backlit amber panel cleanly IN FRONT of rear wall (r = 8.61)
+        const shelfLight = new THREE.Mesh(new THREE.BoxGeometry(0.76, 2.52, 0.04), amberCandleMat);
+        shelfLight.position.set(cwa * 8.61, 1.41, swa * 8.61);
+        shelfLight.rotation.y = -wa + Math.PI / 2;
+        wineCellarGroup.add(shelfLight);
 
-      // Wine bottles
-      for (let b = 0; b < 3; b++) {
-        const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.28, 8), wineBottleMat);
-        bottle.position.set(wx + (b - 1) * 0.18 * Math.sin(wa), 0.5 + (w % 4) * 0.5, wz - (b - 1) * 0.18 * Math.cos(wa));
-        wineCellarGroup.add(bottle);
+        // Brass vertical divider mullion on outer edge (r = 8.96)
+        const div = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.82, 0.44), brassGoldMat);
+        div.position.set(cwa * 8.76 + swa * 0.44, 1.41, swa * 8.76 - cwa * 0.44);
+        div.rotation.y = -wa + Math.PI / 2;
+        wineCellarGroup.add(div);
+
+        // 4 tiers x 4 emerald wine bottles cleanly displayed IN FRONT of amber backlight (r = 8.80)
+        for (let row = 0; row < 4; row++) {
+          const ry = 0.56 + row * 0.58;
+          for (let col = 0; col < 4; col++) {
+            const lat = (col - 1.5) * 0.17;
+            bp.set(cwa * 8.80 + swa * lat, ry, swa * 8.80 - cwa * lat);
+            bm.compose(bp, bq, bs);
+            bottleInst.setMatrixAt(bIdx++, bm);
+          }
+        }
       }
+      bottleInst.instanceMatrix.needsUpdate = true;
+      wineCellarGroup.add(bottleInst);
     }
     level3Group.add(wineCellarGroup);
 
-    // Cocktail Bar Counter (Stationary hub, r = 8.6, a = -1.2 to 0.2 rad)
-    const barGeo = new THREE.CylinderGeometry(8.6, 8.6, 1.1, 16, 1, true, -1.2, 1.4);
-    const barMesh = new THREE.Mesh(barGeo, woodFloorMat);
-    barMesh.position.y = 0.55;
-    level3Group.add(barMesh);
-
-    // Bar Stools
-    for (let s = 0; s < 5; s++) {
-      const sa = -1.0 + s * 0.26;
-      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.8, 10), burgundyCarpetMat);
-      stool.position.set(Math.cos(sa) * 9.6, 0.4, Math.sin(sa) * 9.6);
-      level3Group.add(stool);
+    // Upscale Circular Cocktail Bar (Aligned walnut base + marble counter + brass footrail + 6 chrome-stemmed leather stools!)
+    for (let k = 0; k < 10; k++) {
+      const ba = -1.25 + (k + 0.5) * (1.45 / 10);
+      const bFront = new THREE.Mesh(new THREE.BoxGeometry(1.26, 1.06, 0.28), woodFloorMat);
+      bFront.position.set(Math.cos(ba) * 8.55, 0.53, Math.sin(ba) * 8.55);
+      bFront.rotation.y = -ba + Math.PI / 2;
+      level3Group.add(bFront);
+      const bTop = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.09, 0.96), marbleBarMat);
+      bTop.position.set(Math.cos(ba) * 8.42, 1.09, Math.sin(ba) * 8.42);
+      bTop.rotation.y = -ba + Math.PI / 2;
+      level3Group.add(bTop);
+      const fRail = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.06, 0.06), brassGoldMat);
+      fRail.position.set(Math.cos(ba) * 8.88, 0.24, Math.sin(ba) * 8.88);
+      fRail.rotation.y = -ba + Math.PI / 2;
+      level3Group.add(fRail);
     }
 
+    for (let s = 0; s < 6; s++) {
+      const sa = -1.08 + s * 0.23;
+      const sx = Math.cos(sa) * 9.55, sz = Math.sin(sa) * 9.55;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.18, 0.72, 8), chromeRailMat);
+      stem.position.set(sx, 0.36, sz);
+      level3Group.add(stem);
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.10, 12), leatherDarkMat);
+      cushion.position.set(sx, 0.74, sz);
+      level3Group.add(cushion);
+      const sBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.30, 0.07), leatherDarkMat);
+      sBack.position.set(sx + Math.cos(sa) * 0.20, 0.94, sz + Math.sin(sa) * 0.20);
+      sBack.rotation.y = -sa + Math.PI / 2;
+      level3Group.add(sBack);
+    }
+
+    // Gleaming Flush Brass Turntable Seam Ring separating stationary hub & revolving outer dining ring
+    const seamRing = new THREE.Mesh(new THREE.RingGeometry(11.12, 11.28, 48), brassGoldMat);
+    seamRing.rotation.x = -Math.PI / 2;
+    seamRing.position.y = 0.018;
+    level3Group.add(seamRing);
+
     // B) THE REVOLVING OUTER DINING FLOOR RING (r: 11.2 to 23.2)
-    // Revolves smoothly around the stationary core!
     const rotatingRestaurantRing = new THREE.Group();
 
-    // Floor disc in plush burgundy restaurant carpet with dark cherry wood outer border
     const f3RotateGeo = new THREE.RingGeometry(11.2, 23.2, 48);
     f3RotateGeo.rotateX(-Math.PI / 2);
     const f3RotateFloor = new THREE.Mesh(f3RotateGeo, burgundyCarpetMat);
     rotatingRestaurantRing.add(f3RotateFloor);
 
-    // 16 Dining Table Settings placed radially along the revolving ring using InstancedMesh (5 draw calls total)
-    const tableInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.2, 1.25, 0.76, 16), whiteLinenMat, 16);
-    const lampInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 8), amberCandleMat, 16);
-    const seatInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.12, 0.55), burgundyCarpetMat, 64);
-    const backInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.55, 0.08), woodFloorMat, 64);
+    // 16 Fine-Dining Table Settings (White Linen, Plates, Wine Glasses, Frosted Candle Lanterns, Rose Bud Vases & 4-Legged Armchairs!)
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.14, metalness: 0.08 });
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.06, metalness: 0.3, transparent: true, opacity: 0.65 });
+    const roseMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 });
+
+    const tableInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.18, 1.24, 0.76, 16), whiteLinenMat, 16);
+    const lampInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.065, 0.085, 0.24, 10), amberCandleMat, 16);
+    const vaseInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 8), roseMat, 16);
+    const plateInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.15, 0.025, 12), plateMat, 64);
+    const glassInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.03, 0.18, 8), crystalMat, 64);
+    const seatInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.11, 0.56), leatherDarkMat, 64);
+    const backInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.56, 0.09), woodFloorMat, 64);
+    const legInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.16, 0.42, 8), brassGoldMat, 64);
 
     const tmpInstM = new THREE.Matrix4();
     const tmpInstPos = new THREE.Vector3();
@@ -6399,27 +6673,28 @@
     let chairIdx = 0;
     for (let t = 0; t < 16; t++) {
       const ta = (t * Math.PI * 2) / 16;
-      const tr = 17.5; // mid-ring dining radius
+      const tr = 17.5;
       const tx = Math.cos(ta) * tr;
       const tz = Math.sin(ta) * tr;
       const troty = -ta + Math.PI / 2;
 
-      // Table
       tmpEuler.set(0, troty, 0);
       tmpInstQuat.setFromEuler(tmpEuler);
       tmpInstPos.set(tx, 0.38, tz);
       tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
       tableInst.setMatrixAt(t, tmpInstM);
 
-      // Lamp
-      tmpInstPos.set(tx, 0.86, tz);
+      tmpInstPos.set(tx, 0.88, tz);
       tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
       lampInst.setMatrixAt(t, tmpInstM);
 
-      // 4 Chairs around table
+      tmpInstPos.set(tx + Math.cos(ta) * 0.22, 0.86, tz + Math.sin(ta) * 0.22);
+      tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
+      vaseInst.setMatrixAt(t, tmpInstM);
+
       const chairOffsets = [
-        [0, -1.2, 0], [0, 1.2, Math.PI],
-        [-1.2, 0, -Math.PI / 2], [1.2, 0, Math.PI / 2]
+        [0, -1.24, 0], [0, 1.24, Math.PI],
+        [-1.24, 0, -Math.PI / 2], [1.24, 0, Math.PI / 2]
       ];
       chairOffsets.forEach(([cx, cz, crot]) => {
         const cosT = Math.cos(troty), sinT = Math.sin(troty);
@@ -6430,17 +6705,29 @@
         tmpEuler.set(0, chairRot, 0);
         tmpInstQuat.setFromEuler(tmpEuler);
 
-        // Seat
-        tmpInstPos.set(wcx, 0.44, wcz);
+        // Place setting on table edge in front of each chair
+        const px = tx + (cx * 0.66 * cosT + cz * 0.66 * sinT);
+        const pz = tz + (-cx * 0.66 * sinT + cz * 0.66 * cosT);
+        tmpInstPos.set(px, 0.775, pz);
+        tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
+        plateInst.setMatrixAt(chairIdx, tmpInstM);
+
+        tmpInstPos.set(px + Math.cos(chairRot) * 0.20, 0.85, pz - Math.sin(chairRot) * 0.20);
+        tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
+        glassInst.setMatrixAt(chairIdx, tmpInstM);
+
+        // Chair pedestal leg, leather seat & curved walnut back
+        tmpInstPos.set(wcx, 0.21, wcz);
+        tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
+        legInst.setMatrixAt(chairIdx, tmpInstM);
+
+        tmpInstPos.set(wcx, 0.45, wcz);
         tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
         seatInst.setMatrixAt(chairIdx, tmpInstM);
 
-        // Back
         const cosC = Math.cos(chairRot), sinC = Math.sin(chairRot);
         const bcz = -0.24;
-        const wbx = wcx + bcz * sinC;
-        const wbz = wcz + bcz * cosC;
-        tmpInstPos.set(wbx, 0.72, wbz);
+        tmpInstPos.set(wcx + bcz * sinC, 0.74, wcz + bcz * cosC);
         tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
         backInst.setMatrixAt(chairIdx, tmpInstM);
 
@@ -6448,32 +6735,50 @@
       });
     }
 
-    tableInst.instanceMatrix.needsUpdate = true;
-    lampInst.instanceMatrix.needsUpdate = true;
-    seatInst.instanceMatrix.needsUpdate = true;
-    backInst.instanceMatrix.needsUpdate = true;
-
-    rotatingRestaurantRing.add(tableInst);
-    rotatingRestaurantRing.add(lampInst);
-    rotatingRestaurantRing.add(seatInst);
-    rotatingRestaurantRing.add(backInst);
-
+    [tableInst, lampInst, vaseInst, plateInst, glassInst, seatInst, backInst, legInst].forEach(im => {
+      im.instanceMatrix.needsUpdate = true;
+      rotatingRestaurantRing.add(im);
+    });
     level3Group.add(rotatingRestaurantRing);
 
-    // Level 3 Finished Ceiling / Roof Disc at y = 358.5m (local y = 4.5m) with recessed spotlights
+    // Level 3 Architectural Coffered Acoustic Slate, Radial Walnut Beams & Brass-Ring Chandelier Ceiling
     const f3CeilingGeo = new THREE.RingGeometry(6.6, 23.2, 36);
     f3CeilingGeo.rotateX(Math.PI / 2);
     const f3Ceiling = new THREE.Mesh(f3CeilingGeo, steelDarkMat);
-    f3Ceiling.position.y = 4.5;
+    f3Ceiling.position.y = 4.55;
     level3Group.add(f3Ceiling);
+    [11.2, 17.5, 22.4].forEach((cr, ci) => {
+      const chRing = new THREE.Mesh(new THREE.TorusGeometry(cr, ci === 1 ? 0.14 : 0.08, 8, 48), brassGoldMat);
+      chRing.rotation.x = Math.PI / 2;
+      chRing.position.y = 4.44;
+      level3Group.add(chRing);
+    });
 
-    for (let i = 0; i < 24; i++) {
-      const ca = (i * Math.PI * 2) / 24;
-      const spot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), glowingRingMat);
-      spot.rotateX(Math.PI / 2);
-      spot.position.set(Math.cos(ca) * 17.5, 4.48, Math.sin(ca) * 17.5);
-      level3Group.add(spot);
+    const pBeamInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 0.22, 16.0), woodFloorMat, 16);
+    const pStemInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 6), brassGoldMat, 16);
+    const pGlobeInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 10, 8), glowingRingMat, 16);
+    for (let i = 0; i < 16; i++) {
+      const ca = (i * Math.PI * 2) / 16;
+      const sx = Math.cos(ca) * 17.5, sz = Math.sin(ca) * 17.5;
+      tmpEuler.set(0, -ca + Math.PI / 2, 0);
+      tmpInstQuat.setFromEuler(tmpEuler);
+      tmpInstPos.set(Math.cos(ca) * 14.9, 4.42, Math.sin(ca) * 14.9);
+      tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
+      pBeamInst.setMatrixAt(i, tmpInstM);
+
+      tmpInstQuat.identity();
+      tmpInstPos.set(sx, 4.18, sz);
+      tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
+      pStemInst.setMatrixAt(i, tmpInstM);
+
+      tmpInstPos.set(sx, 3.82, sz);
+      tmpInstM.compose(tmpInstPos, tmpInstQuat, tmpInstScale);
+      pGlobeInst.setMatrixAt(i, tmpInstM);
     }
+    pBeamInst.instanceMatrix.needsUpdate = true;
+    pStemInst.instanceMatrix.needsUpdate = true;
+    pGlobeInst.instanceMatrix.needsUpdate = true;
+    level3Group.add(pBeamInst, pStemInst, pGlobeInst);
 
     tower.add(level3Group);
 
@@ -6621,14 +6926,25 @@
     cabLight.position.y = 2.78;
     elevatorCab.add(cabLight);
 
-    // C) Back Wall (facing shaft): Brushed stainless steel with digital altitude readout
-    const cabBackWall = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.7, 2.95), steelDarkMat);
+    // C) Back Wall (facing shaft): Brushed stainless steel, chrome handrails & digital altitude panel
+    const cabBackWall = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.7, 2.95), stainlessMat);
     cabBackWall.position.set(-1.65, 1.35, 0);
     elevatorCab.add(cabBackWall);
-    const cabDisplay = makeMarqueeCanvasMesh('CN TOWER GLASS ELEVATOR \u2022 22 KM/H', 2.2, 0.45, '#38bdf8');
+    const cabDisplay = makeMarqueeCanvasMesh('CN TOWER GLASS ELEVATOR • 22 KM/H • 58 SEC', 2.4, 0.45, '#38bdf8');
     cabDisplay.rotation.y = Math.PI / 2;
-    cabDisplay.position.set(-1.55, 2.2, 0);
+    cabDisplay.position.set(-1.54, 2.22, 0);
     elevatorCab.add(cabDisplay);
+    // Brushed chrome interior safety handrails along back & side walls
+    const backRail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.55, 8), chromeRailMat);
+    backRail.rotation.x = Math.PI / 2;
+    backRail.position.set(-1.45, 0.98, 0);
+    elevatorCab.add(backRail);
+    [-1.32, 1.32].forEach(rz => {
+      const sRail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.6, 8), chromeRailMat);
+      sRail.rotation.z = Math.PI / 2;
+      sRail.position.set(0, 0.98, rz);
+      elevatorCab.add(sRail);
+    });
 
     // D) 3 Panoramic Glass Walls (Front facing Toronto, and Left/Right sides)
     const cabFrontGlass = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.65, 2.9), deckGlassMat);
@@ -13507,20 +13823,54 @@
           [-1476, 624, -0.15, 0xffffff, 0x059669],
           [-1460, 624, 0.08, 0xf1f5f9, 0x2563eb]
         ];
+        const opHullShape = new THREE.Shape();
+        opHullShape.moveTo(0, 4.2);
+        opHullShape.quadraticCurveTo(1.25, 2.2, 1.32, -0.6);
+        opHullShape.lineTo(1.10, -3.8);
+        opHullShape.lineTo(-1.10, -3.8);
+        opHullShape.lineTo(-1.32, -0.6);
+        opHullShape.quadraticCurveTo(-1.25, 2.2, 0, 4.2);
+        const opHullGeo = new THREE.ExtrudeGeometry(opHullShape, { depth: 0.85, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 2 });
+        opHullGeo.rotateX(Math.PI / 2);
+        opHullGeo.translate(0, 0.95, 0);
+        const opCabinGeo = new THREE.ExtrudeGeometry(opHullShape, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 1 });
+        opCabinGeo.rotateX(Math.PI / 2);
+        opCabinGeo.scale(0.65, 1, 0.45);
+        opCabinGeo.translate(0, 1.38, -0.3);
+        const opTriSailShape = new THREE.Shape();
+        opTriSailShape.moveTo(0, 0); opTriSailShape.lineTo(3.0, 0); opTriSailShape.lineTo(0, 7.2); opTriSailShape.closePath();
+        const opTriSailGeo = new THREE.ShapeGeometry(opTriSailShape);
+        opTriSailGeo.rotateY(Math.PI / 2);
+
         marinaBoatSpots.forEach(([bx, bz, yaw, hullHex, sailHex], idx) => {
           const bg = new THREE.Group();
-          const hMat = new THREE.MeshStandardMaterial({ color: hullHex, roughness: 0.45 });
-          const sMat = new THREE.MeshStandardMaterial({ color: sailHex, roughness: 0.6, side: THREE.DoubleSide });
-          addBoxTo(bg, 0, 0.35, 0, 6.2, 0.85, 2.1, hMat);
-          addBoxTo(bg, -0.5, 3.6, 0, 0.18, 6.5, 0.18, whiteSteelMat);
-          const sail = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 5.2), sMat);
-          sail.position.set(1.2, 4.0, 0);
-          bg.add(sail);
-          bg.position.set(bx, WATER_Y + 0.06, bz);
+          const hMat = new THREE.MeshStandardMaterial({ color: hullHex, roughness: 0.22, metalness: 0.1 });
+          const sMat = new THREE.MeshStandardMaterial({ color: sailHex, roughness: 0.58, side: THREE.DoubleSide });
+          const dkMat = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.78 });
+          bg.add(new THREE.Mesh(opHullGeo, hMat));
+          bg.add(new THREE.Mesh(opCabinGeo, hMat));
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 8.8, 8), whiteSteelMat);
+          mast.position.set(0, 5.2, 0.5);
+          bg.add(mast);
+          const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 3.2, 6), whiteSteelMat);
+          boom.rotation.x = Math.PI / 2;
+          boom.position.set(0, 1.95, -1.1);
+          bg.add(boom);
+          if (idx % 2 === 0) {
+            const sail = new THREE.Mesh(opTriSailGeo, sMat);
+            sail.position.set(0, 2.05, 0.45);
+            bg.add(sail);
+          } else {
+            const furled = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 3.1, 8), sMat);
+            furled.rotation.x = Math.PI / 2;
+            furled.position.set(0, 2.12, -1.05);
+            bg.add(furled);
+          }
+          bg.position.set(bx, WATER_Y - 0.1, bz);
           bg.rotation.y = yaw;
           opArch.add(bg);
           if (!scene.userData.westMarinaBoats) scene.userData.westMarinaBoats = [];
-          scene.userData.westMarinaBoats.push({ mesh: bg, baseY: WATER_Y + 0.06, phase: idx * 1.4, amp: 0.08 });
+          scene.userData.westMarinaBoats.push({ mesh: bg, baseY: WATER_Y - 0.1, phase: idx * 1.4, amp: 0.08 });
         });
 
         // (d) East-Trillium Footbridge & Curved Trillium Park Headland Peninsula
@@ -16611,10 +16961,64 @@
       const hullRed = new THREE.MeshStandardMaterial({ color: 0x9e1b1b, roughness: 0.36, metalness: 0.18, envMapIntensity: 0.85 });
       const hullYellow = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.18, metalness: 0.14, envMapIntensity: 1.2 });
       const deckOrange = new THREE.MeshStandardMaterial({ color: 0xd94e14, roughness: 0.42, metalness: 0.10, envMapIntensity: 0.75 });
-      const teakDeckMat = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.78, metalness: 0.04 });
+      function makeMarineTex(size, drawFn, repX, repY, clampT) {
+        const [cv, ctx] = canvas2(size, size);
+        drawFn(ctx, size);
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = clampT ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        if (repX || repY) t.repeat.set(repX || 1, repY || 1);
+        if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+        t.anisotropy = PERF_HW ? 1 : 4;
+        return t;
+      }
+      const marineTeakTex = makeMarineTex(256, (ctx, sz) => {
+        ctx.fillStyle = '#9c6b3f'; ctx.fillRect(0, 0, sz, sz);
+        for (let x = 0; x < sz; x += 16) {
+          ctx.fillStyle = (x % 32 === 0) ? '#a67446' : '#8f6037';
+          ctx.fillRect(x, 0, 14, sz);
+          ctx.fillStyle = '#261a10';
+          ctx.fillRect(x + 14, 0, 2, sz);
+        }
+      }, 2, 4, false);
+      const boatWakeTex = makeMarineTex(256, (ctx, sz) => {
+        ctx.clearRect(0, 0, sz, sz);
+        // Feathered V-shaped bow/stern foam wake: narrow bright froth at transom (y=sz -> +Z), fanning & fading astern (y=0 -> -Z)
+        const grad = ctx.createLinearGradient(0, sz, 0, 0);
+        grad.addColorStop(0.0, 'rgba(245,252,255,0.72)');
+        grad.addColorStop(0.45, 'rgba(220,242,255,0.34)');
+        grad.addColorStop(1.0, 'rgba(200,234,255,0.0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(sz * 0.40, sz); ctx.lineTo(sz * 0.60, sz);
+        ctx.lineTo(sz * 0.96, 0); ctx.lineTo(sz * 0.04, 0);
+        ctx.closePath(); ctx.fill();
+        const edgeGrad = ctx.createLinearGradient(0, sz, 0, 0);
+        edgeGrad.addColorStop(0.0, 'rgba(255,255,255,0.58)');
+        edgeGrad.addColorStop(0.65, 'rgba(235,248,255,0.22)');
+        edgeGrad.addColorStop(1.0, 'rgba(225,245,255,0.0)');
+        ctx.strokeStyle = edgeGrad; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sz * 0.43, sz - 4); ctx.lineTo(sz * 0.14, 12);
+        ctx.moveTo(sz * 0.57, sz - 4); ctx.lineTo(sz * 0.86, 12); ctx.stroke();
+      }, 1, 1, true);
+      const sailClothTex = makeMarineTex(256, (ctx, sz) => {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, sz, sz);
+        ctx.strokeStyle = 'rgba(120,136,156,0.22)'; ctx.lineWidth = 2;
+        for (let y = 28; y < sz; y += 36) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(sz, y); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(30,58,138,0.18)';
+        ctx.fillRect(0, sz * 0.58, sz, 10);
+      }, 1, 1, false);
+      const ferryPlexiMat = new THREE.MeshStandardMaterial({ color: 0xbfe8ff, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false });
+      const navRedMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, fog: false });
+      const navGreenMat = new THREE.MeshBasicMaterial({ color: 0x22e55c, fog: false });
+      const brassMarineMat = new THREE.MeshStandardMaterial({ color: 0xd4a438, roughness: 0.24, metalness: 0.86 });
+
+      const teakDeckMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: marineTeakTex, roughness: 0.72, metalness: 0.04 });
       const marineChromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.18, metalness: 0.90, envMapIntensity: 1.35 });
       const lifebuoyRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
-      const wakeFoamMat = new THREE.MeshBasicMaterial({ color: 0xe2f1fb, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide });
+      const wakeFoamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: boatWakeTex, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
       // Day/night realistic marine glazing: dark sky-reflective glass by day, warm incandescent glow by night!
       const cabinLit = new THREE.MeshStandardMaterial({
         color: 0x0a1622, emissive: 0xffcf7a, emissiveIntensity: 0.04,
@@ -16733,23 +17137,37 @@
           fg.add(mullion);
         }
 
-        // Upper open promenade deck with teak decking, stanchions, benches & red lifebuoys
+        // Upper open promenade deck with planked teak surface, open panoramic railings + plexi windbreaks, life-rafts & benches!
         const upperFloor = new THREE.Mesh(makeShipHullGeo(10.4, 34.5, 0.36, 0.22, 0.22, 0.06), hullWhite);
         upperFloor.position.y = 5.48;
         fg.add(upperFloor);
-        const upperCanopy = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.28, 20.5), hullWhite);
+        const upperTeak = new THREE.Mesh(makeShipHullGeo(9.9, 33.4, 0.08, 0.22, 0.22, 0.02), teakDeckMat);
+        upperTeak.position.y = 5.82;
+        fg.add(upperTeak);
+        const upperCanopy = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.26, 20.8), hullWhite);
         upperCanopy.position.y = 8.18;
         fg.add(upperCanopy);
-        [-4.1, 4.1].forEach(rx => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.95, 24.5), hullWhite);
-          rail.position.set(rx, 6.32, 0);
-          fg.add(rail);
-          const capRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 24.6), teakDeckMat);
+        // Open panoramic side railings (stainless stanchions + mid-rails + clear marine windbreak + polished teak cap rail)
+        [-4.25, 4.25].forEach(rx => {
+          const plexi = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.86, 25.0), ferryPlexiMat);
+          plexi.position.set(rx, 6.32, 0);
+          fg.add(plexi);
+          [6.06, 6.44].forEach(ry => {
+            const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, 25.2), marineChromeMat);
+            midBar.position.set(rx, ry, 0);
+            fg.add(midBar);
+          });
+          const capRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 25.4), teakDeckMat);
           capRail.position.set(rx, 6.82, 0);
           fg.add(capRail);
+          for (let pz = -12.0; pz <= 12.1; pz += 3.0) {
+            const stanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.96, 6), marineChromeMat);
+            stanchion.position.set(rx, 6.32, pz);
+            fg.add(stanchion);
+          }
           for (let pz = -9.6; pz <= 9.7; pz += 4.8) {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8), marineChromeMat);
-            post.position.set(rx * 0.97, 7.02, pz);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.38, 8), marineChromeMat);
+            post.position.set(rx * 0.96, 7.02, pz);
             fg.add(post);
           }
           [-8.0, 0, 8.0].forEach(lz => {
@@ -16758,17 +17176,51 @@
             buoy.position.set(rx + (rx > 0 ? 0.14 : -0.14), 6.35, lz);
             fg.add(buoy);
           });
+          // White marine life-raft canisters mounted on upper canopy edge
+          [-3.8, 3.8].forEach(rz => {
+            const raft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.35, 10), hullWhite);
+            raft.rotation.x = Math.PI / 2;
+            raft.position.set(rx * 0.92, 8.58, rz);
+            fg.add(raft);
+          });
+          // Port (red) & Starboard (green) marine navigation sidelights
+          const navLamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), rx < 0 ? navRedMat : navGreenMat);
+          navLamp.position.set(rx * 0.98, 8.28, 10.2);
+          fg.add(navLamp);
         });
-        [-11.5, 11.5].forEach(rz => {
-          const endRail = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.95, 0.10), hullWhite);
-          endRail.position.set(0, 6.32, rz);
-          fg.add(endRail);
+        [-12.6, 12.6].forEach(rz => {
+          const endPlexi = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.86, 0.05), ferryPlexiMat);
+          endPlexi.position.set(0, 6.32, rz);
+          fg.add(endPlexi);
+          const endCap = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.08, 0.16), teakDeckMat);
+          endCap.position.set(0, 6.82, rz);
+          fg.add(endCap);
+          // Bow/stern brass mooring bollards on main deck
+          [-2.8, 2.8].forEach(bx => {
+            const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.42, 8), brassMarineMat);
+            bollard.position.set(bx, 2.98, rz * 1.34);
+            fg.add(bollard);
+          });
         });
-        [-6.5, 6.5].forEach(bz => {
-          const bench = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.48, 0.95), deckOrange);
-          bench.position.set(0, 6.08, bz);
-          fg.add(bench);
+        // Heritage slatted promenade benches with backrests
+        [-7.2, -2.4, 2.4, 7.2].forEach(bz => {
+          const bSeat = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.12, 0.56), deckOrange);
+          bSeat.position.set(0, 6.26, bz);
+          fg.add(bSeat);
+          const bBack = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.44, 0.09), deckOrange);
+          bBack.position.set(0, 6.56, bz + (bz > 0 ? -0.24 : 0.24));
+          fg.add(bBack);
+          [-2.4, 0, 2.4].forEach(lx => {
+            const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.42, 0.50), hullBlack);
+            bLeg.position.set(lx, 6.04, bz);
+            fg.add(bLeg);
+          });
         });
+        // Feathered foaming V-wake trailing astern
+        const fWake = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 22.0), wakeFoamMat);
+        fWake.rotation.x = -Math.PI / 2;
+        fWake.position.set(0, 0.10, -28.0);
+        fg.add(fWake);
 
         // Twin double-ended bridge wheelhouses + panoramic dark glass + heritage funnel + radar mast
         [-6.2, 6.2].forEach(wz => {
@@ -16797,7 +17249,7 @@
 
         [-1, 1].forEach(sd => {
           const fSign = signMesh([name, 'TORONTO ISLAND FERRY'], 9.6, 1.15, { bg: '#162f6b', fg: '#fde047', borderColor: '#ea580c', size: 58 });
-          fSign.position.set(sd * 5.05, 5.65, 0);
+          fSign.position.set(sd * 5.30, 5.56, 0);
           fSign.rotation.y = sd * Math.PI / 2;
           fg.add(fSign);
         });
@@ -17138,11 +17590,11 @@
       function getSailMat(sailColor) {
         const key = sailColor || 0xf8fafc;
         if (!sailMatCache.has(key)) {
-          sailMatCache.set(key, new THREE.MeshStandardMaterial({ color: key, roughness: 0.58, metalness: 0.04, side: THREE.DoubleSide }));
+          sailMatCache.set(key, new THREE.MeshStandardMaterial({ color: key, map: sailClothTex, roughness: 0.56, metalness: 0.04, side: THREE.DoubleSide }));
         }
         return sailMatCache.get(key);
       }
-      function makeSailboat(sailColor, withOpenSail) {
+      function makeSailboat(sailColor, withOpenSail, withWake = false) {
         const sg = new THREE.Group();
         const hull = new THREE.Mesh(yachtHullGeo, hullWhite);
         hull.position.y = -0.18;
@@ -17172,6 +17624,28 @@
         boom.rotation.x = Math.PI / 2;
         boom.position.set(0, 2.55, -1.65);
         sg.add(boom);
+        // Angled steel forestay, backstay, chrome helm wheel & bow pulpit rail
+        const forestay = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 12.6, 5), marineChromeMat);
+        forestay.position.set(0, 6.8, 3.15);
+        forestay.rotation.x = 0.38;
+        sg.add(forestay);
+        const backstay = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 12.8, 5), marineChromeMat);
+        backstay.position.set(0, 6.9, -2.05);
+        backstay.rotation.x = -0.42;
+        sg.add(backstay);
+        const helmWheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 6, 14), marineChromeMat);
+        helmWheel.position.set(0, 1.75, -3.55);
+        sg.add(helmWheel);
+        const pulpit = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.03, 6, 10, Math.PI), marineChromeMat);
+        pulpit.rotation.x = Math.PI / 2;
+        pulpit.position.set(0, 1.55, 4.65);
+        sg.add(pulpit);
+        if (withWake) {
+          const sWake = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 11.0), wakeFoamMat);
+          sWake.rotation.x = -Math.PI / 2;
+          sWake.position.set(0, 0.08, -10.5);
+          sg.add(sWake);
+        }
         if (withOpenSail) {
           const sMat = getSailMat(sailColor);
           // Genuine billowing triangular Mainsail + Headsail Jib!
@@ -17253,9 +17727,9 @@
 
       // Cruising Sailboats & Yellow Water Taxis moving smoothly across the Inner Harbour
       const cruiseRoutes = [
-        { boat: makeSailboat(0xf8fafc, true), x0: -520, z0: 760, x1: 380, z1: 680, speed: 9.5, phase: 0.0 },
-        { boat: makeSailboat(0x38bdf8, true), x0: 620, z0: 540, x1: -280, z1: 790, speed: 8.2, phase: 0.35 },
-        { boat: makeSailboat(0xf43f5e, true), x0: -120, z0: 840, x1: 780, z1: 480, speed: 10.0, phase: 0.65 },
+        { boat: makeSailboat(0xf8fafc, true, true), x0: -520, z0: 760, x1: 380, z1: 680, speed: 9.5, phase: 0.0 },
+        { boat: makeSailboat(0x38bdf8, true, true), x0: 620, z0: 540, x1: -280, z1: 790, speed: 8.2, phase: 0.35 },
+        { boat: makeSailboat(0xf43f5e, true, true), x0: -120, z0: 840, x1: 780, z1: 480, speed: 10.0, phase: 0.65 },
         { boat: makeWaterTaxi(), x0: -18, z0: 585, x1: 280, z1: 960, speed: 18.0, phase: 0.15 },
         { boat: makeWaterTaxi(), x0: 305, z0: 520, x1: -320, z1: 940, speed: 19.5, phase: 0.55 }
       ];

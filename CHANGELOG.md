@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.8.0 — Upgraded Toronto Harbour Ferries & Boats + Full CN Tower Interior Renovation
+- **Upgraded Ferries, Sailboats, Yachts, Water Taxis & Canoes (`city.js`, `islands.js`):**
+  - **Classic Toronto Island Ferries (`Sam McBride` & `Thomas Rennie`):** Added planked marine teak decking (with caulking seams) on main & upper promenade decks, open panoramic upper-deck stainless stanchion railings with horizontal safety bars, clear marine plexi windbreaks & teak cap rails (replacing opaque solid walls), slatted benches with backrests, white inflatable life-raft canisters, red/green port & starboard navigation sidelights, brass bow/stern bollards, and feathered foaming V-wakes.
+  - **Harbour Sailboats, Ontario Place Marina & Island Yacht Club (`city.js`, `islands.js`):** Added woven batten-seamed sailcloth texture, angled steel forestay & backstay rigging, chrome cockpit helm wheels, bow pulpits, and feathered V-wakes; replaced all boxy Ontario Place Marina sailboats, Island Yacht Club moored sailboats, and Toronto Islands lagoon canoes with sculpted curved yacht hulls, teak decks, tinted portlights, and pointed cedar-strip canoes with seats & paddles.
+- **Full CN Tower Interior Renovation (`city.js`):**
+  - **Level 1 (`342m` Glass Floor & Outdoor SkyTerrace):** Added honed granite floor tiles, 4-cable brushed-stainless SkyTerrace perimeter fence, illuminated CN Tower Heritage Mural Panels around the board-formed concrete elevator core, and walnut-and-chrome viewing benches flanking the Glass Floor.
+  - **Level 2 (`348m` Main 360° Indoor LookOut):** Added speckled Toronto terrazzo flooring with inlaid brushed-brass compass rings, architectural coffered ceiling ribs & glowing cove rings, panoramic outer window-sill leaning rail, LookOut Café & Souvenir Kiosk with marble counter, and charcoal leather lounge benches.
+  - **Level 3 (`354m` `360 The Restaurant`):** Added dark walnut herringbone parquet central hub, flush brass turntable seam ring, plush burgundy-gold diamond revolving dining carpet, `"360 CELLAR IN THE SKY • 9,000 BOTTLES"` backlit mahogany wine gallery, marble-topped circular cocktail bar with brass footrail & chrome-stemmed leather bar stools, fine-dining place settings on all 16 revolving tables (white linen, porcelain dinner plates, crystal wine glasses, warm frosted candle lanterns, crimson rose bud vases & 4-legged leather/walnut chairs), and a coffered wood & brass-ring pendant chandelier ceiling.
+  - **Glass Elevator Cab:** Upgraded with brushed stainless back wall, interior chrome safety handrails, and updated altitude display panel.
+
 ## 2.7.0 — Photoreal Botanical Foliage Upgrade Across Ontario Place, Toronto Islands & All City Parks
 - **4 Multi-Leaf Alpha-Cutout PBR Botanical Species (`realism_v2.js`):**
   - Expanded `FOD2_PBR` beyond street trees with 4 instanced PBR botanical builders using real bark trunks and alpha-cutout `foliage_leaf.webp` leaf clusters (with zero alpha-tested shadow overhead for locked 60 FPS on Mac & Windows):

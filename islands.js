@@ -5705,45 +5705,82 @@
         updateSwanInstances(0);
       }
 
-      // Moored canoes
-      [[-60, Z(255), 0.4, 0x15803d], [140, Z(265), -0.3, 0xb91c1c], [260, Z(385), 0.7, 0x1d4ed8]].forEach(([x, z, r, c]) => {
+      // Moored Cedar-Strip Lagoon Canoes (Sculpted pointed bow & stern with twin seats & paddles!)
+      const lagoonCanoeGeo = makeCanoeHullGeo();
+      [[-60, Z(255), 0.4, 0x047857], [140, Z(265), -0.3, 0xb91c1c], [260, Z(385), 0.7, 0x1d4ed8]].forEach(([x, z, r, c]) => {
         const cn = new THREE.Group();
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.55, 0.8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
-        hull.position.y = 0.2;
+        const hull = new THREE.Mesh(lagoonCanoeGeo, new THREE.MeshStandardMaterial({ color: c, map: islandWoodTex, roughness: 0.36, metalness: 0.06 }));
+        hull.position.y = 0.18;
         cn.add(hull);
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.7), darkWoodMat);
-        seat.position.set(-0.6, 0.35, 0);
-        cn.add(seat);
+        [-0.75, 0.75].forEach(sz => {
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.24), darkWoodMat);
+          seat.position.set(0, 0.34, sz);
+          cn.add(seat);
+        });
+        const paddle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.55, 6), woodMat);
+        paddle.rotation.x = Math.PI / 2;
+        paddle.rotation.z = 0.22;
+        paddle.position.set(0.14, 0.40, 0.1);
+        cn.add(paddle);
         cn.position.set(x, WATER_Y, z);
         cn.rotation.y = r;
         boatGrp.add(cn);
         circOb(x, z, 1.8);
       });
 
-      // Island Yacht Club Moored Sailboats in sheltered bays
-      const sailHullMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
-      const sailTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.4 });
-      const mastAlumMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.3 });
+      // Island Yacht Club Moored Sailboats in sheltered bays (Sculpted curved yacht hulls, teak decks, rigging & furled sails!)
+      const iycShape = new THREE.Shape();
+      iycShape.moveTo(0, 4.9);
+      iycShape.quadraticCurveTo(1.5, 2.5, 1.55, -0.8);
+      iycShape.lineTo(1.22, -4.4);
+      iycShape.lineTo(-1.22, -4.4);
+      iycShape.lineTo(-1.55, -0.8);
+      iycShape.quadraticCurveTo(-1.5, 2.5, 0, 4.9);
+      const iycHullGeo = new THREE.ExtrudeGeometry(iycShape, { depth: 1.0, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.10, bevelSegments: 2 });
+      iycHullGeo.rotateX(Math.PI / 2);
+      iycHullGeo.translate(0, 1.02, 0);
+      const iycDeckGeo = new THREE.ExtrudeGeometry(iycShape, { depth: 0.12, bevelEnabled: false });
+      iycDeckGeo.rotateX(Math.PI / 2);
+      iycDeckGeo.scale(0.94, 1, 0.96);
+      iycDeckGeo.translate(0, 1.12, 0);
+      const iycCabGeo = new THREE.ExtrudeGeometry(iycShape, { depth: 0.52, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 1 });
+      iycCabGeo.rotateX(Math.PI / 2);
+      iycCabGeo.scale(0.64, 1, 0.46);
+      iycCabGeo.translate(0, 1.62, -0.2);
+
+      const sailHullMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.20, metalness: 0.10 });
+      const sailTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.32, metalness: 0.16 });
+      const mastAlumMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, metalness: 0.85, roughness: 0.20 });
       [[205, Z(215), 0.4], [248, Z(238), -0.3], [-310, Z(245), 0.8], [565, Z(185), -0.5], [785, Z(145), 0.2]].forEach(([sx, sz, srot]) => {
         if (landField(sx, sz) > -0.5) return;
         const sb = new THREE.Group();
-        sb.position.set(sx, WATER_Y, sz);
+        sb.position.set(sx, WATER_Y - 0.12, sz);
         sb.rotation.y = srot;
-        const sbHull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 8.2), sailHullMat);
-        sbHull.position.y = 0.45;
-        sb.add(sbHull);
-        const sbStripe = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.24, 8.3), sailTrimMat);
-        sbStripe.position.y = 0.78;
-        sb.add(sbStripe);
-        const sbCabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.65, 3.2), sailHullMat);
-        sbCabin.position.set(0, 1.25, 0.4);
-        sb.add(sbCabin);
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 9.5, 6), mastAlumMat);
-        mast.position.set(0, 5.7, 0.6);
+        sb.add(new THREE.Mesh(iycHullGeo, sailHullMat));
+        sb.add(new THREE.Mesh(iycDeckGeo, woodMat));
+        sb.add(new THREE.Mesh(iycCabGeo, sailHullMat));
+        const portWin = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.22, 2.4), cabinWinMat);
+        portWin.position.set(0, 1.42, -0.2);
+        sb.add(portWin);
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 10.6, 8), mastAlumMat);
+        mast.position.set(0, 6.2, 0.65);
         sb.add(mast);
-        const boom = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 4.2), mastAlumMat);
-        boom.position.set(0, 2.35, -1.4);
+        const spreader = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.2, 6), mastAlumMat);
+        spreader.rotation.z = Math.PI / 2;
+        spreader.position.set(0, 7.3, 0.65);
+        sb.add(spreader);
+        const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 4.3, 6), mastAlumMat);
+        boom.rotation.x = Math.PI / 2;
+        boom.position.set(0, 2.35, -1.45);
         sb.add(boom);
+        const furledSail = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.1, 8), sailTrimMat);
+        furledSail.rotation.x = Math.PI / 2;
+        furledSail.position.set(0, 2.52, -1.40);
+        sb.add(furledSail);
+        const forestay = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 10.2, 5), mastAlumMat);
+        forestay.position.set(0, 5.9, 2.75);
+        forestay.rotation.x = 0.40;
+        sb.add(forestay);
         boatGrp.add(sb);
         circOb(sx, sz, 4.2);
       });
