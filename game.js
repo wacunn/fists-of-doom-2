@@ -12323,8 +12323,12 @@ window.addEventListener('resize', () => {
     let meta = null;
     try { meta = JSON.parse(localStorage.getItem('fod_bench_meta') || 'null'); } catch (_) { }
     const gpuShort = cleanGpuName(window.FOD_HW && window.FOD_HW.gpu);
-    if (meta && meta.tier === tier && meta.mode === 'bench') {
-      statusEl.innerText = `✓ OPTIMAL: ${tierNames[tier]} (${meta.rawMs} ms/f • ${meta.fps} FPS • ${Math.round((meta.dpr || _adaptivePr) * 100)}% RES)`;
+    const isSwGpu = !!(window.FOD_HW && window.FOD_HW.isSoftwareGpu);
+    if (isSwGpu) {
+      statusEl.innerText = `⚠️ SOFTWARE GPU (${gpuShort || 'SwiftShader'}) • ${tierNames[tier]}`;
+      statusEl.className = 'perf-status';
+    } else if (meta && meta.tier === tier && meta.mode === 'bench') {
+      statusEl.innerText = `✓ OPTIMAL: ${tierNames[tier]} (${meta.fps} FPS • ${Math.round((meta.dpr || _adaptivePr) * 100)}% RES${gpuShort ? ' • ' + gpuShort : ''})`;
       statusEl.className = 'perf-status ok';
     } else if (meta && meta.tier === tier && meta.mode === 'manual') {
       statusEl.innerText = `MANUAL: ${tierNames[tier]}${gpuShort ? ' • ' + gpuShort : ''}`;
@@ -12436,7 +12440,11 @@ window.addEventListener('resize', () => {
       const med2 = dts2[Math.floor(dts2.length * 0.5)] || 33.4;
       const doubleFps = Math.min(120, 1000 / Math.max(1, med2));
 
-      // Decide optimal tier & resolution scale cleanly from real 1x pacing + 2x headroom
+      // Decide optimal tier & resolution scale cleanly from real 1x pacing + 2x headroom.
+      // Note on 60Hz VSync displays: a 9-10ms 1x frame easily holds 60 FPS, while 2x (18-20ms)
+      // quantizes to 2 VSync intervals = 30 FPS (doubleFps ~30). So doubleFps >= 28 proves
+      // solid 60 FPS headroom for Laptop (balanced), and doubleFps >= 48 proves ~2x headroom
+      // even on modern Windows iGPUs (Intel Arc / Iris Xe / AMD Radeon 780M/880M / Adreno X1).
       const isSw = !!(window.FOD_HW && window.FOD_HW.isSoftwareGpu);
       const isWinInt = !!(window.FOD_HW && window.FOD_HW.isWindows && !/RTX|GTX|Radeon RX|Radeon Pro|Quadro|GeForce/i.test(window.FOD_HW.gpu || ''));
       let bestTier = tier;
@@ -12457,25 +12465,25 @@ window.addEventListener('resize', () => {
           bestDpr = singleFps < 26 ? 0.72 : 0.85;
         }
       } else if (tier === 'balanced') {
-        if (singleFps < 42 || p90Ms > 30) {
+        if (singleFps < 40 || p90Ms > 32) {
           bestTier = 'lite';
           bestDpr = singleFps < 28 ? 0.72 : 0.85;
-        } else if (!isWinInt && singleFps >= 54 && doubleFps >= 38) {
+        } else if (singleFps >= 55 && p90Ms <= 22 && doubleFps >= (isWinInt ? 48 : 38)) {
           bestTier = 'ultra';
           bestDpr = Math.min(window.devicePixelRatio || 1, 1.35);
         } else {
           bestTier = 'balanced';
-          bestDpr = (singleFps >= 52 && p90Ms <= 25) ? 1.0 : 0.88;
+          bestDpr = (singleFps >= 50 && p90Ms <= 26) ? 1.0 : 0.88;
         }
       } else {
         // Currently 'lite'
-        if (singleFps < 45 || p90Ms > 26) {
+        if (singleFps < 42 || p90Ms > 28) {
           bestTier = 'lite';
           bestDpr = singleFps < 30 ? 0.72 : 0.85;
-        } else if (!isWinInt && singleFps >= 55 && doubleFps >= 52) {
+        } else if (singleFps >= 55 && p90Ms <= 22 && doubleFps >= (isWinInt ? 50 : 45)) {
           bestTier = 'ultra';
           bestDpr = Math.min(window.devicePixelRatio || 1, 1.35);
-        } else if (singleFps >= 52 && doubleFps >= 38) {
+        } else if (singleFps >= 50 && p90Ms <= 25 && doubleFps >= 28) {
           bestTier = 'balanced';
           bestDpr = 1.0;
         } else {
@@ -12487,6 +12495,7 @@ window.addEventListener('resize', () => {
 
       const meta = {
         mode: 'bench',
+        benchVer: 2,
         tier: bestTier,
         dpr: bestDpr,
         rawMs: +med1.toFixed(1),
@@ -12502,15 +12511,16 @@ window.addEventListener('resize', () => {
       } catch (_) { }
 
       if (progBar) progBar.style.width = '100%';
+      const gpuShortDone = cleanGpuName(window.FOD_HW && window.FOD_HW.gpu);
 
       if (bestTier === tier) {
         _adaptivePr = bestDpr;
         renderer.setPixelRatio(_adaptivePr);
         if (composer) composer.setPixelRatio(_adaptivePr);
-        refreshGfxUI(`✓ OPTIMAL: ${tierNames[bestTier]} (${meta.rawMs} ms/f • ${meta.fps} FPS • ${Math.round(bestDpr * 100)}% RES)`, 'ok');
+        refreshGfxUI(`✓ OPTIMAL: ${tierNames[bestTier]} (${meta.fps} FPS • ${Math.round(bestDpr * 100)}% RES${gpuShortDone ? ' • ' + gpuShortDone : ''})`, 'ok');
         setTimeout(() => { if (progWrap) progWrap.classList.add('hidden'); }, 900);
       } else {
-        refreshGfxUI(`✓ OPTIMAL: ${tierNames[bestTier]} (${meta.rawMs} ms/f • ${meta.fps} FPS) — APPLYING...`, 'ok');
+        refreshGfxUI(`✓ OPTIMAL: ${tierNames[bestTier]} (${meta.fps} FPS${gpuShortDone ? ' • ' + gpuShortDone : ''}) — APPLYING...`, 'ok');
         if (!noReload) {
           setTimeout(() => {
             const url = new URL(window.location.href);

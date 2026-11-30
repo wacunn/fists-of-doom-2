@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.1 — Windows Direct3D 11 GPU Acceleration & Yoga Auto-Tune Fix
+- **Dedicated GPU-Accelerated Windows Launcher (`launch.py`):**
+  - Added `--user-data-dir=data/browser_profile` on Windows so Chrome/Edge always applies `--ignore-gpu-blocklist`, `--enable-gpu-rasterization`, `--enable-accelerated-2d-canvas`, `--enable-zero-copy`, `--use-angle=d3d11`, and `--start-fullscreen` even when Chrome/Edge is already open in the background.
+- **Fixed 60Hz VSync Auto-Tune Trap & GPU Diagnostics (`game.js`, `city.js`):**
+  - Fixed `runGraphicsAutoTune()` Phase 2 `doubleFps` threshold (`>= 28` for `LAPTOP` promotion instead of `>= 38`, preventing 60Hz VSync quantization from trapping 60 FPS Windows laptops in `LITE`).
+  - Allowed modern Windows integrated GPUs (Intel Arc / Iris Xe / AMD Radeon iGPU / Adreno) that prove genuine 2× headroom to promote to `ULTRA`.
+  - Always display the active WebGL GPU renderer name in the GFX status bar (with an explicit `⚠️ SOFTWARE GPU` warning if Chrome falls back to SwiftShader), and automatically clear stale pre-`v3.1.1` `LITE` Auto-Tune results on real Windows GPUs.
+
 ## 3.1.0 — Multi-Block Street Pursuits, Patrolling NPC Heroes & Smooth Always-Run
 - **Multi-Block Emergency Pursuits (`game.js`):**
   - Removed the tiny 18m leash around emergency drop zones — terrified citizens now scatter in different directions down real Toronto streets up to **2–3 city blocks (~170m)** away, turning corners smoothly around buildings!

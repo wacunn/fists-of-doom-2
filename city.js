@@ -84,8 +84,11 @@
       ? new URLSearchParams(window.location.search).get('quality')
       : null;
     let saved = null;
-    try { saved = (typeof localStorage !== 'undefined') ? localStorage.getItem('fod_quality') : null; } catch (_) { }
-    const reqTier = (qp || saved || '').toLowerCase();
+    let savedMeta = null;
+    try {
+      saved = (typeof localStorage !== 'undefined') ? localStorage.getItem('fod_quality') : null;
+      savedMeta = (typeof localStorage !== 'undefined') ? JSON.parse(localStorage.getItem('fod_bench_meta') || 'null') : null;
+    } catch (_) { }
 
     // Probe real WebGL GPU renderer string (<2ms) so Windows integrated GPUs & SwiftShader are detected reliably!
     let gpu = '';
@@ -106,6 +109,18 @@
     const isSoftwareGpu = /SwiftShader|Microsoft Basic Render|llvmpipe|Software Adapter/i.test(gpu);
     const isDedicatedWinGpu = /RTX|GTX|Radeon RX|Radeon Pro|Quadro|GeForce/i.test(gpu);
     const isWinIntegrated = isWindows && !isDedicatedWinGpu;
+
+    // Clear stale pre-v3.1.1 Auto-Tune 'lite' downgrades once real Windows hardware WebGL is active
+    // (always preserves manual user selections).
+    if (!qp && saved === 'lite' && isWindows && !isSoftwareGpu && savedMeta && savedMeta.mode === 'bench' && !(savedMeta.benchVer >= 2)) {
+      saved = null;
+      try {
+        localStorage.removeItem('fod_quality');
+        localStorage.removeItem('fod_dpr');
+        localStorage.removeItem('fod_bench_meta');
+      } catch (_) { }
+    }
+    const reqTier = (qp || saved || '').toLowerCase();
 
     let tier = 'ultra';
     if (reqTier === 'low' || reqTier === 'lite') {

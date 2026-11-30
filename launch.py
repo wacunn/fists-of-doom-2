@@ -43,14 +43,30 @@ def open_app() -> None:
             os.path.expandvars(r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"),
             os.path.expandvars(r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"),
         ]
+        # Dedicated Chromium profile guarantees our GPU acceleration & fullscreen
+        # flags actually take effect even when Chrome/Edge is already open in the
+        # background (without --user-data-dir, Chromium silently discards all
+        # flags and forwards the URL to the existing browser process).
+        profile_dir = ROOT / "data" / "browser_profile"
+        try:
+            profile_dir.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
         for browser in candidates:
             if Path(browser).exists():
                 subprocess.Popen([
                     browser,
+                    f"--user-data-dir={profile_dir}",
+                    "--no-first-run",
+                    "--no-default-browser-check",
                     f"--app={URL}",
+                    "--start-fullscreen",
                     "--window-size=1360,880",
                     "--ignore-gpu-blocklist",
                     "--enable-gpu-rasterization",
+                    "--enable-accelerated-2d-canvas",
+                    "--enable-zero-copy",
+                    "--use-angle=d3d11",
                     "--disable-features=OverscrollHistoryNavigation",
                 ])
                 return
