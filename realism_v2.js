@@ -16,6 +16,7 @@
   const _texLoader = (typeof THREE !== 'undefined' && THREE.TextureLoader) ? new THREE.TextureLoader() : null;
   const _texCache = Object.create(null);
   const _interiorUniforms = { uFodNight: { value: 1.0 } };
+  const _windUniforms = { uFodWind: { value: 0.0 } };
 
   function isLiteHW() {
     return !!(typeof window !== 'undefined' && window.FOD_HW && window.FOD_HW.lite);
@@ -236,12 +237,14 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     vec3 fodView = normalize(vFodWorldPos - cameraPosition);
     float fodFresnel = 0.0;
     vec3 fodRoom = fodInteriorRoom(vUv, fodView, normalize(vFodWorldNrm), uFodNight, fodFresnel);
-    // Day: realistic sky reflection modulated by each tower's real architectural glass tint (24k gold, smoked black, teal)
+    // Day: rich golden-hour sunlit sky reflection gradient modulated by each tower's architectural glass tint
     vec3 baseGlass = clamp(diffuseColor.rgb, 0.04, 1.8);
-    vec3 skyTint = mix(vec3(0.42, 0.62, 0.84), vec3(0.08, 0.13, 0.24), uFodNight);
-    vec3 tintedSky = skyTint * mix(vec3(1.0), baseGlass * 2.15, 0.72);
+    float horizGlow = pow(1.0 - clamp(abs(fodView.y), 0.0, 1.0), 2.2);
+    vec3 daySkyGrad = mix(vec3(0.38, 0.60, 0.88), vec3(0.96, 0.78, 0.56), horizGlow * 0.55);
+    vec3 skyTint = mix(daySkyGrad, vec3(0.08, 0.13, 0.24), uFodNight);
+    vec3 tintedSky = skyTint * mix(vec3(1.0), baseGlass * 2.25, 0.70);
     vec3 tintedRoom = fodRoom * mix(vec3(1.0), baseGlass * 1.45 + vec3(0.18), 0.42);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(tintedRoom, tintedSky, clamp(fodFresnel * 0.78 + 0.14, 0.0, 0.90)), glassMask * uFodGlassStr);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(tintedRoom, tintedSky, clamp(fodFresnel * 0.82 + 0.18, 0.0, 0.92)), glassMask * uFodGlassStr);
     // Night: crisp parallax-shifted emissive interiors glowing through glass
     totalEmissiveRadiance = mix(totalEmissiveRadiance, totalEmissiveRadiance * 0.40 + tintedRoom * 0.92, glassMask * uFodNight * uFodGlassStr);
   }
@@ -254,6 +257,10 @@ if (abs(vFodWorldNrm.y) < 0.75) {
 
   function setTimeOfDay(isDay) {
     _interiorUniforms.uFodNight.value = isDay ? 0.0 : 1.0;
+  }
+
+  function setWindTime(t) {
+    _windUniforms.uFodWind.value = t;
   }
 
   // ---------- 3. Pre-Baked Photographic PBR Facade & Ground Material Factories ----------
@@ -485,6 +492,26 @@ if (abs(vFodWorldNrm.y) < 0.75) {
       vertexColors: true,
       envMapIntensity: 0.22
     });
+    // GPU Lake Ontario Wind-Sway on all deciduous trees & shrubs (zero CPU cost!)
+    if (!isReducedPbr()) {
+      canopyMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uFodWind = _windUniforms.uFodWind;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uFodWind;')
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+float wPhase = uFodWind * 1.65 + position.y * 0.55;
+#ifdef USE_INSTANCING
+  wPhase += instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
+#endif
+float wMask = clamp((position.y - 1.2) * 0.22, 0.0, 1.0);
+transformed.x += sin(wPhase) * 0.14 * wMask;
+transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
+          );
+      };
+      canopyMat.customProgramCacheKey = () => 'fod2_foliage_wind';
+    }
     const trunkMat = makePbrGroundMaterial('bark');
     return { trunkGeo, trunkMat, canopyGeo, canopyMat };
   }
@@ -1210,10 +1237,19 @@ if (abs(vFodWorldNrm.y) < 0.75) {
       fist.add(kDome);
     });
 
-    // Sleek contoured titanium knuckle guard bar
+    // Sleek contoured titanium knuckle guard bar + subtle glowing superhero energy vents!
     const knBridge = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.018, 0.030), steelPlateMat);
     knBridge.position.set(0, 0.024, -0.040);
     fist.add(knBridge);
+
+    const energyVentMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false });
+    const ventBar = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.006, 0.008), energyVentMat);
+    ventBar.position.set(0, 0.032, -0.032);
+    fist.add(ventBar);
+    const bracerVent = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.16), energyVentMat);
+    bracerVent.position.set(0, 0.066, -0.17);
+    arm.add(bracerVent);
+    arm.userData.energyVentMat = energyVentMat;
 
     // Ergonomically folded thumb pressed tightly along the lower-inner side of the fist (zero sticking-out spout!)
     const thumbGeo = buildLoftGeo([
@@ -1551,6 +1587,7 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     applyPhotographicEnvMap,
     attachInteriorMapping,
     setTimeOfDay,
+    setWindTime,
     makePbrFacadeMaterial,
     makePbrStorefrontMaterial,
     makePbrGroundMaterial,

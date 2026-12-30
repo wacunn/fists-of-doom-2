@@ -1875,7 +1875,7 @@
     scene.add(stars);
 
     // Sun & atmospheric drifting cumulus cloud deck (visible during daytime)
-    const SUN_DIR = new THREE.Vector3(0.46, 0.78, 0.42).normalize();
+    const SUN_DIR = new THREE.Vector3(0.68, 0.45, 0.56).normalize();
     const daySkyExtras = new THREE.Group();
     const sunDisc = new THREE.Mesh(
       new THREE.CircleGeometry(96, 24),
@@ -1946,12 +1946,14 @@
     const ACTIVE_LIGHT_DIR = MOON_DIR.clone();
     const moon = new THREE.DirectionalLight(0xbcd0f0, 0.70);
     moon.castShadow = !PERF_HW;
-    moon.shadow.mapSize.set(LITE_HW ? 512 : 1024, LITE_HW ? 512 : 1024);
-    moon.shadow.camera.left = -52; moon.shadow.camera.right = 52;
-    moon.shadow.camera.top = 52; moon.shadow.camera.bottom = -52;
-    moon.shadow.camera.near = 40; moon.shadow.camera.far = 980;
-    moon.shadow.bias = -0.00022;
-    moon.shadow.normalBias = 0.25;
+    const shRes = LITE_HW ? 512 : (PERF_HW ? 1024 : 2048);
+    const shHalf = PERF_HW ? 54 : 92;
+    moon.shadow.mapSize.set(shRes, shRes);
+    moon.shadow.camera.left = -shHalf; moon.shadow.camera.right = shHalf;
+    moon.shadow.camera.top = shHalf; moon.shadow.camera.bottom = -shHalf;
+    moon.shadow.camera.near = 40; moon.shadow.camera.far = 1150;
+    moon.shadow.bias = -0.00018;
+    moon.shadow.normalBias = 0.22;
     moon.position.copy(ACTIVE_LIGHT_DIR).multiplyScalar(850);
     scene.add(moon);
     scene.add(moon.target);
@@ -2265,10 +2267,10 @@
       color: 0xdbeafe, transparent: true, opacity: 0.22, depthWrite: false
     });
     dayNightControllers.push((isDay) => {
-      setColorSafe(scene, 'background', isDay ? 0x6ba2d0 : 0x080c14);
+      setColorSafe(scene, 'background', isDay ? 0x73a8d8 : 0x060a14);
       if (scene.fog) {
-        setColorSafe(scene.fog, 'color', isDay ? 0x8cb7db : 0x0c1322);
-        if (typeof scene.fog.density === 'number') scene.fog.density = isDay ? 0.00048 : 0.0018;
+        setColorSafe(scene.fog, 'color', isDay ? 0xa9c5de : 0x080e1c);
+        if (typeof scene.fog.density === 'number') scene.fog.density = isDay ? 0.00054 : 0.00185;
       }
       if (skyMat) {
         skyMat.map = isDay ? daySkyTex : nightSkyTex;
@@ -2277,17 +2279,17 @@
       if (stars) stars.visible = !isDay;
       if (daySkyExtras) daySkyExtras.visible = isDay;
       if (hemiLight) {
-        setColorSafe(hemiLight, 'color', isDay ? 0xcce2f8 : 0x6f96c8);
-        setColorSafe(hemiLight, 'groundColor', isDay ? 0x5c5b58 : 0x161a22);
-        hemiLight.intensity = isDay ? 0.68 : 0.42;
+        setColorSafe(hemiLight, 'color', isDay ? 0x9ec8f5 : 0x648bc2);
+        setColorSafe(hemiLight, 'groundColor', isDay ? 0x45403b : 0x131720);
+        hemiLight.intensity = isDay ? 0.46 : 0.40;
       }
       if (ambLight) {
-        setColorSafe(ambLight, 'color', isDay ? 0xd0dceb : 0x1f2838);
-        ambLight.intensity = isDay ? 0.18 : 0.16;
+        setColorSafe(ambLight, 'color', isDay ? 0xbfd4ec : 0x1b2436);
+        ambLight.intensity = isDay ? 0.10 : 0.14;
       }
       if (moon) {
-        setColorSafe(moon, 'color', isDay ? 0xfff4df : 0xb5ccf0);
-        moon.intensity = isDay ? 1.15 : 0.72;
+        setColorSafe(moon, 'color', isDay ? 0xffe4b8 : 0xb5ccf0);
+        moon.intensity = isDay ? 1.95 : 0.76;
       }
       if (_hasPbrV2 && window.FOD2_PBR.setTimeOfDay) {
         window.FOD2_PBR.setTimeOfDay(isDay);
@@ -5412,8 +5414,8 @@
         if (!gb.pos.length) return;
         const m = new THREE.Mesh(gb.build(), facadeMats[s]);
         const chx = (gx + 0.5) * FACADE_CHUNK, chz = (gz + 0.5) * FACADE_CHUNK;
-        m.castShadow = !PERF_HW && Math.hypot(chx, chz) < 340;
-        m.receiveShadow = false;
+        m.castShadow = !PERF_HW && Math.hypot(chx, chz) < 1350;
+        m.receiveShadow = !PERF_HW;
         scene.add(m);
       });
     });
@@ -5421,10 +5423,12 @@
       const sgb = shopGBs[dk];
       if (sgb && sgb.pos.length) {
         const shopsMesh = new THREE.Mesh(sgb.build(), shopMats[dk]);
-        shopsMesh.receiveShadow = false;
+        shopsMesh.receiveShadow = !PERF_HW;
         scene.add(shopsMesh);
       }
     });
+
+
     {
       const capMesh = new THREE.Mesh(capGB.build(), new THREE.MeshStandardMaterial({ color: 0x8e8b86, roughness: 0.8, vertexColors: true, envMapIntensity: 0.15, side: THREE.DoubleSide }));
       capMesh.castShadow = false; capMesh.receiveShadow = false;
@@ -16817,6 +16821,104 @@
         }
       });
 
+    // ---------- Urban Plaza Life: Instanced Granite Green Planters, Park Benches & Warm Pedestrian Bollards ----------
+    // Breaks up wide grey concrete downtown plazas (Lower Simcoe, Station St, Front St, Union Plaza) in 5 draw calls!
+    if (!LITE_HW) {
+      const plazaAnchors = [
+        // Lower Simcoe & Bremner concrete apron
+        [-60, 275], [-35, 275], [-10, 275], [15, 275], [40, 275],
+        [-50, 315], [-20, 315], [10, 315], [40, 315],
+        [-45, 355], [-15, 355], [20, 355],
+        // Station St & CN Tower / Metro Hall open pedestrian plazas
+        [-22, -16], [0, -16], [22, -16], [-35, -36], [18, -36],
+        // Union Station Front St promenade
+        [205, -168], [235, -168], [275, -168], [315, -168], [345, -168],
+        // Bay St / Wellington St / Financial District open plazas
+        [150, -250], [180, -260], [220, -295], [260, -340], [320, -380],
+        // King West & Entertainment District plazas
+        [-140, -180], [-190, -210], [-250, -240], [-320, -210]
+      ];
+      const validPlanters = [], validBenches = [], validBollards = [];
+      plazaAnchors.forEach(([px, pz], idx) => {
+        if (!isSafePropSpot(px, pz, 2.2) || isInsideTrench(px, pz) || pz > getShorelineZ(px) - 8) return;
+        const rot = ((idx * 1.13) % 1.0) > 0.5 ? 0 : Math.PI * 0.5;
+        validPlanters.push({ x: px, z: pz, rot });
+        const bx = px + Math.cos(rot) * 3.1, bz = pz + Math.sin(rot) * 3.1;
+        if (isSafePropSpot(bx, bz, 1.2)) {
+          validBenches.push({ x: bx, z: bz, rot });
+        }
+        const lx = px - Math.cos(rot) * 2.8, lz = pz - Math.sin(rot) * 2.8;
+        if (isSafePropSpot(lx, lz, 0.8)) {
+          validBollards.push({ x: lx, z: lz });
+        }
+      });
+
+      const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pp = new THREE.Vector3(), ps = new THREE.Vector3(1, 1, 1);
+      const upA = new THREE.Vector3(0, 1, 0);
+      if (validPlanters.length) {
+        const planterMat = new THREE.MeshStandardMaterial({ color: 0x575b63, roughness: 0.78, metalness: 0.08 });
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.96 });
+        const boxInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4, 0.62, 1.8), planterMat, validPlanters.length);
+        const soilInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.1, 0.08, 1.5), soilMat, validPlanters.length);
+        const shrubItems = [];
+        validPlanters.forEach((p, i) => {
+          pq.setFromAxisAngle(upA, p.rot);
+          pm.compose(pp.set(p.x, 0.31, p.z), pq, ps);
+          boxInst.setMatrixAt(i, pm);
+          pm.compose(pp.set(p.x, 0.61, p.z), pq, ps);
+          soilInst.setMatrixAt(i, pm);
+          const dx = Math.cos(p.rot) * 0.85, dz = Math.sin(p.rot) * 0.85;
+          shrubItems.push({ x: p.x - dx, y: 0.52, z: p.z - dz, s: 0.78 });
+          shrubItems.push({ x: p.x + dx, y: 0.52, z: p.z + dz, s: 0.74 });
+          addCircle(p.x - dx, p.z - dz, 0.95, 'Plaza Planter');
+          addCircle(p.x + dx, p.z + dz, 0.95, 'Plaza Planter');
+        });
+        boxInst.castShadow = !PERF_HW; boxInst.receiveShadow = true;
+        soilInst.receiveShadow = true;
+        scene.add(boxInst, soilInst);
+        if (_hasPbrV2 && window.FOD2_PBR.addRealisticFoliage) {
+          window.FOD2_PBR.addRealisticFoliage(scene, shrubItems, 'shrub', { name: 'plaza_planter_shrubs' });
+        }
+      }
+      if (validBenches.length) {
+        const cedarMat = new THREE.MeshStandardMaterial({ color: 0x8a5228, roughness: 0.76, metalness: 0.04 });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e242d, roughness: 0.45, metalness: 0.72 });
+        const seatInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.1, 0.10, 0.56), cedarMat, validBenches.length);
+        const backInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.1, 0.42, 0.08), cedarMat, validBenches.length);
+        const legInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.85, 0.44, 0.46), frameMat, validBenches.length);
+        validBenches.forEach((b, i) => {
+          pq.setFromAxisAngle(upA, b.rot);
+          pm.compose(pp.set(b.x, 0.48, b.z), pq, ps);
+          seatInst.setMatrixAt(i, pm);
+          const ox = -Math.sin(b.rot) * 0.24, oz = Math.cos(b.rot) * 0.24;
+          pm.compose(pp.set(b.x + ox, 0.74, b.z + oz), pq, ps);
+          backInst.setMatrixAt(i, pm);
+          pm.compose(pp.set(b.x, 0.22, b.z), pq, ps);
+          legInst.setMatrixAt(i, pm);
+          addCircle(b.x, b.z, 0.85, 'Park Bench');
+        });
+        seatInst.castShadow = !PERF_HW; seatInst.receiveShadow = true;
+        backInst.castShadow = !PERF_HW;
+        scene.add(seatInst, backInst, legInst);
+      }
+      if (validBollards.length) {
+        const bolMat = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.42, metalness: 0.78 });
+        const bolCapMat = new THREE.MeshBasicMaterial({ color: 0xffdf99, toneMapped: false });
+        const bolInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.96, 10), bolMat, validBollards.length);
+        const capInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.14, 10), bolCapMat, validBollards.length);
+        validBollards.forEach((b, i) => {
+          pq.identity();
+          pm.compose(pp.set(b.x, 0.48, b.z), pq, ps);
+          bolInst.setMatrixAt(i, pm);
+          pm.compose(pp.set(b.x, 0.88, b.z), pq, ps);
+          capInst.setMatrixAt(i, pm);
+          addCircle(b.x, b.z, 0.22, 'Plaza Bollard');
+        });
+        bolInst.castShadow = !PERF_HW;
+        scene.add(bolInst, capInst);
+      }
+    }
+
       const fm4 = new THREE.Matrix4(), fq = new THREE.Quaternion(), fp = new THREE.Vector3(), fs = new THREE.Vector3(1, 1, 1);
       const upVec = new THREE.Vector3(0, 1, 0);
       if (hydrants.length) {
@@ -20305,6 +20407,11 @@
       }
       if (barrierMat) {
         barrierMat.opacity = 0.22 + Math.sin(t * 2.2) * 0.08;
+      }
+
+      // Tick GPU Lake Ontario foliage wind-sway uniform (zero CPU draw overhead!)
+      if (_hasPbrV2 && window.FOD2_PBR.setWindTime) {
+        window.FOD2_PBR.setWindTime(t);
       }
 
       // Shadow frustum follows the player, texel-snapped in exact LIGHT SPACE

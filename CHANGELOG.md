@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.4.0 — Cinematic Golden-Hour Lighting, City-Wide Sun Shadows, Filmic Grade & Clean Steam HUD
+- **Golden-Hour Sun Shadows & Daylight Contrast (`city.js`, `realism_v2.js`):**
+  - Angled daytime sunlight to cinematic late-afternoon Golden Hour (`~27°` elevation), upgraded Ultra shadow maps to `2048×2048` (`±92m` follow frustum), and expanded real building shadow casting & receiving across all downtown districts (`1350m` radius) so skyscrapers cast dramatic sunlit-vs-cool-blue shadows across Toronto avenues and onto neighboring facades (with automatic Yoga/Laptop hardware gating preserved).
+  - Enhanced glass skyscraper interior-mapping reflections with a warm golden-hour horizon sky gradient.
+- **Filmic Color Grading, Unsharp Micro-Clarity & Daytime Bloom (`game.js`):**
+  - Upgraded the full-screen `outputEncodingPass` shader into a zero-extra-pass cinematic film grade: 5-tap unsharp-mask clarity (sharpens brick, asphalt aggregate, glass mullions, and cloth), warm-highlight / cool-shadow split toning, subtle S-curve punch, and gentle vignette.
+  - Enabled subtle Daytime HDR Bloom (`0.24`) so sunlit glass highlights, plasma boot thrusters, glowing eyes, and combat impact rings shimmer cleanly in daylight.
+- **Living Toronto Streets & GPU Tree Wind Sway (`city.js`, `realism_v2.js`):**
+  - Added GPU vertex-shader Lake Ontario wind sway across all deciduous trees & shrubs at zero CPU cost.
+  - Added instanced downtown urban plaza planters with lush shrubs, cedar-and-steel park benches, and warm glowing bollards (with clean NPC/player collision avoidance) breaking up wide open concrete plazas across Lower Simcoe, Station St, Front St, and Union Station.
+  - Added glowing cyan/Berserk-red energy knuckle vents to the first-person **Doom Gauntlets**.
+- **Clean Steam-Grade Live HUD (`index.html`, `styles.css`):**
+  - Decluttered the live gameplay top bar to minimal floating glass controls (`⏸ ESC: PAUSE`, `AI [V]`, `[M]`, street banner, `☀️/🌙`, subtle `FPS`), tucking setup/debug pills cleanly into the Start & Pause screens.
+
 ## 3.3.0 — Fullscreen Close/Exit Button, Glowing Traffic Signals & World Visual Polish
 - **Fullscreen Close / Exit Game & Windowed Toggle (`index.html`, `styles.css`, `game.js`):**
   - Added prominent **`✕ EXIT GAME`** buttons (top-right corner & bottom action bar) and a **`⛶ FULLSCREEN` / `❐ WINDOWED`** toggle directly on the Start & Pause screen so players in fullscreen (`--start-fullscreen` / `--app`) can always exit cleanly in one click.

@@ -134,6 +134,25 @@ canvas {
   text-overflow: ellipsis;
 }
 
+/* Clean Steam-Grade Live Viewport: tuck dev/setup pills into Pause/Start screen */
+#mouse-status-tag,
+#gfx-tier-badge,
+.diff-control-group,
+#mp-status-badge {
+  display: none !important;
+}
+
+#fps-counter {
+  opacity: 0.62;
+  background: rgba(10, 14, 22, 0.55);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+#tod-badge {
+  background: rgba(10, 14, 22, 0.70);
+  backdrop-filter: blur(6px);
+}
+
 .tag-green {
   border-color: #10b981;
   color: #34d399;

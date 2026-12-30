@@ -1433,13 +1433,16 @@ function setCityTimeOfDay(mode, fromNet, byName) {
     } catch (e) { }
   }
   if (renderer && typeof renderer.toneMappingExposure === 'number') {
-    renderer.toneMappingExposure = isDay ? 0.96 : 1.04;
+    renderer.toneMappingExposure = isDay ? 1.02 : 1.06;
   }
   if (bloomPass) {
     bloomPass.enabled = true;
-    bloomPass.strength = isDay ? 0.0 : 0.85;
-    bloomPass.radius = isDay ? 0.2 : 0.5;
-    bloomPass.threshold = isDay ? 1.5 : 0.80;
+    bloomPass.strength = isDay ? 0.24 : 0.82;
+    bloomPass.radius = isDay ? 0.36 : 0.50;
+    bloomPass.threshold = isDay ? 1.02 : 0.80;
+  }
+  if (outputEncodingPass && outputEncodingPass.uniforms && outputEncodingPass.uniforms.uIsDay) {
+    outputEncodingPass.uniforms.uIsDay.value = isDay ? 1.0 : 0.0;
   }
   syncSceneFog();
   const todBadge = document.getElementById('tod-badge');
@@ -1490,15 +1493,19 @@ function setupPostFX() {
   const halfH = Math.max(1, Math.floor(window.innerHeight * 0.5));
   bloomPass = new THREE.UnrealBloomPass(
     new THREE.Vector2(halfW, halfH),
-    isDayInit ? 0.0 : 0.85,
-    isDayInit ? 0.2 : 0.5,
-    isDayInit ? 1.5 : 0.8
+    isDayInit ? 0.24 : 0.82,
+    isDayInit ? 0.36 : 0.50,
+    isDayInit ? 1.02 : 0.80
   );
   bloomPass.setSize(halfW, halfH);
   composer.addPass(bloomPass);
   if (THREE.ShaderPass && THREE.sRGBEncoding !== undefined && renderer.outputEncoding === THREE.sRGBEncoding) {
     outputEncodingPass = new THREE.ShaderPass({
-      uniforms: { tDiffuse: { value: null } },
+      uniforms: {
+        tDiffuse: { value: null },
+        uTexel: { value: new THREE.Vector2(1.0 / Math.max(1, window.innerWidth), 1.0 / Math.max(1, window.innerHeight)) },
+        uIsDay: { value: isDayInit ? 1.0 : 0.0 }
+      },
       vertexShader: [
         'varying vec2 vUv;',
         'void main() {',
@@ -1508,9 +1515,31 @@ function setupPostFX() {
       ].join('\n'),
       fragmentShader: [
         'uniform sampler2D tDiffuse;',
+        'uniform vec2 uTexel;',
+        'uniform float uIsDay;',
         'varying vec2 vUv;',
         'void main() {',
-        '  gl_FragColor = texture2D(tDiffuse, vUv);',
+        '  vec4 c0 = texture2D(tDiffuse, vUv);',
+        '  // Crisp 5-tap micro-clarity unsharp mask (eliminates soft WebGL blur on brick, glass & asphalt!)',
+        '  vec3 blur = (',
+        '    texture2D(tDiffuse, vUv + vec2( uTexel.x, 0.0)).rgb +',
+        '    texture2D(tDiffuse, vUv + vec2(-uTexel.x, 0.0)).rgb +',
+        '    texture2D(tDiffuse, vUv + vec2(0.0,  uTexel.y)).rgb +',
+        '    texture2D(tDiffuse, vUv + vec2(0.0, -uTexel.y)).rgb',
+        '  ) * 0.25;',
+        '  vec3 col = clamp(c0.rgb + (c0.rgb - blur) * 0.22, 0.0, 4.0);',
+        '  // Filmic warm-highlight / cool-shadow split-tone grade (Golden-Hour Toronto cinematic look)',
+        '  float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));',
+        '  vec3 shadowTint = mix(vec3(0.95, 0.97, 1.05), vec3(0.93, 0.97, 1.06), uIsDay);',
+        '  vec3 hiTint = mix(vec3(1.03, 1.01, 0.97), vec3(1.06, 1.01, 0.94), uIsDay);',
+        '  col *= mix(shadowTint, hiTint, smoothstep(0.10, 0.78, luma));',
+        '  // Gentle cinematic S-curve contrast & natural saturation pop',
+        '  col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 1.08);',
+        '  col = col * (0.98 + 0.08 * smoothstep(0.0, 1.0, luma));',
+        '  // Subtle cinematic edge vignette (keeps center crisp while grounding the frame)',
+        '  vec2 q = vUv - 0.5;',
+        '  float vig = 1.0 - dot(q, q) * 0.34;',
+        '  gl_FragColor = vec4(max(col * vig, 0.0), c0.a);',
         '  #include <encodings_fragment>',
         '}'
       ].join('\n')
@@ -10291,6 +10320,9 @@ function updateArmsRig(dt) {
   const brassOn = state.activeAttack === ATTACKS.HOOK;
   rightArm.userData.brass.visible = brassOn;
   leftArm.userData.brass.visible = brassOn;
+  const ventHex = state.isBerserk ? 0xff3b30 : 0x38bdf8;
+  if (rightArm.userData.energyVentMat) rightArm.userData.energyVentMat.color.setHex(ventHex);
+  if (leftArm.userData.energyVentMat) leftArm.userData.energyVentMat.color.setHex(ventHex);
 
   const prog = state.isAttacking ? clamp01(state.attackProgress) : 0;
   const anim = state.currentAnimType;
@@ -13622,6 +13654,9 @@ window.addEventListener('resize', () => {
       Math.max(1, Math.floor(window.innerWidth * 0.5)),
       Math.max(1, Math.floor(window.innerHeight * 0.5))
     );
+  }
+  if (outputEncodingPass && outputEncodingPass.uniforms && outputEncodingPass.uniforms.uTexel) {
+    outputEncodingPass.uniforms.uTexel.value.set(1.0 / Math.max(1, window.innerWidth), 1.0 / Math.max(1, window.innerHeight));
   }
 });
 
