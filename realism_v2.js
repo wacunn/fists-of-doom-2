@@ -1245,99 +1245,140 @@ if (abs(vFodWorldNrm.y) < 0.75) {
     return arm;
   }
 
-  // ---------- 7. Sleek Modern Tactical HUD Portrait (Kills Minecraft-Steve Pixel Face!) ----------
+  // ---------- 7. Stylized Masked Toronto Superhero HUD Portrait ----------
   function drawTacticalPortrait(ctx, expr, isBerserk, health, lookOffset) {
     ctx.imageSmoothingEnabled = true;
     const W = 72, H = 72;
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, isBerserk ? '#2b090e' : '#0f172a');
-    bg.addColorStop(1, '#090d16');
+    const accent = isBerserk ? '#f43f5e' : (health < 35 ? '#f59e0b' : '#38bdf8');
+    const bg = ctx.createRadialGradient(36, 26, 6, 36, 36, 48);
+    bg.addColorStop(0, isBerserk ? '#450a14' : '#132440');
+    bg.addColorStop(1, '#070a12');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle tactical scan grid behind defender
-    ctx.strokeStyle = isBerserk ? 'rgba(244,63,94,0.16)' : 'rgba(56,189,248,0.12)';
+    // Subtle heroic aura & scanline accent
+    ctx.strokeStyle = isBerserk ? 'rgba(244,63,94,0.22)' : 'rgba(56,189,248,0.16)';
     ctx.lineWidth = 1;
-    for (let y = 12; y < H; y += 12) {
+    for (let y = 10; y < H; y += 10) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
 
-    // Shoulders & tactical jacket collar
-    ctx.fillStyle = '#1e293b';
+    // Flowing crimson hero cape shoulders behind armor
+    ctx.fillStyle = isBerserk ? '#991b1b' : '#b91c1c';
     ctx.beginPath();
-    ctx.moveTo(6, H); ctx.quadraticCurveTo(14, 52, 26, 51);
-    ctx.lineTo(46, 51); ctx.quadraticCurveTo(58, 52, 66, H);
+    ctx.moveTo(2, H); ctx.quadraticCurveTo(10, 48, 22, 48);
+    ctx.lineTo(50, 48); ctx.quadraticCurveTo(62, 48, 70, H);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(33, 52, 6, 20);
 
-    // Neck with under-chin shadow
-    ctx.fillStyle = '#b07b54';
-    ctx.fillRect(30, 44, 12, 12);
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.fillRect(30, 44, 12, 5);
+    // Armored navy-steel hero chest & shoulder pauldrons
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(10, H); ctx.quadraticCurveTo(18, 52, 27, 50);
+    ctx.lineTo(45, 50); ctx.quadraticCurveTo(54, 52, 62, H);
+    ctx.closePath();
+    ctx.fill();
+    // Brushed gold collar clasps & diamond chest crest
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath(); ctx.arc(23, 55, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(49, 55, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(36, 56); ctx.lineTo(42, 63); ctx.lineTo(36, 70); ctx.lineTo(30, 63);
+    ctx.closePath();
+    ctx.fill();
 
-    // Sculpted oval head & realistic lighting gradient
-    const faceG = ctx.createRadialGradient(32, 28, 4, 36, 32, 22);
-    faceG.addColorStop(0, '#e3b088');
+    // Neck & strong heroic jawline
+    ctx.fillStyle = '#b9825a';
+    ctx.fillRect(30, 43, 12, 11);
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.fillRect(30, 43, 12, 4.5);
+
+    const faceG = ctx.createRadialGradient(32, 27, 4, 36, 31, 21);
+    faceG.addColorStop(0, '#eab990');
     faceG.addColorStop(0.7, '#c78c62');
-    faceG.addColorStop(1, '#8c5a3c');
+    faceG.addColorStop(1, '#7c4d32');
     ctx.fillStyle = faceG;
     ctx.beginPath();
-    ctx.ellipse(36, 31, 15, 19, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sculpted layered dark brown hair
-    ctx.fillStyle = '#291c15';
-    ctx.beginPath();
-    ctx.arc(36, 24, 16, Math.PI * 1.02, Math.PI * 1.98);
-    ctx.lineTo(52, 28);
-    ctx.quadraticCurveTo(47, 17, 36, 17);
-    ctx.quadraticCurveTo(24, 17, 20, 28);
+    ctx.moveTo(22, 23);
+    ctx.lineTo(50, 23);
+    ctx.lineTo(49, 37);
+    ctx.quadraticCurveTo(45, 47, 36, 48);
+    ctx.quadraticCurveTo(27, 47, 23, 37);
     ctx.closePath();
     ctx.fill();
 
-    // Eyebrows & intense eyes
-    ctx.fillStyle = '#1c120d';
-    ctx.fillRect(25, 26, 8, 2.2);
-    ctx.fillRect(39, 26, 8, 2.2);
+    // Sculpted dark hero hair swept back dynamically
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.moveTo(19, 27);
+    ctx.quadraticCurveTo(18, 10, 36, 9);
+    ctx.quadraticCurveTo(54, 10, 53, 27);
+    ctx.lineTo(48, 22);
+    ctx.quadraticCurveTo(36, 15, 24, 22);
+    ctx.closePath();
+    ctx.fill();
+    // Cyan/gold hero hair rim light
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(36, 22, 15.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath(); ctx.ellipse(29, 30, 3.8, 2.1, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(43, 30, 3.8, 2.1, 0, 0, Math.PI * 2); ctx.fill();
+    // Iconic Winged Superhero Domino Mask!
+    ctx.fillStyle = isBerserk ? '#7f1d1d' : '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(18, 24);
+    ctx.lineTo(31, 26); ctx.lineTo(36, 29); ctx.lineTo(41, 26);
+    ctx.lineTo(54, 24);
+    ctx.lineTo(51, 33);
+    ctx.lineTo(41, 34); ctx.lineTo(36, 32); ctx.lineTo(31, 34);
+    ctx.lineTo(21, 33);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
 
-    const lx = lookOffset * 0.6;
-    ctx.fillStyle = isBerserk ? '#ef4444' : '#0369a1';
-    ctx.beginPath(); ctx.arc(29 + lx, 30, 1.8, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(43 + lx, 30, 1.8, 0, Math.PI * 2); ctx.fill();
+    // Glowing Determined Superhero Mask Eyes!
+    const lx = lookOffset * 0.45;
+    ctx.save();
+    ctx.fillStyle = isBerserk ? '#ff3b30' : '#e0f2fe';
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 7;
+    // Left angled hero lens
+    ctx.beginPath();
+    ctx.moveTo(23.5 + lx, 28.2); ctx.lineTo(31.5 + lx, 29.8);
+    ctx.lineTo(30.5 + lx, 32.0); ctx.lineTo(24.2 + lx, 31.0);
+    ctx.closePath(); ctx.fill();
+    // Right angled hero lens
+    ctx.beginPath();
+    ctx.moveTo(48.5 + lx, 28.2); ctx.lineTo(40.5 + lx, 29.8);
+    ctx.lineTo(41.5 + lx, 32.0); ctx.lineTo(47.8 + lx, 31.0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
 
-    // Nose shadow
-    ctx.strokeStyle = 'rgba(72,38,20,0.45)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(36, 30); ctx.lineTo(35, 36); ctx.lineTo(38, 36.5); ctx.stroke();
+    // Sculpted nose shadow & fierce expression
+    ctx.strokeStyle = 'rgba(65,34,18,0.5)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(36, 33); ctx.lineTo(35, 37.5); ctx.lineTo(38, 38); ctx.stroke();
 
-    // Mouth expression
-    ctx.strokeStyle = '#6b3622';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#5c2d1a';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     if (expr === 'grin' || isBerserk) {
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(30, 40, 12, 3.5);
-      ctx.strokeRect(30, 40, 12, 3.5);
+      ctx.fillRect(30, 40.5, 12, 3.2);
+      ctx.strokeRect(30, 40.5, 12, 3.2);
     } else if (expr === 'hurt') {
       ctx.fillStyle = '#450a0a';
-      ctx.beginPath(); ctx.ellipse(36, 41.5, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(36, 42, 4.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.moveTo(31, 41); ctx.quadraticCurveTo(36, 42.5, 41, 40.5); ctx.stroke();
+      ctx.moveTo(31, 42); ctx.quadraticCurveTo(36, 41, 41, 41.5); ctx.stroke();
     }
 
-    // Battle scuff when low HP
+    // Subtle battle scuff when low HP
     if (health < 50) {
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(25, 22); ctx.lineTo(28, 27); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(43, 35); ctx.lineTo(47, 38); ctx.stroke();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(43, 36); ctx.lineTo(47, 39.5); ctx.stroke();
     }
   }
 

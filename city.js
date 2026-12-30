@@ -484,7 +484,7 @@
 
     for (let b = 0; b < NBAYS; b++) {
       const x = b * BAY, rnd = hash(seed + b * 17.3);
-      const shop = SHOPS[(b + Math.floor(seed)) % SHOPS.length];
+      const shop = SHOPS[Math.floor(hash(seed * 3.7 + b * 19.3) * SHOPS.length)];
 
       // Painted wood / masonry shopfront surround
       ctx.fillStyle = shop.wall;
@@ -1853,16 +1853,16 @@
     };
     scene.add(sky);
 
-    // Stars (visible at night — opaque renderOrder=-99 right after sky so buildings ALWAYS occlude them!)
+    // High-zenith night stars (faded cleanly above downtown Toronto light pollution — zero confetti behind skyscrapers!)
     const starPos = [];
-    for (let i = 0; i < 1400; i++) {
+    for (let i = 0; i < 720; i++) {
       const th = hash(i * 1.3) * Math.PI * 2;
-      const ph = Math.acos(1 - hash(i * 2.7) * 0.88); // upper hemisphere only
+      const ph = Math.acos(1 - hash(i * 2.7) * 0.44); // high sky >= ~34 deg elevation only
       starPos.push(2200 * Math.sin(ph) * Math.cos(th), 2200 * Math.cos(ph) + 60, 2200 * Math.sin(ph) * Math.sin(th));
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xb8c8f5, size: 1.8, sizeAttenuation: false, fog: false, depthWrite: false, depthTest: false, transparent: false }));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcbd8ff, size: 1.45, sizeAttenuation: false, fog: false, depthWrite: false, depthTest: false, transparent: true, opacity: 0.72 }));
     stars.frustumCulled = false;
     stars.renderOrder = -99;
     stars.onBeforeRender = function (r, s, cam) {
@@ -8830,34 +8830,33 @@
       scene.add(new THREE.Mesh(wallsGeo(yorkTeamPoly, 5.2, () => 8.2, 12, 6), glassConcourseMat));
       scene.add(new THREE.Mesh(capGeo(yorkTeamPoly, () => 8.2), steelFrameMat));
 
-      // C. Soaring Zeidler Contemporary Steel & Glass Atrium Canopy
-      // Spans centrally across the passenger platforms between the Headhouse and Scotiabank Arena
-      // Elevated high above the rail trench so the GO trains and tracks below at Y = -8 are 100% visible!
-      const ATRIUM_W = 108.0, ATRIUM_L = 72.0, ATRIUM_Y = 12.0, ARCH_PEAK = 16.5;
+      // C. Zeidler Contemporary Steel & Glass Atrium Canopy (unified arch+glass group — zero floating sky ribs!)
+      const ATRIUM_W = 104.0, ATRIUM_L = 70.0, ATRIUM_Y = 11.5;
       const atriumCenter = [teamwayStart[0] + sDir[0] * (ATRIUM_L / 2 + 2.0), teamwayStart[1] + sDir[1] * (ATRIUM_L / 2 + 2.0)];
       const atriumRotY = Math.atan2(fDir[0], fDir[1]) - Math.PI / 2;
+      const atriumGroup = new THREE.Group();
+      atriumGroup.position.set(atriumCenter[0], ATRIUM_Y, atriumCenter[1]);
+      atriumGroup.rotation.y = atriumRotY;
+      atriumGroup.scale.set(1.0, 0.24, 1.0); // Authentic sleek ~13m arch rise over the 104m train shed!
 
-      // Vaulted glass canopy mesh (curved barrel arch)
-      const atriumGeo = new THREE.CylinderGeometry(ATRIUM_W / 2, ATRIUM_W / 2, ATRIUM_L, 24, 1, true, Math.PI * 0.15, Math.PI * 0.7);
+      // Curved glass barrel vault aligned on the EXACT same axis as the steel ribs
+      const atriumGeo = new THREE.CylinderGeometry(ATRIUM_W / 2, ATRIUM_W / 2, ATRIUM_L, 24, 1, true, -Math.PI * 0.38, Math.PI * 0.76);
+      atriumGeo.rotateX(Math.PI / 2); // cylinder axis runs along local Z (track length), arch curves up along +Y!
       const atriumGlassMat = new THREE.MeshStandardMaterial({
-        color: 0x93c5fd, roughness: 0.15, metalness: 0.5, transparent: true, opacity: 0.35, envMapIntensity: 0.85, side: THREE.DoubleSide
+        color: 0xbae6fd, roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.48, envMapIntensity: 0.9, side: THREE.DoubleSide
       });
-      const atriumMesh = new THREE.Mesh(atriumGeo, atriumGlassMat);
-      atriumMesh.rotation.z = Math.PI / 2;
-      atriumMesh.rotation.y = atriumRotY;
-      atriumMesh.position.set(atriumCenter[0], ATRIUM_Y + (ARCH_PEAK - ATRIUM_Y) / 2, atriumCenter[1]);
-      scene.add(atriumMesh);
+      atriumGroup.add(new THREE.Mesh(atriumGeo, atriumGlassMat));
 
-      // Structural steel arches framing the glass atrium
+      // 7 Structural steel arch ribs hugging the curved glass canopy
       const nArches = 7;
       for (let ai = 0; ai < nArches; ai++) {
         const al = -ATRIUM_L / 2 + (ATRIUM_L * ai) / (nArches - 1);
-        const archRib = new THREE.Mesh(new THREE.TorusGeometry(ATRIUM_W / 2, 0.45, 8, 20, Math.PI * 0.7), steelFrameMat);
-        archRib.rotation.z = Math.PI * 0.15;
-        archRib.rotation.y = atriumRotY;
-        archRib.position.set(atriumCenter[0] + sDir[0] * al, ATRIUM_Y + (ARCH_PEAK - ATRIUM_Y) / 2, atriumCenter[1] + sDir[1] * al);
-        scene.add(archRib);
+        const archRib = new THREE.Mesh(new THREE.TorusGeometry(ATRIUM_W / 2, 0.55, 8, 22, Math.PI * 0.76), steelFrameMat);
+        archRib.rotation.z = Math.PI * 0.12;
+        archRib.position.set(0, 0, al);
+        atriumGroup.add(archRib);
       }
+      scene.add(atriumGroup);
 
       // Bush Train Shed Low Industrial Canopies flanking the central glass atrium (overhead roofs)
       const shedMat = new THREE.MeshStandardMaterial({ color: 0x2e3b33, roughness: 0.65, metalness: 0.35, side: THREE.DoubleSide });
@@ -20541,8 +20540,9 @@
         let gpz = mdz;
 
         if (goalOffScreen) {
-          gpx = (mdx / mdist) * radiusLimit;
-          gpz = (mdz / mdist) * radiusLimit;
+          const safeGoalR = Math.max(24, radiusLimit - 13);
+          gpx = (mdx / mdist) * safeGoalR;
+          gpz = (mdz / mdist) * safeGoalR;
 
           // Subtle tracer line from player toward goal pointer
           ctx.save();
@@ -22373,12 +22373,32 @@
         if (treadGB.pos.length) stairInternal.add(new THREE.Mesh(treadGB.build(), litFloorMat));
         if (nosingGB.pos.length) stairInternal.add(new THREE.Mesh(nosingGB.build(), subTactileYellowMat));
 
+        // Dark recessed stairwell backdrop & visible upper descending stairs right inside the TTC entrance kiosk!
+        const entryShadow = new THREE.Mesh(
+          new THREE.BoxGeometry(3.38, 2.85, 0.22),
+          new THREE.MeshBasicMaterial({ color: 0x090b10 })
+        );
+        entryShadow.position.set(0, 1.42, 3.32);
+        stEnt.add(entryShadow);
+        const topStepsGB = new GeoBuilder();
+        const topNoseGB = new GeoBuilder();
+        for (let ti = 0; ti < 10; ti++) {
+          const sTop = -(ti + 0.5) * rise;
+          emitBoxToGB(topStepsGB, 3.3, rise + 0.25, run + 0.04, 0, sTop - (rise + 0.25) / 2, (ti + 0.5) * run, 0, 0);
+          emitBoxToGB(topNoseGB, 3.24, 0.025, 0.07, 0, sTop + 0.012, ti * run + 0.05, 0, 0);
+        }
+        if (topStepsGB.pos.length) stEnt.add(new THREE.Mesh(topStepsGB.build(), litFloorMat));
+        if (topNoseGB.pos.length) stEnt.add(new THREE.Mesh(topNoseGB.build(), subTactileYellowMat));
+
         const slope = new THREE.Group();
         slope.position.set(0, -7.0, L / 2);
         slope.rotation.x = slopeA;
+        // Trim sloped underground tunnel roof & upper walls by 7.5m so they NEVER poke above street level (y=0) as a ramp!
+        const ugLen = Math.max(4.0, slopeH - 6.8);
+        const ugOffZ = 3.6;
         [-1.70, 1.70].forEach(wx => {
-          const w = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.45, slopeH + 1.0), wallMat);
-          w.position.set(wx, 1.275, 0);
+          const w = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.45, ugLen), wallMat);
+          w.position.set(wx, 1.275, ugOffZ);
           slope.add(w);
           const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, slopeH), subSteelMat);
           rail.position.set(wx > 0 ? wx - 0.2 : wx + 0.2, 0.95, 0);
@@ -22392,8 +22412,8 @@
           post.position.set(0, 0.47, pz);
           slope.add(post);
         }
-        const sCeil = new THREE.Mesh(new THREE.BoxGeometry(3.68, 0.3, slopeH + 1.0), litCeilMat);
-        sCeil.position.set(0, 2.95, 0);
+        const sCeil = new THREE.Mesh(new THREE.BoxGeometry(3.68, 0.3, ugLen), litCeilMat);
+        sCeil.position.set(0, 2.95, ugOffZ);
         slope.add(sCeil);
         const sUnder = new THREE.Mesh(new THREE.BoxGeometry(3.68, 0.35, slopeH + 1.0), subFloorMat);
         sUnder.position.set(0, -0.62, 0);

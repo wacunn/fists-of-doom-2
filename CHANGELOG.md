@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.3.0 — Fullscreen Close/Exit Button, Glowing Traffic Signals & World Visual Polish
+- **Fullscreen Close / Exit Game & Windowed Toggle (`index.html`, `styles.css`, `game.js`):**
+  - Added prominent **`✕ EXIT GAME`** buttons (top-right corner & bottom action bar) and a **`⛶ FULLSCREEN` / `❐ WINDOWED`** toggle directly on the Start & Pause screen so players in fullscreen (`--start-fullscreen` / `--app`) can always exit cleanly in one click.
+  - Exits Pointer Lock & browser Fullscreen, notifies the local server (`/api/quit`), closes the dedicated app window, and shows a clean fallback closure card if opened inside a regular browser tab.
+- **City Landmark, Lighting & Traffic Signal Fixes (`city.js`, `traffic.js`):**
+  - Fixed Three.js r128 `InstancedMesh` `vertexColors` bug on intersection traffic signal lenses so every downtown traffic light now glows with vibrant Red, Amber, and Green LEDs!
+  - Rebuilt the Union Station Zeidler Atrium glass-and-steel canopy as a single unified low-profile curved vault (eliminating floating sky arch ribs).
+  - Fixed TTC subway street entrances so sloped underground tunnel ceilings never poke above sidewalk level, revealing recessed descending stairwells cleanly.
+  - Raised night sky stars above downtown Toronto light pollution (`≥ 34°` elevation), clamped the circular minimap `GOAL` badge cleanly inside the radar ring, and hash-randomized storefront bay ordering per block.
+- **Stylized Masked Superhero HUD Portrait (`realism_v2.js`):**
+  - Upgraded the bottom HUD fighter portrait to a masked, caped Toronto Defender with glowing visor eyes, brushed-gold diamond chest emblem, and reactive battle/Berserk expressions.
+
 ## 3.2.0 — Flying Caped Superheroes, Smart Sidewalk Citizens & Tactical 3-Faction AI
 - **Unmistakable Flying Superheroes (`game.js`, `realism_v2.js`, `traffic.js`):**
   - Redesigned all 10 Toronto Defender Superheroes so they are 100% distinct from citizens: sculpted 3-segment pleated velvet-satin **flowing capes** with brushed-gold hem trim & collar clasps that billow in the wind and stream horizontally in flight, contoured **domino hero masks** with glowing slanted eyes, diamond chest emblems, armored shoulder pauldrons, full-suit gauntlet sleeves, taller heroic proportions (`1.07–1.15x`), and `★ SUPERHERO` nameplates.

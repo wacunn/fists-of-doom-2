@@ -13363,6 +13363,75 @@ if (startFreeBtn) {
   });
 }
 
+// Fullscreen Toggle & Clean Exit Game Buttons (Start / Pause Screen)
+function updateFullscreenBtnLabel() {
+  const fsBtn = document.getElementById('toggle-fullscreen-btn');
+  if (!fsBtn) return;
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement ||
+    (window.innerHeight >= screen.height - 8 && window.innerWidth >= screen.width - 8));
+  fsBtn.innerText = isFs ? '❐ WINDOWED' : '⛶ FULLSCREEN';
+}
+const toggleFsBtn = document.getElementById('toggle-fullscreen-btn');
+if (toggleFsBtn) {
+  toggleFsBtn.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (_) {}
+    updateFullscreenBtnLabel();
+  });
+  document.addEventListener('fullscreenchange', updateFullscreenBtnLabel);
+  window.addEventListener('resize', updateFullscreenBtnLabel);
+  setTimeout(updateFullscreenBtnLabel, 250);
+}
+
+async function exitFistsOfDoomGame() {
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } catch (_) {}
+  // Notify local app server (/api/quit) if running locally so the supervisor exits cleanly
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isLocal) {
+    try {
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/quit');
+      else fetch('/api/quit', { method: 'POST', keepalive: true }).catch(() => {});
+    } catch (_) {}
+  }
+  // Close Chromium --app fullscreen window cleanly
+  try { window.open('', '_self'); } catch (_) {}
+  try { window.close(); } catch (_) {}
+  // Friendly fallback card if browser security kept a regular tab open
+  setTimeout(() => {
+    const modal = document.querySelector('.menu-modal');
+    if (modal) {
+      modal.innerHTML = `
+        <div class="brand-header" style="padding: 28px 12px;">
+          <span class="brand-badge">FISTS OF DOOM 2.0: TORONTO</span>
+          <h1 class="hero-title" style="margin-top: 10px;">GAME CLOSED</h1>
+          <p class="hero-desc" style="margin-top: 10px;">
+            Fullscreen exited cleanly! You can now close this window (<b>Alt+F4</b> or <b>Cmd+W</b>), or relaunch anytime.
+          </p>
+          <div style="margin-top: 24px; display: flex; gap: 12px; justify-content: center;">
+            <button type="button" class="action-btn secondary-btn" onclick="location.reload()">↻ RE-OPEN GAME</button>
+          </div>
+        </div>
+      `;
+    }
+  }, 320);
+}
+
+['quit-game-top-btn', 'quit-game-btn'].forEach((id) => {
+  const btn = document.getElementById(id);
+  if (btn) btn.addEventListener('click', exitFistsOfDoomGame);
+});
+
 // ============================================================================
 // LOCAL INSTALL UPDATE CHECKER & SINGLE-BUTTON UPDATER + ARCADE LOCK CHECK
 // ============================================================================

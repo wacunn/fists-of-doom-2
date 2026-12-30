@@ -807,11 +807,11 @@
     );
     polesMesh.castShadow = false; // thin poles cause sub-pixel shadow shimmer
 
-    // Instanced Lenses (Sphere with un-tonemapped bloom color)
+    // Instanced Lenses (Sphere with un-tonemapped bloom color — do NOT set vertexColors:true on SphereGeometry or r128 multiplies instanceColor by 0!)
     const lensGeo = new THREE.SphereGeometry(0.17, 8, 6);
-    const redLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), Math.max(1, signals.length));
-    const yellowLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), Math.max(1, signals.length));
-    const greenLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), Math.max(1, signals.length));
+    const redLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, signals.length));
+    const yellowLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, signals.length));
+    const greenLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, signals.length));
 
     const pedQuadGeo = uvQuad(0.21, 0.23, 0.02, 0.02, 0.98, 0.98);
     const pedWalkMesh = new THREE.InstancedMesh(pedQuadGeo, new THREE.MeshBasicMaterial({ map: makePedIconTex('walk'), toneMapped: false, side: THREE.DoubleSide }), Math.max(1, signals.length));

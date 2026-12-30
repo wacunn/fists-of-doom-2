@@ -705,6 +705,7 @@ body.telescope-mode #crt-overlay {
 }
 
 .menu-modal {
+  position: relative;
   background: #0f1118;
   border: 1px solid #2e3445;
   border-top: 3px solid var(--primary-red);
@@ -715,6 +716,48 @@ body.telescope-mode #crt-overlay {
   width: 92%;
   max-height: 90vh;
   overflow-y: auto;
+}
+
+.menu-window-controls {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.menu-win-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  padding: 6px 12px;
+  border-radius: 5px;
+  background: rgba(24, 30, 44, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.menu-win-btn:hover {
+  background: rgba(38, 48, 68, 0.96);
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+.menu-win-close {
+  background: rgba(127, 29, 29, 0.82);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+.menu-win-close:hover {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
 }
 
 .brand-header {
@@ -1011,6 +1054,22 @@ kbd {
   background: #232b3d;
   box-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
   transform: translateY(-2px);
+}
+
+.exit-btn {
+  background: rgba(88, 18, 26, 0.85);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #fecaca;
+  font-size: 13px;
+  padding: 10px 18px;
+}
+
+.exit-btn:hover {
+  background: #b91c1c;
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.5);
+  transform: translateY(-1px);
 }
 
 .menu-footer {
