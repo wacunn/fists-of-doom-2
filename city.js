@@ -2430,6 +2430,67 @@
       }
       return [x, z];
     }
+    const _swGuideOut = {
+      hasRoad: false, onRoad: false, dist: 999, hw: 5.5,
+      tangentX: 1, tangentZ: 0, outX: 0, outZ: 1,
+      sidewalkX: 0, sidewalkZ: 0, isIntersection: false
+    };
+    function getSidewalkGuide(x, z) {
+      const gx = Math.floor(x / RCELL), gz = Math.floor(z / RCELL);
+      let bestSg = null, bestD2 = Infinity, bestPx = x, bestPz = z;
+      let roadId1 = -1, roadId2 = -1;
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          const arr = roadGrid.get(cellKey(gx + ox, gz + oz));
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const sg = arr[i];
+            const dx = sg.bx - sg.ax, dz = sg.bz - sg.az;
+            const l2 = dx * dx + dz * dz || 1;
+            const t = Math.max(0, Math.min(1, ((x - sg.ax) * dx + (z - sg.az) * dz) / l2));
+            const px = sg.ax + t * dx, pz = sg.az + t * dz;
+            const d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+            if (d2 < (sg.hw + 9.0) * (sg.hw + 9.0)) {
+              if (roadId1 === -1) roadId1 = sg.id;
+              else if (roadId2 === -1 && sg.id !== roadId1) roadId2 = sg.id;
+            }
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              bestSg = sg;
+              bestPx = px;
+              bestPz = pz;
+            }
+          }
+        }
+      }
+      if (!bestSg || bestD2 > 42 * 42) {
+        _swGuideOut.hasRoad = false;
+        _swGuideOut.onRoad = false;
+        _swGuideOut.dist = 999;
+        _swGuideOut.isIntersection = false;
+        return _swGuideOut;
+      }
+      const dist = Math.sqrt(bestD2);
+      const tdx = bestSg.bx - bestSg.ax, tdz = bestSg.bz - bestSg.az;
+      const tLen = Math.hypot(tdx, tdz) || 1;
+      const tx = tdx / tLen, tz = tdz / tLen;
+      let ox = x - bestPx, oz = z - bestPz;
+      if (dist < 0.05) { ox = -tz; oz = tx; }
+      else { ox /= dist; oz /= dist; }
+      const targetOff = bestSg.hw + 2.05;
+      _swGuideOut.hasRoad = true;
+      _swGuideOut.onRoad = dist < (bestSg.hw + 0.55);
+      _swGuideOut.dist = dist;
+      _swGuideOut.hw = bestSg.hw;
+      _swGuideOut.tangentX = tx;
+      _swGuideOut.tangentZ = tz;
+      _swGuideOut.outX = ox;
+      _swGuideOut.outZ = oz;
+      _swGuideOut.sidewalkX = bestPx + ox * targetOff;
+      _swGuideOut.sidewalkZ = bestPz + oz * targetOff;
+      _swGuideOut.isIntersection = (roadId2 !== -1);
+      return _swGuideOut;
+    }
     function offsetLine(pts, d) {
       const out = [];
       for (let i = 0; i < pts.length; i++) {
@@ -23718,6 +23779,8 @@
       isInsideTrench,
       isOnBridge,
       isOnRoad: (x, z, pad = 0.8) => onRoad(x, z, -pad, -1),
+      getSidewalkGuide,
+      snapOffRoad,
       streetFurniture: {
         lamps,
         trees,

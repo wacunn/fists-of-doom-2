@@ -1362,7 +1362,7 @@ if (abs(vFodWorldNrm.y) < 0.75) {
       label = 'STUNNED!';
     } else if (kind === 'hero') {
       accent = '#38bdf8';
-      label = 'HERO ALLY';
+      label = '★ SUPERHERO';
     } else if (kind === 'boss') {
       accent = '#f59e0b';
       label = 'CITY BOSS';

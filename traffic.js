@@ -1897,6 +1897,7 @@
           const p = people[pi];
           if (p.isPlayer && (sc.hasPlayer || sc.boardGrace > 0)) continue;
           if (p.y !== undefined && (p.y < -1.5 || p.y > 15.0)) continue;
+          if (!p.isPlayer && p.y !== undefined && p.y > 4.2) continue; // flying heroes pass cleanly overhead!
           if (p.isPlayer && (ctx.state && (ctx.state.onSubway || ctx.state.isUnderground))) continue;
           relInto(sc, p.x, p.z, _relA);
           const R = p.isPlayer ? 0.45 : 0.5;
@@ -2390,6 +2391,7 @@
           for (let pi = 0; pi < peopleLen; pi++) {
             const p = peoplePool[pi];
             if (p.y !== undefined && (p.y < -1.5 || p.y > 15.0)) continue;
+            if (!p.isPlayer && p.y !== undefined && p.y > 2.5) continue; // flying heroes pass cleanly above street traffic!
             if (p.isPlayer && isPlayerUnderground) continue;
             relInto(c, p.x, p.z, _relA);
             const R = p.isPlayer ? 0.45 : 0.5;
@@ -2510,6 +2512,55 @@
       return { inCrosswalk: false, isSafe: false, street: '', signal: '' };
     }
 
+    const _vehDangerOut = { danger: false, dodgeX: 0, dodgeZ: 0, dist: 999 };
+    function isVehicleApproaching(px, pz, latPad = 2.6, lookaheadSec = 2.2) {
+      _vehDangerOut.danger = false;
+      _vehDangerOut.dist = 999;
+      let bestD = 999;
+      for (let i = 0; i < cars.length; i++) {
+        const c = cars[i];
+        if (!c || !c.road) continue;
+        const dx = px - c.vx, dz = pz - c.vz;
+        if (Math.abs(dx) > 34 || Math.abs(dz) > 34) continue;
+        const fwd = dx * c.fx + dz * c.fz;
+        const lat = -dx * c.fz + dz * c.fx;
+        const stopDist = Math.max(8.5, c.speed * lookaheadSec + 4.5);
+        const halfW = (c.design ? c.design.W * 0.5 : 1.0) + latPad;
+        if (fwd >= -2.8 && fwd <= stopDist && Math.abs(lat) <= halfW) {
+          const d = Math.hypot(dx, dz);
+          if (d < bestD) {
+            bestD = d;
+            const side = lat >= 0 ? 1 : -1;
+            _vehDangerOut.danger = true;
+            _vehDangerOut.dodgeX = -c.fz * side;
+            _vehDangerOut.dodgeZ = c.fx * side;
+            _vehDangerOut.dist = d;
+          }
+        }
+      }
+      for (let i = 0; i < streetcars.length; i++) {
+        const sc = streetcars[i];
+        if (!sc || sc.mode === 'hidden') continue;
+        const dx = px - sc.vx, dz = pz - sc.vz;
+        if (Math.abs(dx) > 40 || Math.abs(dz) > 40) continue;
+        const fwd = dx * sc.fx + dz * sc.fz;
+        const lat = -dx * sc.fz + dz * sc.fx;
+        const stopDist = Math.max(15.0, sc.speed * (lookaheadSec + 0.5) + 10.0);
+        if (fwd >= -9.0 && fwd <= stopDist && Math.abs(lat) <= 1.65 + latPad) {
+          const d = Math.hypot(dx, dz);
+          if (d < bestD) {
+            bestD = d;
+            const side = lat >= 0 ? 1 : -1;
+            _vehDangerOut.danger = true;
+            _vehDangerOut.dodgeX = -sc.fz * side;
+            _vehDangerOut.dodgeZ = sc.fx * side;
+            _vehDangerOut.dist = d;
+          }
+        }
+      }
+      return _vehDangerOut;
+    }
+
     function streetcarDots() {
       return streetcars.filter(sc => sc.mode !== 'hidden').map(sc => ({ x: sc.vx, z: sc.vz }));
     }
@@ -2536,7 +2587,8 @@
       silence,
       ringGong: () => streetcarGong(0),
       getIntersections: () => signalIntersections,
-      isSafeCrossing
+      isSafeCrossing,
+      isVehicleApproaching
     };
   }
 

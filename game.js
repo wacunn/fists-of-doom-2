@@ -967,6 +967,87 @@ class EnhancedRetroAudio {
       }
     } catch (err) { }
   }
+
+  playHeroTakeoff(dist = 10) {
+    if (!this.ctx || this.isMuted || dist > 65) return;
+    try {
+      const vol = Math.max(0.02, Math.min(0.28, (1 - dist / 65) * 0.28));
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, t);
+      osc.frequency.exponentialRampToValueAtTime(680, t + 0.28);
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(420, t);
+      filt.frequency.exponentialRampToValueAtTime(1900, t + 0.28);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.connect(filt);
+      filt.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.34);
+    } catch (err) { }
+  }
+
+  playHeroDiveSlam(dist = 10) {
+    if (!this.ctx || this.isMuted || dist > 70) return;
+    try {
+      const vol = Math.max(0.04, Math.min(0.42, (1 - dist / 70) * 0.42));
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(195, t);
+      osc.frequency.exponentialRampToValueAtTime(32, t + 0.36);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.40);
+    } catch (err) { }
+  }
+
+  playEnergyBolt(dist = 12, isHero = false) {
+    if (!this.ctx || this.isMuted || dist > 60) return;
+    try {
+      const vol = Math.max(0.02, Math.min(0.22, (1 - dist / 60) * 0.22));
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = isHero ? 'triangle' : 'sawtooth';
+      osc.frequency.setValueAtTime(isHero ? 980 : 620, t);
+      osc.frequency.exponentialRampToValueAtTime(isHero ? 340 : 170, t + 0.16);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.20);
+    } catch (err) { }
+  }
+
+  playTelegraphCue(dist = 10) {
+    if (!this.ctx || this.isMuted || dist > 30) return;
+    try {
+      const vol = Math.max(0.02, Math.min(0.16, (1 - dist / 30) * 0.16));
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(260, t);
+      osc.frequency.linearRampToValueAtTime(520, t + 0.12);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    } catch (err) { }
+  }
 }
 
 const audio = new EnhancedRetroAudio();
@@ -977,7 +1058,7 @@ const audio = new EnhancedRetroAudio();
 const ATTACKS = {
   JAB: {
     id: 1,
-    name: 'BARE KNUCKLES',
+    name: 'DOOM GAUNTLETS',
     sub: 'RAPID JABS [L-CLICK / F]',
     damage: 30,
     range: 3.5,
@@ -2488,18 +2569,18 @@ const SNATCHER_ARCHETYPES = [
   }
 ];
 
-// 10 NPC Hero Allies ("Toronto Defenders") — automatically replaced 1-for-1 by human friends in Multiplayer!
+// 10 Iconic Flying Superheroes ("Toronto Defenders") — Distinct Capes, Masks, Glowing Emblems & Flight Powers!
 const HERO_ARCHETYPES = [
-  { name: 'CAPTAIN 6IX',       kind: 'hero', title: 'TORONTO DEFENDER', hp: 320, speed: 6.8, damage: 16, scale: 1.05, skinColor: 0xd9a07b, hairColor: 0x1e293b, vestColor: 0x0284c7, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x1e3a8a, hairStyle: 'bandana', bandanaColor: 0xfacc15 },
-  { name: 'SPADINA STRIKER',   kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.0, damage: 15, scale: 1.00, skinColor: 0xf1c27d, hairColor: 0x111827, vestColor: 0x0ea5e9, pantsColor: 0x1e293b, wrapColor: 0xfacc15, bootColor: 0x0c4a6e, hairStyle: 'spiky' },
-  { name: 'BLOOR BLITZ',       kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.2, damage: 15, scale: 0.98, skinColor: 0x8d5524, hairColor: 0x09090b, vestColor: 0x2563eb, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x172554, hairStyle: 'bandana', bandanaColor: 0x38bdf8 },
-  { name: 'QUEEN W VANGUARD',  kind: 'hero', title: 'TORONTO DEFENDER', hp: 320, speed: 6.9, damage: 16, scale: 1.02, skinColor: 0xf5d0b5, hairColor: 0x7c2d12, vestColor: 0x0369a1, pantsColor: 0x1e293b, wrapColor: 0x22d3ee, bootColor: 0x0f172a, hairStyle: 'topknot' },
-  { name: 'HARBOUR GUARD',     kind: 'hero', title: 'TORONTO DEFENDER', hp: 340, speed: 6.7, damage: 17, scale: 1.07, skinColor: 0xc68642, hairColor: 0x1f2937, vestColor: 0x1d4ed8, pantsColor: 0x0f172a, wrapColor: 0xf59e0b, bootColor: 0x1e3a8a, hairStyle: 'shaved' },
-  { name: 'YONGE FURY',        kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.1, damage: 16, scale: 1.00, skinColor: 0xe0ac69, hairColor: 0x0f172a, vestColor: 0x0891b2, pantsColor: 0x1e293b, wrapColor: 0x38bdf8, bootColor: 0x0c4a6e, hairStyle: 'bandana', bandanaColor: 0xef4444 },
-  { name: 'DANFORTH TITAN',    kind: 'hero', title: 'TORONTO DEFENDER', hp: 350, speed: 6.6, damage: 18, scale: 1.08, skinColor: 0xf3cfb6, hairColor: 0x3b2f2f, vestColor: 0x1e40af, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0x1e293b, hairStyle: 'shaved' },
-  { name: 'ANNEX SHADOW',      kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.3, damage: 15, scale: 0.99, skinColor: 0x6b4423, hairColor: 0x09090b, vestColor: 0x0f766e, pantsColor: 0x0f172a, wrapColor: 0x2dd4bf, bootColor: 0x134e4a, hairStyle: 'spiky' },
-  { name: 'KENSINGTON SPARK',  kind: 'hero', title: 'TORONTO DEFENDER', hp: 300, speed: 7.2, damage: 15, scale: 0.98, skinColor: 0xf5cac3, hairColor: 0xb45309, vestColor: 0x0284c7, pantsColor: 0x1e293b, wrapColor: 0xfbbf24, bootColor: 0x1e3a8a, hairStyle: 'topknot' },
-  { name: 'HIGH PARK WARDEN',  kind: 'hero', title: 'TORONTO DEFENDER', hp: 330, speed: 6.8, damage: 17, scale: 1.04, skinColor: 0xa5694f, hairColor: 0x1c1917, vestColor: 0x1d4ed8, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x0f172a, hairStyle: 'bandana', bandanaColor: 0x22d3ee }
+  { name: 'CAPTAIN 6IX',       kind: 'hero', title: 'TORONTO SUPERHERO', hp: 360, speed: 7.2, damage: 18, scale: 1.12, skinColor: 0xd9a07b, hairColor: 0x1e293b, vestColor: 0x0284c7, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0xdc2626, capeColor: 0xdc2626, maskColor: 0x0f172a, emblemColor: 0xfacc15, jetColor: 0x38bdf8, hairStyle: 'spiky' },
+  { name: 'SPADINA STRIKER',   kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.5, damage: 17, scale: 1.08, skinColor: 0xf1c27d, hairColor: 0x111827, vestColor: 0xb91c1c, pantsColor: 0x111827, wrapColor: 0xfacc15, bootColor: 0xfacc15, capeColor: 0xf59e0b, maskColor: 0x7f1d1d, emblemColor: 0xfef08a, jetColor: 0xfbbf24, hairStyle: 'spiky' },
+  { name: 'BLOOR BLITZ',       kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.8, damage: 17, scale: 1.07, skinColor: 0x8d5524, hairColor: 0x09090b, vestColor: 0x1d4ed8, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x38bdf8, capeColor: 0x06b6d4, maskColor: 0x0c4a6e, emblemColor: 0x7dd3fc, jetColor: 0x22d3ee, hairStyle: 'shaved' },
+  { name: 'QUEEN W VANGUARD',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 350, speed: 7.3, damage: 18, scale: 1.09, skinColor: 0xf5d0b5, hairColor: 0x7c2d12, vestColor: 0x7c3aed, pantsColor: 0x1e1b4b, wrapColor: 0xfacc15, bootColor: 0xf59e0b, capeColor: 0xfacc15, maskColor: 0x3b0764, emblemColor: 0x38bdf8, jetColor: 0xc084fc, hairStyle: 'topknot' },
+  { name: 'HARBOUR GUARD',     kind: 'hero', title: 'TORONTO SUPERHERO', hp: 380, speed: 7.1, damage: 19, scale: 1.14, skinColor: 0xc68642, hairColor: 0x1f2937, vestColor: 0x047857, pantsColor: 0x064e3b, wrapColor: 0xfbbf24, bootColor: 0xf59e0b, capeColor: 0x10b981, maskColor: 0x022c22, emblemColor: 0xfde047, jetColor: 0x34d399, hairStyle: 'shaved' },
+  { name: 'YONGE FURY',        kind: 'hero', title: 'TORONTO SUPERHERO', hp: 350, speed: 7.5, damage: 18, scale: 1.09, skinColor: 0xe0ac69, hairColor: 0x0f172a, vestColor: 0x0e7490, pantsColor: 0x0f172a, wrapColor: 0xef4444, bootColor: 0xef4444, capeColor: 0xef4444, maskColor: 0x111827, emblemColor: 0x38bdf8, jetColor: 0x38bdf8, hairStyle: 'spiky' },
+  { name: 'DANFORTH TITAN',    kind: 'hero', title: 'TORONTO SUPERHERO', hp: 400, speed: 7.0, damage: 20, scale: 1.15, skinColor: 0xf3cfb6, hairColor: 0x3b2f2f, vestColor: 0x1e3a8a, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0xd97706, capeColor: 0xeab308, maskColor: 0x172554, emblemColor: 0xfef08a, jetColor: 0xfacc15, hairStyle: 'shaved' },
+  { name: 'ANNEX PHANTOM',     kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.7, damage: 17, scale: 1.08, skinColor: 0x6b4423, hairColor: 0x09090b, vestColor: 0x0f172a, pantsColor: 0x020617, wrapColor: 0x2dd4bf, bootColor: 0x0d9488, capeColor: 0x14b8a6, maskColor: 0x020617, emblemColor: 0x5eead4, jetColor: 0x2dd4bf, hairStyle: 'spiky' },
+  { name: 'KENSINGTON SPARK',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.6, damage: 17, scale: 1.07, skinColor: 0xf5cac3, hairColor: 0xb45309, vestColor: 0xea580c, pantsColor: 0x1e293b, wrapColor: 0x38bdf8, bootColor: 0x0284c7, capeColor: 0x0ea5e9, maskColor: 0x7c2d12, emblemColor: 0xfef08a, jetColor: 0x38bdf8, hairStyle: 'topknot' },
+  { name: 'HIGH PARK WARDEN',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 370, speed: 7.2, damage: 19, scale: 1.12, skinColor: 0xa5694f, hairColor: 0x1c1917, vestColor: 0x0369a1, pantsColor: 0x0f172a, wrapColor: 0x22d3ee, bootColor: 0xfacc15, capeColor: 0xf43f5e, maskColor: 0x0c4a6e, emblemColor: 0x38bdf8, jetColor: 0x22d3ee, hairStyle: 'shaved' }
 ];
 
 // Alias for legacy references
@@ -2639,7 +2720,7 @@ function getNpcArchMats(kind, archIndex, arch) {
   });
 
   const pantsCol = new THREE.Color(arch.pantsColor);
-  if (isBot) pantsCol.lerp(new THREE.Color(0x7c8a9e), 0.62);
+  if (isBot) pantsCol.lerp(new THREE.Color(0x273244), 0.55);
   const pantsMat = new THREE.MeshStandardMaterial({
     color: pantsCol,
     map: isBot ? (pbr ? pbr.metalDiff : null) : (pbr ? pbr.fabricDiff : null),
@@ -2652,14 +2733,14 @@ function getNpcArchMats(kind, archIndex, arch) {
   });
 
   const wrapMat = isCiv ? skinMat : new THREE.MeshStandardMaterial({
-    color: isHero ? (arch.wrapColor || 0x38bdf8) : (isBot ? 0x94a3b8 : 0x261738),
-    emissive: isHero ? (arch.wrapColor || 0x38bdf8) : 0x000000,
-    emissiveIntensity: isHero ? 0.35 : 0.0,
+    color: isHero ? (arch.wrapColor || 0x38bdf8) : (isBot ? (arch.visorColor || 0xff3b30) : 0x261738),
+    emissive: isHero ? (arch.wrapColor || 0x38bdf8) : (isBot ? (arch.visorColor || 0xff3b30) : 0x9333ea),
+    emissiveIntensity: isHero ? 0.25 : (isBot ? 0.65 : 0.22),
     map: isBot ? (pbr ? pbr.metalDiff : null) : (isHero ? (pbr ? pbr.leatherDiff : null) : (pbr ? pbr.alienDiff : null)),
     normalMap: isBot ? (pbr ? pbr.metalNorm : null) : (isHero ? (pbr ? pbr.leatherNorm : null) : (pbr ? pbr.alienNorm : null)),
-    roughness: isBot ? 0.32 : (isHero ? 0.36 : 0.26),
-    metalness: isBot ? 0.75 : (isHero ? 0.45 : 0.45),
-    envMapIntensity: 1.15
+    roughness: isBot ? 0.24 : (isHero ? 0.34 : 0.26),
+    metalness: isBot ? 0.82 : (isHero ? 0.55 : 0.45),
+    envMapIntensity: 1.25
   });
 
   const bootMat = new THREE.MeshStandardMaterial({
@@ -2691,9 +2772,144 @@ function getNpcArchMats(kind, archIndex, arch) {
   const snatcherPupilMat = isSnatcher
     ? new THREE.MeshBasicMaterial({ color: arch.snatcherGlow || 0xd946ef, toneMapped: false })
     : null;
-  const bundle = { skinMat, vestMat, pantsMat, wrapMat, bootMat, hairMat, visorMat, bandanaMat, snatcherPupilMat };
+  // Iconic Superhero Materials (Rich Deep Velvet-Satin Cape, Domino Mask, Brushed-Gold Armor Trim, Plasma Jets!)
+  const richCapeColor = new THREE.Color(arch.capeColor || 0xb91c1c).multiplyScalar(0.54);
+  const capeMat = isHero
+    ? new THREE.MeshStandardMaterial({
+      color: richCapeColor,
+      emissive: richCapeColor,
+      emissiveIntensity: 0.02,
+      map: pbr ? pbr.fabricDiff : null,
+      normalMap: pbr ? pbr.fabricNorm : null,
+      roughness: 0.72,
+      metalness: 0.06,
+      side: THREE.DoubleSide
+    })
+    : null;
+  const goldTrimMat = isHero
+    ? new THREE.MeshStandardMaterial({
+      color: arch.emblemColor || 0xeab308,
+      emissive: arch.emblemColor || 0xeab308,
+      emissiveIntensity: 0.12,
+      roughness: 0.28,
+      metalness: 0.82
+    })
+    : null;
+  const jetCoreMat = isHero
+    ? new THREE.MeshBasicMaterial({
+      color: 0xf0f9ff,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    })
+    : null;
+  const maskMat = isHero
+    ? new THREE.MeshStandardMaterial({
+      color: arch.maskColor || 0x0f172a,
+      roughness: 0.32,
+      metalness: 0.35
+    })
+    : null;
+  const emblemMat = isHero
+    ? new THREE.MeshBasicMaterial({
+      color: arch.emblemColor || 0xfacc15,
+      toneMapped: false
+    })
+    : null;
+  const heroEyeMat = isHero
+    ? new THREE.MeshBasicMaterial({
+      color: 0xe0f2fe,
+      toneMapped: false
+    })
+    : null;
+  const jetMat = isHero
+    ? new THREE.MeshBasicMaterial({
+      color: arch.jetColor || 0x38bdf8,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    })
+    : null;
+  const bundle = {
+    skinMat, vestMat, pantsMat, wrapMat, bootMat, hairMat, visorMat, bandanaMat, snatcherPupilMat,
+    capeMat, goldTrimMat, maskMat, emblemMat, heroEyeMat, jetMat, jetCoreMat
+  };
   _npcArchMatCache[key] = bundle;
   return bundle;
+}
+
+// Shared Superhero Accessory Geometries (Zero per-hero geometry allocations!)
+let _heroGeos = null;
+function getHeroGeos() {
+  if (_heroGeos) return _heroGeos;
+  // Sculpted pleated 3D superhero cape segments (curved shoulder drape + sinusoidal cloth folds, never flat cardboard!)
+  function makeTrapezoidGeo(topW, botW, h, thick, pleatAmp) {
+    const g = new THREE.BoxGeometry(1, h, thick, 10, 2, 1);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const xRaw = pos.getX(i); // -0.5 .. +0.5
+      const y = pos.getY(i);    // -h/2 .. +h/2
+      const tY = (h * 0.5 - y) / h; // 0 at top, 1 at bottom
+      const w = topW + (botW - topW) * tY;
+      const u = xRaw * 2.0; // -1 .. +1
+      // Gentle U-curve wrapping hero back + 3 rich sculpted vertical cloth pleats!
+      const wrapZ = (u * u) * 0.068;
+      const pleatZ = Math.cos(u * Math.PI * 3.0) * pleatAmp * (0.45 + 0.55 * tY);
+      pos.setX(i, xRaw * w);
+      pos.setZ(i, pos.getZ(i) + wrapZ + pleatZ);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  // Slightly taller segments with 0.05m pivot overlap so ZERO horizontal seam gap ever appears during wind ripple!
+  const capeUpper = makeTrapezoidGeo(0.54, 0.68, 0.46, 0.018, 0.018);
+  const capeMid = makeTrapezoidGeo(0.67, 0.84, 0.48, 0.015, 0.026);
+  const capeTail = makeTrapezoidGeo(0.83, 1.02, 0.48, 0.012, 0.032);
+  const capeHemTrim = makeTrapezoidGeo(0.99, 1.03, 0.055, 0.018, 0.032);
+  const clasp = new THREE.CylinderGeometry(0.028, 0.032, 0.020, 10);
+  // Contoured Superhero Domino Mask cleanly clearing the sculpted head cylinder (zero nose/brow Z-clipping!)
+  const maskBand = new THREE.BoxGeometry(0.164, 0.048, 0.026, 8, 2, 1);
+  {
+    const mp = maskBand.attributes.position;
+    for (let i = 0; i < mp.count; i++) {
+      const mx = mp.getX(i); // -0.082 .. +0.082
+      const my = mp.getY(i);
+      const u = mx / 0.082;
+      const curveZ = -(u * u) * 0.020;
+      const browArch = (1 - Math.abs(u)) * 0.005 * (my < 0 ? -1 : 0.35);
+      mp.setZ(i, mp.getZ(i) + curveZ);
+      mp.setY(i, my + browArch);
+    }
+    maskBand.computeVertexNormals();
+  }
+  const maskWing = new THREE.BoxGeometry(0.038, 0.024, 0.014);
+  const heroEye = new THREE.BoxGeometry(0.030, 0.012, 0.009);
+  // Diamond Chest Emblem + Metallic Trim + Sleek Sculpted Armored Shoulder Pauldrons
+  const emblemBack = new THREE.OctahedronGeometry(0.118, 0);
+  emblemBack.scale(1.0, 1.25, 0.22);
+  const emblemCore = new THREE.OctahedronGeometry(0.084, 0);
+  emblemCore.scale(1.0, 1.25, 0.26);
+  const pauldron = new THREE.SphereGeometry(0.092, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  pauldron.scale(1.08, 0.65, 0.94);
+  // Flight Thruster Cones (dual-layer plasma boots + swept-back gauntlets)
+  const bootJet = new THREE.ConeGeometry(0.095, 0.56, 10, 1, true);
+  bootJet.rotateX(Math.PI); // apex points downward/backward!
+  const bootJetCore = new THREE.ConeGeometry(0.044, 0.36, 8, 1, true);
+  bootJetCore.rotateX(Math.PI);
+  const palmJet = new THREE.ConeGeometry(0.055, 0.30, 8, 1, true);
+  palmJet.rotateX(Math.PI);
+
+  _heroGeos = {
+    capeUpper, capeMid, capeTail, capeHemTrim, clasp,
+    maskBand, maskWing, heroEye,
+    emblemBack, emblemCore, pauldron,
+    bootJet, bootJetCore, palmJet
+  };
+  return _heroGeos;
 }
 
 const NP_WIDTH = 384;
@@ -3141,9 +3357,10 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
   leftForearmPivot.position.set(0, -0.28, 0);
   leftArmPivot.add(leftForearmPivot);
 
-  const leftForearm = new THREE.Mesh(geos.forearm, isBot ? vestMat : (isCiv ? sleeveMat : skinMat));
+  const heroGauntletMat = isHero ? pantsMat : (isCiv ? sleeveMat : skinMat);
+  const leftForearm = new THREE.Mesh(geos.forearm, isBot ? vestMat : heroGauntletMat);
   if (!isSculpted) leftForearm.position.set(0, -0.14, 0);
-  (isBot || isCiv ? sleeveBucket : skinMeshes).push(leftForearm);
+  (isBot || isCiv ? sleeveBucket : (isHero ? pantsMeshes : skinMeshes)).push(leftForearm);
   leftForearmPivot.add(leftForearm);
 
   const leftFist = new THREE.Mesh(geos.fist, wrapMat);
@@ -3164,9 +3381,9 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
   rightForearmPivot.position.set(0, -0.28, 0);
   rightArmPivot.add(rightForearmPivot);
 
-  const rightForearm = new THREE.Mesh(geos.forearm, isBot ? vestMat : (isCiv ? sleeveMat : skinMat));
+  const rightForearm = new THREE.Mesh(geos.forearm, isBot ? vestMat : heroGauntletMat);
   if (!isSculpted) rightForearm.position.set(0, -0.14, 0);
-  (isBot || isCiv ? sleeveBucket : skinMeshes).push(rightForearm);
+  (isBot || isCiv ? sleeveBucket : (isHero ? pantsMeshes : skinMeshes)).push(rightForearm);
   rightForearmPivot.add(rightForearm);
 
   const rightFist = new THREE.Mesh(geos.fist, wrapMat);
@@ -3181,6 +3398,130 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
       if (side === -1) leftForearmPivot.add(wb);
       else rightForearmPivot.add(wb);
     });
+  }
+
+  // --- ICONIC SUPERHERO GEAR: Flowing 3-Segment Cape, Domino Mask, Glowing Eyes, Chest Emblem, Pauldrons & Boot Flight Jets! ---
+  let heroCape = null;
+  let heroFlightJets = null;
+  if (isHero) {
+    const hg = getHeroGeos();
+    const capeMat = archMats.capeMat;
+    const maskMat = archMats.maskMat;
+    const emblemMat = archMats.emblemMat;
+    const heroEyeMat = archMats.heroEyeMat;
+    const jetMat = archMats.jetMat;
+
+    // 1. Domino Hero Mask + Bright Glowing Superhero Eyes (100% unmistakable face!)
+    if (eyeLeft) eyeLeft.visible = false;
+    if (eyeRight) eyeRight.visible = false;
+    if (pupilLeft) pupilLeft.visible = false;
+    if (pupilRight) pupilRight.visible = false;
+
+    const maskY = isSculpted ? 0.176 : 0.185;
+    const maskZ = isSculpted ? 0.114 : 0.140;
+    const maskGroup = new THREE.Group();
+    maskGroup.position.set(0, maskY, maskZ);
+    const band = new THREE.Mesh(hg.maskBand, maskMat);
+    maskGroup.add(band);
+    // Sleek angled wingtips hugging the hero's temples + flush glowing superhero eyes!
+    [-1, 1].forEach((side) => {
+      const wing = new THREE.Mesh(hg.maskWing, maskMat);
+      wing.position.set(side * 0.076, 0.014, -0.022);
+      wing.rotation.set(0, -side * 0.72, side * 0.28);
+      maskGroup.add(wing);
+
+      const glowEye = new THREE.Mesh(hg.heroEye, heroEyeMat);
+      glowEye.position.set(side * 0.036, 0.002, 0.011);
+      glowEye.rotation.set(0, side * 0.12, side * 0.18);
+      maskGroup.add(glowEye);
+    });
+    headPivot.add(maskGroup);
+
+    // 2. Sculpted Diamond Superhero Chest Emblem + Brushed Metallic Gold Collar Clasps
+    const goldMat = archMats.goldTrimMat || emblemMat;
+    const emblemZ = isSculpted ? 0.136 : 0.165;
+    const emblemY = isSculpted ? 0.43 : 0.40;
+    const embBack = new THREE.Mesh(hg.emblemBack, maskMat);
+    embBack.position.set(0, emblemY, emblemZ);
+    torsoPivot.add(embBack);
+    const embCore = new THREE.Mesh(hg.emblemCore, goldMat);
+    embCore.position.set(0, emblemY, emblemZ + 0.013);
+    torsoPivot.add(embCore);
+
+    // Recessed brushed-gold clasps pinning the cape cleanly into the collar/shoulder seam
+    [-1, 1].forEach((side) => {
+      const cl = new THREE.Mesh(hg.clasp, goldMat);
+      cl.rotation.x = Math.PI * 0.5;
+      cl.position.set(side * 0.195, isSculpted ? 0.545 : 0.52, 0.045);
+      torsoPivot.add(cl);
+
+      // Sleek Brushed Metallic Armored Shoulder Pauldrons
+      const pMesh = new THREE.Mesh(hg.pauldron, goldMat);
+      pMesh.position.set(side * 0.012, 0.032, 0);
+      if (side === -1) leftArmPivot.add(pMesh);
+      else rightArmPivot.add(pMesh);
+    });
+
+    // 3. Articulated 3-Segment Flowing Superhero Cape (animates in wind, combat & supersonic flight!)
+    const capeUpperPivot = new THREE.Group();
+    capeUpperPivot.position.set(0, isSculpted ? 0.57 : 0.54, isSculpted ? -0.125 : -0.145);
+    torsoPivot.add(capeUpperPivot);
+
+    const upperMesh = new THREE.Mesh(hg.capeUpper, capeMat);
+    upperMesh.position.set(0, -0.22, -0.02);
+    capeUpperPivot.add(upperMesh);
+
+    const capeMidPivot = new THREE.Group();
+    capeMidPivot.position.set(0, -0.39, -0.02);
+    capeUpperPivot.add(capeMidPivot);
+
+    const midMesh = new THREE.Mesh(hg.capeMid, capeMat);
+    midMesh.position.set(0, -0.22, 0);
+    capeMidPivot.add(midMesh);
+
+    const capeTailPivot = new THREE.Group();
+    capeTailPivot.position.set(0, -0.40, 0);
+    capeMidPivot.add(capeTailPivot);
+
+    const tailMesh = new THREE.Mesh(hg.capeTail, capeMat);
+    tailMesh.position.set(0, -0.22, 0);
+    capeTailPivot.add(tailMesh);
+    // Metallic gold superhero hem border along the cape tail!
+    const hemTrim = new THREE.Mesh(hg.capeHemTrim, goldMat);
+    hemTrim.position.set(0, -0.445, 0);
+    capeTailPivot.add(hemTrim);
+
+    heroCape = { upper: capeUpperPivot, mid: capeMidPivot, tail: capeTailPivot };
+
+    // 4. Dual-Layer Plasma Boot Thrusters (outer cyan sheath + white-hot core) + Swept-Back Gauntlet Jets!
+    const makeBootThruster = () => {
+      const grp = new THREE.Group();
+      const outer = new THREE.Mesh(hg.bootJet, jetMat);
+      const core = new THREE.Mesh(hg.bootJetCore, archMats.jetCoreMat || jetMat);
+      core.position.y = 0.08;
+      grp.add(outer);
+      grp.add(core);
+      grp.position.set(0, -0.68, 0);
+      grp.visible = false;
+      return grp;
+    };
+    const leftBootJet = makeBootThruster();
+    leftCalfPivot.add(leftBootJet);
+
+    const rightBootJet = makeBootThruster();
+    rightCalfPivot.add(rightBootJet);
+
+    const leftPalmJet = new THREE.Mesh(hg.palmJet, jetMat);
+    leftPalmJet.position.set(0, -0.43, 0);
+    leftPalmJet.visible = false;
+    leftForearmPivot.add(leftPalmJet);
+
+    const rightPalmJet = new THREE.Mesh(hg.palmJet, jetMat);
+    rightPalmJet.position.set(0, -0.43, 0);
+    rightPalmJet.visible = false;
+    rightForearmPivot.add(rightPalmJet);
+
+    heroFlightJets = [leftBootJet, rightBootJet, leftPalmJet, rightPalmJet];
   }
 
   const shadowMesh = new THREE.Mesh(geos.shadow, staticMats.shadowMat);
@@ -3206,7 +3547,7 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
     });
     nameplateSprite = new THREE.Sprite(nameplateMaterial);
     nameplateSprite.scale.set(isCiv ? 0.82 : 1.04, isCiv ? 0.22 : 0.28, 1);
-    nameplateSprite.position.set(0, 2.08, 0);
+    nameplateSprite.position.set(0, isHero ? 2.34 : 2.08, 0);
     root.add(nameplateSprite);
   }
 
@@ -3319,6 +3660,9 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
     rightArmPivot,
     rightForearmPivot,
     shadowCaster: chest,
+    shadowMesh,
+    heroCape,
+    heroFlightJets,
     nameplateSprite,
     updateNameplate,
     unmaskSnatcher,
@@ -3381,6 +3725,12 @@ function spawnEnemy(x, z, kind = 'robot', archIdx = 0, isGuard = false, guardTit
     return null;
   }
 
+  // Snap downtown citizens cleanly onto a real concrete sidewalk (never spawn in an active traffic lane!)
+  if (kind === 'civilian' && z <= 840 && city && city.snapOffRoad) {
+    const snapped = city.snapOffRoad(x, z, 1.5, 0.65);
+    if (snapped) { x = snapped[0]; z = snapped[1]; }
+  }
+
   const fighterRig = create3DHumanFighter(x, z, kind, archIdx);
   const groundFloorY = (city && city.floorAt) ? city.floorAt(x, z, 0) : 0;
   fighterRig.root.position.y = groundFloorY;
@@ -3398,7 +3748,7 @@ function spawnEnemy(x, z, kind = 'robot', archIdx = 0, isGuard = false, guardTit
     rig: fighterRig,
     sprite: fighterRig.root, // alias for position compatibility
     name: enemyName,
-    kind: kind, // 'civilian' | 'robot' | 'snatcher'
+    kind: kind, // 'civilian' | 'robot' | 'snatcher' | 'hero'
     hp: maxHp,
     maxHp: maxHp,
     speed: arch.speed * (kind === 'civilian' ? 1.0 : cfg.speedMult) * (isGuard ? 1.1 : 1.0),
@@ -3422,9 +3772,37 @@ function spawnEnemy(x, z, kind = 'robot', archIdx = 0, isGuard = false, guardTit
     isMissionGuard: isGuard,
     guardAnchor: isGuard ? { x, z } : null,
     isIslandCitizen: (z > 950 || (city && city.isInsideCentreIsland && city.isInsideCentreIsland(x, z)) || (typeof islands !== 'undefined' && islands && islands.isInsideIslands && islands.isInsideIslands(x, z))),
-    // Civilian / Snatcher specific fields
+    // Civilian sidewalk & panic awareness fields
     isFleeing: false,
     fleeTimer: 0,
+    ambientPanicTimer: 0,
+    ambientThreatX: 0,
+    ambientThreatZ: 0,
+    sidewalkDir: Math.random() > 0.5 ? 1 : -1,
+    crossingTimer: 0,
+    crosswalkCd: 4 + Math.random() * 6,
+    // Flying Superhero fields
+    isFlying: false,
+    flightAlt: 0,
+    targetAlt: 0,
+    flightTilt: 0,
+    flightTimer: 0,
+    flightCooldown: 1.5 + Math.random() * 4.0,
+    heroState: 'patrol',
+    heroStateTimer: 0,
+    heroStrafeDir: Math.random() > 0.5 ? 1 : -1,
+    heroBoltCd: 1.2 + Math.random() * 2.0,
+    heroTargetRef: null,
+    // Tactical 3-Faction Enemy AI fields
+    aiState: 'approach',
+    aiStateTimer: 0,
+    strafeDir: Math.random() > 0.5 ? 1 : -1,
+    windupTimer: 0,
+    boltCd: 2.2 + Math.random() * 2.8,
+    lastAttacker: null,
+    lastAttackerTime: 0,
+    activeTargetKind: 'player',
+    activeTargetRef: null,
     unmasked: false,
     wanderAngle: Math.random() * Math.PI * 2,
     wanderTimer: 2.0 + Math.random() * 3.0
@@ -3591,8 +3969,11 @@ function syncNpcHeroSquad() {
       baseX = missionState.pos.x + Math.cos(a) * 26;
       baseZ = missionState.pos.z + Math.sin(a) * 26;
     } else if (slot === 3 && player && player.pos && player.pos.z < 650) {
-      baseX = player.pos.x + 18;
-      baseZ = player.pos.z - 16;
+      baseX = player.pos.x + 16;
+      baseZ = player.pos.z - 18;
+    } else if (slot === 4 && player && player.pos && player.pos.z < 650) {
+      baseX = player.pos.x - 22;
+      baseZ = player.pos.z - 28;
     } else {
       const anc = NPC_HERO_PATROL_ANCHORS[slot % NPC_HERO_PATROL_ANCHORS.length];
       baseX = anc[0];
@@ -3604,8 +3985,18 @@ function syncNpcHeroSquad() {
     if (hero) {
       hero.heroSlotIdx = slot;
       hero.heroPatrolAnchor = { x: NPC_HERO_PATROL_ANCHORS[slot][0], z: NPC_HERO_PATROL_ANCHORS[slot][1] };
-      hero.heroRallyGroup = (slot < 5); // 5 heroes actively sprint to every emergency, 5 patrol Toronto & help nearby!
+      hero.heroRallyGroup = (slot < 5); // 5 heroes actively respond to every emergency, 5 patrol Toronto & help nearby!
       hero.attackCooldown = 0.85;
+      // Launch slot 4 (and alternating patrol heroes) directly into sky patrol so flying caped heroes are visible overhead!
+      if (slot === 4 || slot === 7) {
+        hero.isFlying = true;
+        hero.flightAlt = 11.5;
+        hero.targetAlt = 12.5;
+        hero.flightTilt = 1.0;
+        if (hero.rig && hero.rig.root) hero.rig.root.position.y = hero.flightAlt;
+      } else {
+        hero.groundPatrolHold = 6.0 + (slot % 3) * 3.0;
+      }
       currentHeroes.push(hero);
     }
   }
@@ -4688,7 +5079,7 @@ function updateMissionHUD(dist) {
       nextStatus = `👹 BOSS + ${Math.max(0, aliveThreats - 1)} FOES`;
       nextCol = '#f59e0b';
     } else if (aliveThreats > 0) {
-      nextStatus = `⚔️ ${aliveThreats} THREAT${aliveThreats > 1 ? 'S' : ''} CHASING`;
+      nextStatus = roundedDist > 120 ? `⚔️ ${aliveThreats} ACTIVE THREAT${aliveThreats > 1 ? 'S' : ''}` : `⚔️ ${aliveThreats} THREAT${aliveThreats > 1 ? 'S' : ''} CHASING`;
       nextCol = '#ef4444';
     } else {
       nextStatus = '🛸 BEAMING DOWN...';
@@ -9237,6 +9628,8 @@ function hitEnemy(enemy, dmg, knockback, type, attacker) {
   // 3. HOSTILE ROBOT OR EXPOSED SNATCHER HIT
   enemy.hp -= dmg;
   enemy.flinchTimer = 0.22;
+  enemy.lastAttacker = 'player';
+  enemy.lastAttackerTime = Date.now();
 
   if (enemy.kind === 'robot') {
     audio.playRobotClank();
@@ -9762,7 +10155,7 @@ function strikeCurve(p, windup, strike, hold, depth = 0.22) {
 }
 
 // Guard pose (right hand; left hand is mirrored). Values in camera space.
-const GUARD = { x: 0.22, y: -0.31, z: 0.0, rx: 0.42, ry: 0.12, rz: -0.6 };
+const GUARD = { x: 0.265, y: -0.375, z: 0.02, rx: 0.44, ry: 0.14, rz: -0.62 };
 
 const vm = {
   lastYaw: 0, lastPitch: 0, swayX: 0, swayY: 0,
@@ -10067,6 +10460,8 @@ function registerCombo() {
   const titleEl = document.getElementById('combo-title');
   titleEl.innerText = state.comboCount > 4 ? '⚡ DEFENDER COMBO' : 'COMBO';
   countEl.innerText = `x${state.comboCount}`;
+  titleEl.classList.add('combo-active');
+  countEl.classList.add('combo-active');
   countEl.style.transform = 'scale(1.25)';
   setTimeout(() => countEl.style.transform = 'scale(1.0)', 100);
 }
@@ -10891,7 +11286,343 @@ function pickNearestNetTarget(epos, anyAlive) {
   return anyAlive ? best : null;
 }
 
+// ============================================================================
+// TACTICAL STEERING, ENERGY BOLTS, FLOWING CAPE PHYSICS & 3-FACTION COMBAT
+// ============================================================================
+const _STEER_ANGLES = [0, 0.36, -0.36, 0.78, -0.78, 1.28, -1.28, 1.85, -1.85];
+function steerMoveGround(ePos, desiredAng, spd, dt, opts) {
+  const rad = (opts && opts.radius) || 0.52;
+  const look = (opts && opts.lookahead) || 1.45;
+  const avoidRoad = !!(opts && opts.avoidRoad);
+  const checkTraffic = !!(opts && opts.checkTraffic);
+  const forbidPeace = !!(opts && opts.forbidPeace);
+  const stepDist = spd * dt;
+  const yCheck = ePos.y || 0;
+
+  for (let i = 0; i < _STEER_ANGLES.length; i++) {
+    const ang = desiredAng + _STEER_ANGLES[i];
+    const sx = Math.sin(ang), sz = Math.cos(ang);
+    const nx = ePos.x + sx * stepDist;
+    const nz = ePos.z + sz * stepDist;
+    const lx = ePos.x + sx * Math.max(stepDist, look);
+    const lz = ePos.z + sz * Math.max(stepDist, look);
+
+    if (nx < -850 && nz > 840) {
+      const rw = (typeof islands !== 'undefined' && islands && islands.isAirportRunway && islands.isAirportRunway(nx, nz)) ||
+        (typeof city !== 'undefined' && city && city.isAirportRunway && city.isAirportRunway(nx, nz));
+      if (rw) continue;
+    }
+    if (forbidPeace && city && city.isInsidePeaceZone && city.isInsidePeaceZone(nx, nz)) continue;
+    if (city && city.canMoveTo) {
+      if (!city.canMoveTo(nx, nz, rad, yCheck)) continue;
+      // Lookahead obstacle check prevents face-planting into storefronts & corners!
+      if (i < 5 && !city.canMoveTo(lx, lz, rad + 0.08, yCheck)) continue;
+    }
+    if (avoidRoad && city && city.isOnRoad && city.isOnRoad(nx, nz, 0.45)) continue;
+    if (checkTraffic && typeof traffic !== 'undefined' && traffic && traffic.isVehicleApproaching) {
+      const vd = traffic.isVehicleApproaching(lx, lz, 2.1, 2.0);
+      if (vd.danger) continue;
+    }
+    ePos.x = nx;
+    ePos.z = nz;
+    return ang;
+  }
+  return null;
+}
+
+function animateHeroCape(rig, speedNorm, flightBlend, nowMs, seed) {
+  if (!rig || !rig.heroCape) return;
+  const c = rig.heroCape;
+  const freq = 0.0052 + flightBlend * 0.0058;
+  const t = nowMs * freq + seed * 1.9;
+  // Lake Ontario wind flutter when walking + sleek horizontal trailing S-wave cloth ripple during flight!
+  const breeze = Math.sin(t) * 0.085 + Math.cos(t * 1.75) * 0.045;
+  const flutter = 0.12 + speedNorm * 0.18 + flightBlend * 0.24;
+  // Note: during flight torsoPivot pitches +0.98 rad forward, so upper.rotation.x ~0.32 puts the cape cleanly horizontal behind the hero!
+  const baseLift = (0.13 + speedNorm * 0.28) * (1 - flightBlend) + (0.32) * flightBlend;
+  c.upper.rotation.x = baseLift + breeze;
+  c.mid.rotation.x = 0.04 + Math.sin(t * 1.75 - 0.95) * flutter;
+  c.tail.rotation.x = -0.05 + Math.sin(t * 2.25 - 2.1) * (flutter * 1.48);
+  c.upper.rotation.z = Math.sin(t * 0.72) * (0.045 + flightBlend * 0.035);
+  c.mid.rotation.z = Math.cos(t * 1.05 - 0.6) * (0.05 + speedNorm * 0.04);
+  c.tail.rotation.z = Math.cos(t * 1.35 - 1.2) * (0.085 + speedNorm * 0.055);
+
+  if (rig.heroFlightJets) {
+    const showJets = flightBlend > 0.08;
+    const flick = 0.80 + Math.sin(nowMs * 0.048 + seed * 5.1) * 0.26;
+    const sc = Math.min(1.22, flightBlend * flick);
+    // [0]=leftBoot, [1]=rightBoot (always ignite in flight)
+    for (let ji = 0; ji < 2 && ji < rig.heroFlightJets.length; ji++) {
+      const jm = rig.heroFlightJets[ji];
+      jm.visible = showJets;
+      if (showJets) jm.scale.set(0.85 + flightBlend * 0.18, sc, 0.85 + flightBlend * 0.18);
+    }
+    // [2]=leftPalm, [3]=rightPalm: ONLY ignite when arm is swept back (never on outstretched Superman punch fist!)
+    const leftArmBack = !rig.leftArmPivot || rig.leftArmPivot.rotation.x > -0.8;
+    const rightArmBack = !rig.rightArmPivot || rig.rightArmPivot.rotation.x > -0.8;
+    if (rig.heroFlightJets[2]) {
+      rig.heroFlightJets[2].visible = showJets && leftArmBack;
+      if (showJets && leftArmBack) rig.heroFlightJets[2].scale.set(0.82, sc * 0.85, 0.82);
+    }
+    if (rig.heroFlightJets[3]) {
+      rig.heroFlightJets[3].visible = showJets && rightArmBack;
+      if (showJets && rightArmBack) rig.heroFlightJets[3].scale.set(0.82, sc * 0.85, 0.82);
+    }
+  }
+}
+
+// 3D Skyscraper-Aware Flight Steering (NEVER clips into buildings or roof overhangs!)
+const _AIR_STEER = [0, 0.45, -0.45, 0.92, -0.92, 1.45, -1.45];
+function steerMoveAir(ePos, desiredAng, spd, dt) {
+  const stepDist = spd * dt;
+  const look = Math.max(stepDist * 2.5, 4.2);
+  const yCheck = ePos.y;
+  for (let i = 0; i < _AIR_STEER.length; i++) {
+    const ang = desiredAng + _AIR_STEER[i];
+    const sx = Math.sin(ang), sz = Math.cos(ang);
+    const nx = ePos.x + sx * stepDist;
+    const nz = ePos.z + sz * stepDist;
+    const lx = ePos.x + sx * look;
+    const lz = ePos.z + sz * look;
+    if (city && city.canMoveTo) {
+      if (!city.canMoveTo(nx, nz, 0.95, yCheck)) continue;
+      if (!city.canMoveTo(lx, lz, 1.05, yCheck)) continue;
+      if (!city.canMoveTo(nx, nz, 0.95, yCheck + 1.4)) continue;
+    }
+    ePos.x = nx;
+    ePos.z = nz;
+    return ang;
+  }
+  return null;
+}
+
+// Continuous Gapless Additive Flight Ribbons + Expanding 3D Combat Impact Shockwave Rings!
+const heroFlightStreaks = [];
+const _flightStreakGeo = new THREE.CylinderGeometry(0.022, 0.068, 2.05, 6, 1, true);
+_flightStreakGeo.rotateX(Math.PI * 0.5);
+const _impactRingGeo = new THREE.RingGeometry(0.22, 0.38, 16);
+
+function spawnFlightStreak(x, y, z, yaw, colorHex) {
+  if (heroFlightStreaks.length >= 44) return;
+  const mat = new THREE.MeshBasicMaterial({
+    color: colorHex || 0x7dd3fc,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const m = new THREE.Mesh(_flightStreakGeo, mat);
+  m.position.set(x, y, z);
+  m.rotation.y = yaw;
+  scene.add(m);
+  heroFlightStreaks.push({ mesh: m, mat, life: 0.34, maxLife: 0.34, isRing: false });
+}
+
+function spawnImpactRing(x, y, z, colorHex) {
+  if (heroFlightStreaks.length >= 48) return;
+  const mat = new THREE.MeshBasicMaterial({
+    color: colorHex || 0x38bdf8,
+    transparent: true,
+    opacity: 0.92,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const m = new THREE.Mesh(_impactRingGeo, mat);
+  m.position.set(x, y, z);
+  m.lookAt(player.pos);
+  scene.add(m);
+  heroFlightStreaks.push({ mesh: m, mat, life: 0.24, maxLife: 0.24, isRing: true });
+}
+
+function updateFlightStreaks(dt) {
+  for (let i = heroFlightStreaks.length - 1; i >= 0; i--) {
+    const s = heroFlightStreaks[i];
+    s.life -= dt;
+    if (s.life <= 0) {
+      scene.remove(s.mesh);
+      s.mat.dispose();
+      heroFlightStreaks.splice(i, 1);
+    } else {
+      const k = s.life / s.maxLife;
+      if (s.isRing) {
+        const sc = 0.7 + (1 - k) * 3.4;
+        s.mesh.scale.set(sc, sc, 1);
+        s.mat.opacity = k * 0.9;
+      } else {
+        s.mat.opacity = k * 0.56;
+        s.mesh.scale.set(0.55 + k * 0.45, 0.55 + k * 0.45, 0.85 + (1 - k) * 0.55);
+      }
+    }
+  }
+}
+
+// Live Combat Energy Bolts (Hero aerial blasts + Alien/Anti-Air plasma bolts!)
+const npcBolts = [];
+const _npcBoltGeo = new THREE.SphereGeometry(0.18, 7, 6);
+const _heroBoltMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false });
+const _alienBoltMat = new THREE.MeshBasicMaterial({ color: 0xe879f9, toneMapped: false });
+const _robotBoltMat = new THREE.MeshBasicMaterial({ color: 0xef4444, toneMapped: false });
+
+function spawnNpcBolt(shooter, sx, sy, sz, tx, ty, tz, isHero, dmg) {
+  if (npcBolts.length >= 16) return;
+  const dx = tx - sx, dy = ty - sy, dz = tz - sz;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  const spd = isHero ? 36.0 : 25.0;
+  const mat = isHero ? _heroBoltMat : (shooter.kind === 'robot' ? _robotBoltMat : _alienBoltMat);
+  const mesh = new THREE.Mesh(_npcBoltGeo, mat);
+  mesh.position.set(sx, sy, sz);
+  mesh.scale.set(1.0, 1.0, 2.2);
+  mesh.lookAt(tx, ty, tz);
+  scene.add(mesh);
+  npcBolts.push({
+    mesh,
+    shooter,
+    isHero: !!isHero,
+    dmg: dmg || (isHero ? 14 : 11),
+    vx: (dx / len) * spd,
+    vy: (dy / len) * spd,
+    vz: (dz / len) * spd,
+    life: 2.2
+  });
+  const dPl = Math.hypot(sx - player.pos.x, sz - player.pos.z);
+  audio.playEnergyBolt(dPl, isHero);
+}
+
+function damageHeroFromEnemy(hero, attacker, dmg) {
+  if (!hero || hero.isDead || hero.kind !== 'hero') return;
+  const hpPos = hero.rig && hero.rig.root ? hero.rig.root.position : null;
+  if (!hpPos) return;
+  hero.hp = Math.max(Math.ceil(hero.maxHp * 0.14), hero.hp - dmg);
+  hero.flinchTimer = 0.18;
+  setEnemyTint(hero, 0xf43f5e);
+  hero.hitFlashTimer = 0.12;
+  if (hero.rig && hero.rig.updateNameplate) hero.rig.updateNameplate(hero.hp, hero.maxHp, false);
+  if (attacker && attacker.rig && attacker.rig.root) {
+    const ap = attacker.rig.root.position;
+    const dx = hpPos.x - ap.x, dz = hpPos.z - ap.z;
+    const d = Math.hypot(dx, dz) || 1;
+    hero.vx += (dx / d) * 4.5;
+    hero.vz += (dz / d) * 4.5;
+    hero.heroTargetRef = attacker;
+  }
+  const dPl = Math.hypot(hpPos.x - player.pos.x, hpPos.z - player.pos.z);
+  if (dPl < 55) {
+    spawnDebris(hpPos.x, hpPos.y + 1.25, hpPos.z, 0xf97316, 8, 7);
+    spawnImpactRing(hpPos.x, hpPos.y + 1.3, hpPos.z, 0xf43f5e);
+  }
+  // Tactical survival: if low HP, hero jet-boosts into the sky to recover briefly!
+  if (hero.hp < hero.maxHp * 0.30 && !hero.isFlying) {
+    hero.isFlying = true;
+    hero.targetAlt = 11.0 + Math.random() * 4.0;
+    hero.heroState = 'dodge_back';
+    hero.heroStateTimer = 2.0;
+    audio.playHeroTakeoff(dPl);
+  }
+}
+
+function attackCitizenFromEnemy(civ, attacker) {
+  if (!civ || civ.isDead || civ.kind !== 'civilian') return;
+  const cp = civ.rig && civ.rig.root ? civ.rig.root.position : null;
+  if (!cp) return;
+  civ.isFleeing = true;
+  civ.fleeTimer = 8.0;
+  civ.ambientPanicTimer = 8.0;
+  civ.flinchTimer = 0.25;
+  setEnemyTint(civ, 0xfb923c);
+  civ.hitFlashTimer = 0.18;
+  // Citizens take non-lethal shock/panic knockback so players & heroes can rescue them heroically!
+  civ.hp = Math.max(12, civ.hp - 8);
+  if (civ.rig && civ.rig.updateNameplate) civ.rig.updateNameplate(civ.hp, civ.maxHp, false);
+  if (attacker && attacker.rig && attacker.rig.root) {
+    const ap = attacker.rig.root.position;
+    civ.ambientThreatX = ap.x;
+    civ.ambientThreatZ = ap.z;
+    const dx = cp.x - ap.x, dz = cp.z - ap.z;
+    const d = Math.hypot(dx, dz) || 1;
+    civ.vx += (dx / d) * 4.2;
+    civ.vz += (dz / d) * 4.2;
+  }
+  const dPl = Math.hypot(cp.x - player.pos.x, cp.z - player.pos.z);
+  if (dPl < 45) {
+    spawnDebris(cp.x, cp.y + 1.1, cp.z, 0xfb923c, 4, 4);
+    if (dPl < 28 && Math.random() < 0.45) audio.playCivilianGasp();
+  }
+}
+
+function updateNpcBolts(dt) {
+  for (let i = npcBolts.length - 1; i >= 0; i--) {
+    const b = npcBolts[i];
+    b.life -= dt;
+    b.mesh.position.x += b.vx * dt;
+    b.mesh.position.y += b.vy * dt;
+    b.mesh.position.z += b.vz * dt;
+    const bx = b.mesh.position.x, by = b.mesh.position.y, bz = b.mesh.position.z;
+    let hit = (b.life <= 0) || (by < 0.15);
+
+    if (!hit && by < 24 && city && city.canMoveTo && !city.canMoveTo(bx, bz, 0.25, by)) {
+      hit = true;
+      if (Math.hypot(bx - player.pos.x, bz - player.pos.z) < 55) spawnDebris(bx, by, bz, b.isHero ? 0x38bdf8 : 0xe879f9, 4, 5);
+    }
+
+    // Check hit vs Player (only enemy bolts)
+    if (!hit && !b.isHero && !state.isDead && !state.onSubway && !state.onTaxi) {
+      const inPeace = city && city.isInsidePeaceZone && city.isInsidePeaceZone(player.pos.x, player.pos.z, player.pos.y);
+      if (!inPeace && Math.hypot(bx - player.pos.x, by - (player.pos.y - 0.5), bz - player.pos.z) < 1.15) {
+        hit = true;
+        damagePlayer(b.dmg);
+        audio.playImpact('punch');
+      }
+    }
+
+    // Check hit vs NPCs (Heroes shoot Enemies; Enemies shoot Heroes & Citizens!)
+    if (!hit) {
+      for (let ei = 0; ei < enemies.length; ei++) {
+        const e = enemies[ei];
+        if (!e || e.isDead || e.isKnockedOut || e === b.shooter || !e.rig || !e.rig.root) continue;
+        if (b.isHero && (e.kind === 'hero' || e.kind === 'civilian')) continue;
+        if (!b.isHero && e.kind !== 'hero' && e.kind !== 'civilian') continue;
+        if (b.isHero && e.kind === 'snatcher' && !e.unmasked) continue;
+        const ep = e.rig.root.position;
+        if (Math.abs(ep.x - bx) > 1.3 || Math.abs(ep.z - bz) > 1.3) continue;
+        if (Math.abs((ep.y + 1.1) - by) > 1.35) continue;
+        hit = true;
+        if (b.isHero) {
+          const playerNear = Math.hypot(player.pos.x - ep.x, player.pos.z - ep.z) < 55;
+          const minFloor = e.isCityBoss ? Math.ceil(e.maxHp * (playerNear ? 0.15 : 0.45)) : (e.isEmergencyEnemy && !playerNear ? Math.ceil(e.maxHp * 0.40) : 0);
+          const applied = Math.max(0, Math.min(b.dmg, e.hp - minFloor));
+          if (applied > 0) {
+            e.hp -= applied;
+            e.flinchTimer = 0.16;
+            e.lastAttacker = b.shooter;
+            e.lastAttackerTime = Date.now();
+            setEnemyTint(e, 0x38bdf8);
+            e.hitFlashTimer = 0.12;
+            if (e.rig.updateNameplate) e.rig.updateNameplate(e.hp, e.maxHp, e.isStaggered);
+            if (Math.hypot(ep.x - player.pos.x, ep.z - player.pos.z) < 55) spawnDebris(bx, by, bz, 0x38bdf8, 5, 6);
+            if (e.hp <= 0 && !e.isDead) killEnemy(e, false, null);
+          }
+        } else if (e.kind === 'hero') {
+          damageHeroFromEnemy(e, b.shooter, b.dmg);
+        } else if (e.kind === 'civilian') {
+          attackCitizenFromEnemy(e, b.shooter);
+        }
+        break;
+      }
+    }
+
+    if (hit) {
+      scene.remove(b.mesh);
+      npcBolts.splice(i, 1);
+    }
+  }
+}
+
 function updateEnemies(dt) {
+  updateNpcBolts(dt);
+  updateFlightStreaks(dt);
   let nearestStaggered = null;
   let minDist = 4.0;
   const nowMs = Date.now();
@@ -10963,7 +11694,27 @@ function updateEnemies(dt) {
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.isDead || e.isKnockedOut || e.isMissionGuard || e.isEmergencyEnemy || e.isEmergencyCitizen || e.kind === 'hero' || e.isDeckEnemy || e.isRemoteMirror || e.isSubwayCitizen) continue;
-      if ((e.kind === 'civilian' || e.isIslandCitizen) && !e.isDynamicIslandSpawn) continue;
+      if (e.isIslandCitizen && !e.isDynamicIslandSpawn) continue;
+      if (e.kind === 'civilian' && !e.isDynamicIslandSpawn) {
+        // Recycle distant (>175m) calm downtown pedestrians onto sidewalks near the player so Toronto never feels empty!
+        const dc = nearestPlayerDist(e.rig.root.position.x, e.rig.root.position.z);
+        if (dc > 175 && player.pos.z < 650 && spawnedThisTick < 2) {
+          const ang = Math.random() * Math.PI * 2;
+          const rr = 22 + Math.random() * 58;
+          let rx = player.pos.x + Math.cos(ang) * rr;
+          let rz = player.pos.z + Math.sin(ang) * rr;
+          if (city && city.snapOffRoad) {
+            const sn = city.snapOffRoad(rx, rz, 1.5, 0.65);
+            if (sn) { rx = sn.x; rz = sn.z; }
+          }
+          if (rz < 640 && (!city || !city.canMoveTo || city.canMoveTo(rx, rz, 0.48, 0))) {
+            e.rig.root.position.set(rx, (city && city.floorAt) ? city.floorAt(rx, rz, 0) : 0, rz);
+            e._lastFloorX = undefined;
+            spawnedThisTick++;
+          }
+        }
+        continue;
+      }
 
       const d = nearestPlayerDist(e.rig.root.position.x, e.rig.root.position.z);
       if (d > (e.isDynamicIslandSpawn ? 140 : 115)) {
@@ -11069,7 +11820,17 @@ function updateEnemies(dt) {
       enemy.rig.shadowCaster.castShadow = rootVisible && (distToPlayer < 55);
     }
     if (enemy.rig.nameplateSprite) {
-      enemy.rig.nameplateSprite.visible = rootVisible && (distToPlayer < 58) && (Math.abs(ePos.y - playerY) < 12);
+      const isCalmCiv = (enemy.kind === 'civilian' && !enemy.isFleeing && !(enemy.ambientPanicTimer > 0) && !enemy.isEmergencyCitizen && enemy.hp >= enemy.maxHp);
+      const maxNpDist = isCalmCiv ? 13 : (enemy.kind === 'hero' ? 42 : 48);
+      const showNp = rootVisible && (distToPlayer < maxNpDist) && (Math.abs(ePos.y - playerY) < 15);
+      enemy.rig.nameplateSprite.visible = showNp;
+      if (showNp) {
+        // Clamp close-up screen size so nameplates NEVER balloon into a massive banner at 2-5m!
+        const baseW = enemy.kind === 'civilian' ? 0.78 : 0.96;
+        const baseH = enemy.kind === 'civilian' ? 0.21 : 0.26;
+        const distScale = Math.max(0.46, Math.min(1.12, distToPlayer / 9.5));
+        enemy.rig.nameplateSprite.scale.set(baseW * distScale, baseH * distScale, 1);
+      }
     }
 
     // Safety escort: keep citizens strictly off active airport runways and taxiways
@@ -11163,8 +11924,9 @@ function updateEnemies(dt) {
       ePos.z = Math.max(-36, Math.min(36, ePos.z));
     }
 
-    // Update ground NPCs vertical elevation only when moved significantly (skip while beaming down from UFO!)
-    if (!enemy.isDeckEnemy && !enemy.isSubwayCitizen && !(enemy.beamDropProgress !== undefined && enemy.beamDropProgress < 1.0) && city && city.floorAt) {
+    // Update ground NPCs vertical elevation only when moved significantly (skip while beaming down or while a Hero is flying!)
+    const heroAirborne = (enemy.kind === 'hero' && (enemy.isFlying || (enemy.flightAlt || 0) > 0.05));
+    if (!enemy.isDeckEnemy && !enemy.isSubwayCitizen && !heroAirborne && !(enemy.beamDropProgress !== undefined && enemy.beamDropProgress < 1.0) && city && city.floorAt) {
       if (enemy._lastFloorX === undefined || Math.abs(ePos.x - enemy._lastFloorX) > 0.12 || Math.abs(ePos.z - enemy._lastFloorZ) > 0.12) {
         enemy._lastFloorX = ePos.x;
         enemy._lastFloorZ = ePos.z;
@@ -11172,8 +11934,8 @@ function updateEnemies(dt) {
       }
     }
 
-    // Peace Sanctuary Repulsion: push street enemies away from ground sanctuary
-    if (city && city.peaceZone && !enemy.isDeckEnemy) {
+    // Peace Sanctuary Repulsion: push hostile street enemies away from ground sanctuary (citizens & heroes may enter!)
+    if (city && city.peaceZone && !enemy.isDeckEnemy && enemy.kind !== 'civilian' && enemy.kind !== 'hero') {
       const edx = ePos.x - city.peaceZone.x;
       const edz = ePos.z - city.peaceZone.z;
       const minSafeDist = city.peaceZone.radius + 3.0;
@@ -11238,14 +12000,16 @@ function updateEnemies(dt) {
       (!enemy.isDeckEnemy && tpos.y > 50);
 
     // =========================================================================
-    // NPC HERO ALLY AI ("TORONTO DEFENDERS" — FIGHT ROBOTS & ALIENS BESIDE YOU!)
+    // NPC SUPERHERO ALLY AI ("TORONTO DEFENDERS" — FLYING, CAPED, TACTICAL!)
     // =========================================================================
     if (enemy.kind === 'hero') {
-      // Passive hero regeneration
-      if (enemy.hp < enemy.maxHp) enemy.hp = Math.min(enemy.maxHp, enemy.hp + dt * 10);
+      // Passive superhero regeneration
+      if (enemy.hp < enemy.maxHp) enemy.hp = Math.min(enemy.maxHp, enemy.hp + dt * 11);
+      if (enemy.heroBoltCd > 0) enemy.heroBoltCd -= dt;
+      if (enemy.heroStateTimer > 0) enemy.heroStateTimer -= dt;
 
-      // 1. Find nearest alive hostile threat (robot / alien / boss) within 65m
-      let foe = null, foeDist = 65;
+      // 1. Tactical Target Prioritization: protect citizens in danger & spread across multiple threats!
+      let foe = null, bestFoeScore = -9999, foeDist = 9999;
       for (let fi = 0; fi < enemies.length; fi++) {
         const f = enemies[fi];
         if (!f || f.isDead || f.isKnockedOut || f.kind === 'civilian' || f.kind === 'hero' || f.isDeckEnemy || f.isSubwayCitizen) continue;
@@ -11254,79 +12018,361 @@ function updateEnemies(dt) {
         const fp = f.rig && f.rig.root ? f.rig.root.position : null;
         if (!fp) continue;
         const fd = Math.hypot(fp.x - ePos.x, fp.z - ePos.z);
-        if (fd < foeDist) { foeDist = fd; foe = f; }
+        if (fd > 88) continue;
+        let score = 95 - fd;
+        if (f === enemy.heroTargetRef) score += 16; // stickiness to avoid jittering between foes
+        if (f.chaseCitizen && !f.chaseCitizen.isDead) score += 26; // rescue citizens first!
+        if (f.isCityBoss) score += 14;
+        if (f.isEmergencyEnemy) score += 12;
+        // Spread heroes across enemies so they flank as a team rather than dogpiling 1 bot
+        let otherClaimed = 0;
+        for (let hi = 0; hi < enemies.length; hi++) {
+          const oh = enemies[hi];
+          if (oh && oh !== enemy && oh.kind === 'hero' && !oh.isDead && oh.heroTargetRef === f) otherClaimed++;
+        }
+        score -= otherClaimed * 22;
+        if (score > bestFoeScore) { bestFoeScore = score; foe = f; foeDist = fd; }
       }
+      enemy.heroTargetRef = foe;
+
+      const heroMoveSpeed = enemy.speed || 5.5;
+      let moveNorm = 0;
+      if (enemy._groundY === undefined || enemy._lastFloorX === undefined ||
+          Math.abs(ePos.x - enemy._lastFloorX) > 0.35 || Math.abs(ePos.z - enemy._lastFloorZ) > 0.35) {
+        enemy._lastFloorX = ePos.x;
+        enemy._lastFloorZ = ePos.z;
+        enemy._groundY = (city && city.floorAt) ? city.floorAt(ePos.x, ePos.z, 0) : 0;
+      }
+      const floorAt = enemy._groundY || 0;
+
+      // Helper to apply flying altitude, horizontal Superman/Iron-Man flight posture, cape & ground shadow
+      const updateHeroFlightPose = (desiredFly, desiredAlt, isDiving, divePitch) => {
+        if (desiredFly && !enemy.isFlying) {
+          enemy.isFlying = true;
+          audio.playHeroTakeoff(distToPlayer);
+          if (distToPlayer < 65) spawnDebris(ePos.x, ePos.y + 0.3, ePos.z, 0x38bdf8, 6, 5);
+        }
+        if (!desiredFly && enemy.isFlying && enemy.flightAlt <= 0.35) {
+          enemy.isFlying = false;
+          enemy.flightAlt = 0;
+          ePos.y = floorAt;
+        }
+        const tgtAlt = desiredFly ? desiredAlt : 0;
+        const climbRate = isDiving ? 22.0 : (tgtAlt > enemy.flightAlt ? 9.5 : 8.5);
+        enemy.flightAlt += Math.max(-climbRate * dt, Math.min(climbRate * dt, tgtAlt - enemy.flightAlt));
+        if (enemy.flightAlt < 0.04 && !desiredFly) {
+          enemy.flightAlt = 0;
+          enemy.isFlying = false;
+        }
+        ePos.y = floorAt + enemy.flightAlt;
+
+        const flightBlend = Math.min(1, enemy.flightAlt / 2.6);
+        const tgtTilt = flightBlend > 0.05 ? (isDiving ? (divePitch || 1.25) : 0.98 * flightBlend) : 0;
+        enemy.flightTilt = (enemy.flightTilt || 0) + (tgtTilt - (enemy.flightTilt || 0)) * Math.min(1, dt * 8.0);
+
+        if (flightBlend > 0.05) {
+          const hoverBob = Math.sin(nowMs * 0.005 + idx * 1.7) * 0.14 * flightBlend;
+          ePos.y += hoverBob;
+          enemy.rig.torsoPivot.rotation.x = enemy.flightTilt;
+          enemy.rig.torsoPivot.rotation.y = 0;
+          enemy.rig.torsoPivot.position.y = 0.96;
+          enemy.rig.headPivot.rotation.x = -enemy.flightTilt * 0.62;
+          enemy.rig.leftLegPivot.rotation.x = enemy.flightTilt * 0.85 + Math.sin(nowMs * 0.006 + idx) * 0.06;
+          enemy.rig.rightLegPivot.rotation.x = enemy.flightTilt * 0.80 - Math.sin(nowMs * 0.006 + idx) * 0.06;
+          enemy.rig.leftCalfPivot.rotation.x = 0.18 * flightBlend;
+          enemy.rig.rightCalfPivot.rotation.x = 0.25 * flightBlend;
+          if (isDiving) {
+            // Heroic fist-first dive-slam posture!
+            enemy.rig.rightArmPivot.rotation.set(-2.55, 0, -0.1);
+            enemy.rig.leftArmPivot.rotation.set(-0.35, 0, 0.28);
+          } else {
+            // Classic one-fist-forward Superman / swept-back flight stance!
+            const supermanStyle = ((enemy.heroSlotIdx || 0) % 2 === 0);
+            if (supermanStyle) {
+              enemy.rig.rightArmPivot.rotation.set(-2.45 * flightBlend, 0, -0.12);
+              enemy.rig.leftArmPivot.rotation.set(-0.25 * flightBlend, 0, 0.22);
+            } else {
+              enemy.rig.rightArmPivot.rotation.set(-0.18 * flightBlend, 0, -0.26);
+              enemy.rig.leftArmPivot.rotation.set(-0.18 * flightBlend, 0, 0.26);
+            }
+          }
+          enemy.rig.leftForearmPivot.rotation.set(-0.15, 0, 0);
+          enemy.rig.rightForearmPivot.rotation.set(-0.15, 0, 0);
+
+          // Subtle dynamic banking roll during flight so flying heroes feel alive, not frozen!
+          enemy.rig.torsoPivot.rotation.z = Math.sin(nowMs * 0.0028 + idx * 1.4) * 0.14 * flightBlend;
+          // Continuous gapless boot-nozzle thruster ribbons (anchored right behind boots!)
+          enemy._trailAccum = (enemy._trailAccum || 0) + dt;
+          if (distToPlayer < 105 && enemy._trailAccum >= 0.042) {
+            enemy._trailAccum = 0;
+            const fy = enemy.rig.root.rotation.y || 0;
+            const bx = ePos.x - Math.sin(fy) * 1.15;
+            const bz = ePos.z - Math.cos(fy) * 1.15;
+            spawnFlightStreak(bx, ePos.y + 0.25, bz, fy, 0x7dd3fc);
+          }
+        } else {
+          enemy.rig.torsoPivot.rotation.z = 0;
+        }
+
+        // Ground-projected altitude-scaled shadow (never mutate shared shadowMat.opacity!)
+        if (enemy.rig.shadowMesh) {
+          enemy.rig.shadowMesh.position.y = -(ePos.y - floorAt) + 0.04;
+          const shScale = Math.max(0.32, 1.0 - enemy.flightAlt * 0.032);
+          enemy.rig.shadowMesh.scale.set(shScale, shScale, 1);
+        }
+
+        animateHeroCape(enemy.rig, moveNorm, flightBlend, nowMs, idx);
+        return flightBlend;
+      };
 
       if (foe && foe.rig && foe.rig.root) {
         const fp = foe.rig.root.position;
         const hdx = fp.x - ePos.x, hdz = fp.z - ePos.z;
         const hLen = Math.hypot(hdx, hdz) || 1;
-        enemy.rig.root.rotation.y = Math.atan2(hdx, hdz);
+        const toFoeAng = Math.atan2(hdx, hdz);
+        enemy.rig.root.rotation.y = toFoeAng;
 
-        if (foeDist > 2.0) {
-          const runSpd = enemy.speed;
-          const nx = ePos.x + (hdx / hLen) * runSpd * dt;
-          const nz = ePos.z + (hdz / hLen) * runSpd * dt;
-          if (!city || city.canMoveTo(nx, nz, 0.45, ePos.y)) {
-            ePos.x = nx; ePos.z = nz;
+        // Think-Before-Attacking: read enemy telegraphed wind-ups & dodge!
+        const foeAttackingMe = (foe.windupTimer > 0 || foe.isPunching) && foeDist < 3.6 &&
+          (foe.combatTarget === enemy || foeDist < 2.7);
+        if (foeAttackingMe && enemy.heroState !== 'dodge_back' && enemy.heroState !== 'dive_strike' && enemy.flightAlt < 1.0) {
+          enemy.heroState = 'dodge_back';
+          enemy.heroStateTimer = 0.55;
+          enemy.heroStrafeDir = -enemy.heroStrafeDir;
+        }
+
+        // State selection when timer expires
+        if (enemy.heroStateTimer <= 0 && !enemy.isPunching) {
+          if (enemy.flightAlt > 4.2 && foeDist < 19.0) {
+            enemy.heroState = 'dive_strike';
+            enemy.heroStateTimer = 1.8;
+          } else if (foeDist > 22.0) {
+            enemy.heroState = 'fly_approach';
+            enemy.heroStateTimer = 1.2;
+          } else if (enemy.heroState === 'patrol' || enemy.heroState === 'fly_patrol') {
+            // Deliberate tactical assess beat before rushing in!
+            enemy.heroState = 'assess';
+            enemy.heroStateTimer = 0.35 + Math.random() * 0.30;
+          } else if (enemy.heroState === 'assess') {
+            enemy.heroState = (foeDist > 5.2 || Math.random() < 0.55) ? 'flank' : 'melee_combo';
+            enemy.heroStateTimer = 0.9 + Math.random() * 0.7;
+          } else if (enemy.heroState === 'melee_combo') {
+            enemy.heroState = Math.random() < 0.35 ? 'dodge_back' : 'flank';
+            enemy.heroStateTimer = 0.75 + Math.random() * 0.5;
+          } else {
+            enemy.heroState = foeDist < 5.5 ? 'melee_combo' : 'flank';
+            enemy.heroStateTimer = 1.1 + Math.random() * 0.6;
           }
-          enemy.walkPhase += dt * runSpd * 3.8;
-          const legSwing = Math.sin(enemy.walkPhase) * 0.65;
-          enemy.rig.leftLegPivot.rotation.x = legSwing;
-          enemy.rig.rightLegPivot.rotation.x = -legSwing;
-          enemy.rig.leftArmPivot.rotation.set(-1.1 - legSwing * 0.4, 0.25, 0.15);
-          enemy.rig.rightArmPivot.rotation.set(-1.1 + legSwing * 0.4, -0.25, -0.15);
-          enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.04;
-        } else {
-          // Throw heroic punches!
-          if (enemy.isPunching) {
-            enemy.attackProg += dt * 4.2;
-            const reach = Math.sin(enemy.attackProg * Math.PI);
-            if (enemy.punchArm === 'right') {
-              enemy.rig.rightArmPivot.rotation.x = -1.3 - reach * 0.7;
-              enemy.rig.torsoPivot.rotation.y = -reach * 0.35;
-            } else {
-              enemy.rig.leftArmPivot.rotation.x = -1.3 - reach * 0.7;
-              enemy.rig.torsoPivot.rotation.y = reach * 0.35;
+        }
+
+        // Execute Hero Tactical Combat State!
+        if (enemy.heroState === 'dive_strike') {
+          // Heroic Aerial Dive-Slam straight onto the enemy!
+          const diveSpd = 17.5;
+          ePos.x += (hdx / hLen) * Math.min(foeDist, diveSpd * dt);
+          ePos.z += (hdz / hLen) * Math.min(foeDist, diveSpd * dt);
+          moveNorm = 1.0;
+          updateHeroFlightPose(false, 0, true, 1.25);
+
+          if (enemy.flightAlt <= 0.65 || foeDist < 1.8) {
+            // IMPACT SHOCKWAVE!
+            enemy.isFlying = false;
+            enemy.flightAlt = 0;
+            ePos.y = floorAt;
+            enemy.heroState = 'reposition';
+            enemy.heroStateTimer = 0.75;
+            audio.playHeroDiveSlam(distToPlayer);
+            if (distToPlayer < 75) spawnDebris(fp.x, 0.7, fp.z, 0x38bdf8, 14, 9);
+            const playerNearFight = Math.hypot(player.pos.x - fp.x, player.pos.z - fp.z) < 55;
+            const minHpFloor = foe.isCityBoss
+              ? Math.ceil(foe.maxHp * (playerNearFight ? 0.15 : 0.45))
+              : (foe.isEmergencyEnemy && !playerNearFight ? Math.ceil(foe.maxHp * 0.40) : 0);
+            const appliedDmg = Math.max(0, Math.min(26, foe.hp - minHpFloor));
+            if (appliedDmg > 0) {
+              foe.hp -= appliedDmg;
+              foe.flinchTimer = 0.35;
+              foe.lastAttacker = enemy;
+              foe.lastAttackerTime = nowMs;
+              foe.vx += (hdx / hLen) * 5.0;
+              foe.vz += (hdz / hLen) * 5.0;
+              setEnemyTint(foe, 0x38bdf8);
+              foe.hitFlashTimer = 0.16;
+              if (foe.rig.updateNameplate) foe.rig.updateNameplate(foe.hp, foe.maxHp, foe.isStaggered);
+              if (foe.hp <= 0 && !foe.isDead) killEnemy(foe, false, null);
             }
-            if (enemy.attackProg >= 0.45 && !enemy.punchHasDealtDamage) {
-              enemy.punchHasDealtDamage = true;
-              // Never solo-finish an emergency or boss before the player arrives!
-              const playerNearFight = Math.hypot(player.pos.x - fp.x, player.pos.z - fp.z) < 55;
-              const minHpFloor = foe.isCityBoss
-                ? Math.ceil(foe.maxHp * (playerNearFight ? 0.15 : 0.45))
-                : (foe.isEmergencyEnemy && !playerNearFight ? Math.ceil(foe.maxHp * 0.40) : 0);
-              const rawDmg = enemy.damage || 15;
-              const appliedDmg = Math.max(0, Math.min(rawDmg, foe.hp - minHpFloor));
-              if (appliedDmg > 0) {
-                foe.hp -= appliedDmg;
-                foe.flinchTimer = 0.15;
-                setEnemyTint(foe, 0x38bdf8);
-                foe.hitFlashTimer = 0.10;
-                if (foe.rig && foe.rig.updateNameplate) foe.rig.updateNameplate(foe.hp, foe.maxHp, foe.isStaggered);
-                if (distToPlayer < 45) spawnDebris(fp.x, 1.2, fp.z, 0x38bdf8, 5, 6);
-                if (foe.hp <= 0 && !foe.isDead) {
-                  killEnemy(foe, false, null);
+          }
+        } else if (enemy.heroState === 'fly_approach' || (foeDist > 22.0 && enemy.flightAlt > 1.0)) {
+          // Take to the Toronto skies and soar cleanly OVER buildings to intercept!
+          const flySpd = 15.5;
+          const desiredAlt = 11.0 + (enemy.heroSlotIdx % 3) * 2.5;
+          // Strictly 3D skyscraper-aware air steering (steer around tall towers OR climb over rooftops — ZERO clipping!)
+          const movedAir = steerMoveAir(ePos, toFoeAng, flySpd, dt);
+          if (movedAir !== null) {
+            enemy.rig.root.rotation.y = movedAir;
+          } else {
+            enemy.targetAlt = Math.min(42.0, Math.max(desiredAlt, enemy.flightAlt + 9.0));
+          }
+          moveNorm = 1.0;
+          updateHeroFlightPose(true, Math.max(desiredAlt, enemy.targetAlt || desiredAlt), false);
+          // Fire aerial energy blast while swooping in!
+          if (foeDist < 28 && foeDist > 10 && enemy.heroBoltCd <= 0) {
+            enemy.heroBoltCd = 2.4 + Math.random() * 1.0;
+            spawnNpcBolt(enemy, ePos.x, ePos.y + 1.1, ePos.z, fp.x, fp.y + 1.1, fp.z, true, 13);
+          }
+        } else if (enemy.heroState === 'assess') {
+          // Tactical guard beat: size up enemy, circle lightly, keep cape billowing
+          const guardAng = toFoeAng + enemy.heroStrafeDir * 1.45;
+          steerMoveGround(ePos, guardAng, heroMoveSpeed * 0.42, dt, { radius: 0.48, lookahead: 1.3 });
+          moveNorm = 0.3;
+          const fb = updateHeroFlightPose(false, 0, false);
+          if (fb < 0.15) {
+            enemy.walkPhase += dt * heroMoveSpeed * 2.0;
+            const ls = Math.sin(enemy.walkPhase) * 0.32;
+            enemy.rig.leftLegPivot.rotation.x = ls;
+            enemy.rig.rightLegPivot.rotation.x = -ls;
+            enemy.rig.leftArmPivot.rotation.set(-1.35, 0.35, 0.18);
+            enemy.rig.rightArmPivot.rotation.set(-1.25, -0.35, -0.18);
+            enemy.rig.leftForearmPivot.rotation.set(-0.95, 0, 0);
+            enemy.rig.rightForearmPivot.rotation.set(-0.95, 0, 0);
+            enemy.rig.torsoPivot.position.y = 0.96 + Math.sin(nowMs * 0.008 + idx) * 0.02;
+          }
+        } else if (enemy.heroState === 'dodge_back' || enemy.heroState === 'reposition') {
+          // Backstep or jet-hop away from enemy punch wind-up!
+          const awayAng = toFoeAng + Math.PI + enemy.heroStrafeDir * 0.48;
+          const dodgeSpd = heroMoveSpeed * 1.05;
+          const wantHover = enemy.hp < enemy.maxHp * 0.32;
+          if (wantHover) {
+            ePos.x += Math.sin(awayAng) * 9.0 * dt;
+            ePos.z += Math.cos(awayAng) * 9.0 * dt;
+          } else {
+            steerMoveGround(ePos, awayAng, dodgeSpd, dt, { radius: 0.48, lookahead: 1.4 });
+          }
+          moveNorm = 0.8;
+          const fb = updateHeroFlightPose(wantHover, wantHover ? 10.5 : 0, false);
+          if (fb < 0.15) {
+            enemy.walkPhase += dt * dodgeSpd * 3.4;
+            const ls = Math.sin(enemy.walkPhase) * 0.52;
+            enemy.rig.leftLegPivot.rotation.x = -ls;
+            enemy.rig.rightLegPivot.rotation.x = ls;
+            enemy.rig.leftArmPivot.rotation.set(-1.25, 0.3, 0.18);
+            enemy.rig.rightArmPivot.rotation.set(-1.25, -0.3, -0.18);
+          }
+          // Counter-fire a quick hero energy blast while retreating!
+          if (foeDist > 6.0 && foeDist < 24.0 && enemy.heroBoltCd <= 0) {
+            enemy.heroBoltCd = 2.6 + Math.random() * 1.1;
+            spawnNpcBolt(enemy, ePos.x, ePos.y + 1.35, ePos.z, fp.x, fp.y + 1.1, fp.z, true, 12);
+          }
+        } else if (enemy.heroState === 'flank' && foeDist > 2.3) {
+          // Circle-flank around foe using smooth obstacle steering (never run into walls!)
+          const angleBias = foeDist > 7.5 ? 0.42 : 0.92;
+          const flankAng = toFoeAng + enemy.heroStrafeDir * angleBias;
+          const moved = steerMoveGround(ePos, flankAng, heroMoveSpeed * 0.95, dt, { radius: 0.48, lookahead: 1.55 });
+          if (moved === null) {
+            // Obstacle blocking ground flank -> launch smoothly into flight over it!
+            enemy.heroState = 'fly_approach';
+            enemy.heroStateTimer = 1.4;
+            enemy.targetAlt = 10.5;
+          }
+          moveNorm = 0.85;
+          const fb = updateHeroFlightPose(false, 0, false);
+          if (fb < 0.15) {
+            enemy.walkPhase += dt * heroMoveSpeed * 3.6;
+            const ls = Math.sin(enemy.walkPhase) * 0.62;
+            enemy.rig.leftLegPivot.rotation.x = ls;
+            enemy.rig.rightLegPivot.rotation.x = -ls;
+            enemy.rig.leftArmPivot.rotation.set(-1.15 - ls * 0.35, 0.25, 0.16);
+            enemy.rig.rightArmPivot.rotation.set(-1.15 + ls * 0.35, -0.25, -0.16);
+            enemy.rig.torsoPivot.position.y = 0.96 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.04;
+          }
+          if (foeDist > 8.5 && foeDist < 22.0 && enemy.heroBoltCd <= 0) {
+            enemy.heroBoltCd = 2.8 + Math.random() * 1.2;
+            spawnNpcBolt(enemy, ePos.x, ePos.y + 1.35, ePos.z, fp.x, fp.y + 1.1, fp.z, true, 12);
+          }
+        } else {
+          // Close-quarters heroic combat!
+          const fb = updateHeroFlightPose(false, 0, false);
+          if (foeDist > 2.2) {
+            const moved = steerMoveGround(ePos, toFoeAng, heroMoveSpeed * 1.02, dt, { radius: 0.48, lookahead: 1.4 });
+            if (moved === null) {
+              enemy.heroState = 'fly_approach';
+              enemy.heroStateTimer = 1.2;
+              enemy.targetAlt = 10.0;
+            }
+            moveNorm = 0.9;
+            if (fb < 0.15) {
+              enemy.walkPhase += dt * heroMoveSpeed * 3.8;
+              const ls = Math.sin(enemy.walkPhase) * 0.64;
+              enemy.rig.leftLegPivot.rotation.x = ls;
+              enemy.rig.rightLegPivot.rotation.x = -ls;
+              enemy.rig.leftArmPivot.rotation.set(-1.15 - ls * 0.35, 0.25, 0.15);
+              enemy.rig.rightArmPivot.rotation.set(-1.15 + ls * 0.35, -0.25, -0.15);
+              enemy.rig.torsoPivot.position.y = 0.96 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.04;
+            }
+          } else if (fb < 0.25) {
+            if (enemy.isPunching) {
+              enemy.attackProg += dt * 4.5;
+              const reach = Math.sin(enemy.attackProg * Math.PI);
+              if (enemy.punchArm === 'right') {
+                enemy.rig.rightArmPivot.rotation.x = -1.3 - reach * 0.75;
+                enemy.rig.torsoPivot.rotation.y = -reach * 0.38;
+              } else {
+                enemy.rig.leftArmPivot.rotation.x = -1.3 - reach * 0.75;
+                enemy.rig.torsoPivot.rotation.y = reach * 0.38;
+              }
+              if (enemy.attackProg >= 0.45 && !enemy.punchHasDealtDamage) {
+                enemy.punchHasDealtDamage = true;
+                const playerNearFight = Math.hypot(player.pos.x - fp.x, player.pos.z - fp.z) < 55;
+                const minHpFloor = foe.isCityBoss
+                  ? Math.ceil(foe.maxHp * (playerNearFight ? 0.15 : 0.45))
+                  : (foe.isEmergencyEnemy && !playerNearFight ? Math.ceil(foe.maxHp * 0.40) : 0);
+                const rawDmg = enemy.damage || 16;
+                const appliedDmg = Math.max(0, Math.min(rawDmg, foe.hp - minHpFloor));
+                if (appliedDmg > 0) {
+                  foe.hp -= appliedDmg;
+                  foe.flinchTimer = 0.16;
+                  foe.lastAttacker = enemy;
+                  foe.lastAttackerTime = nowMs;
+                  setEnemyTint(foe, 0x38bdf8);
+                  foe.hitFlashTimer = 0.11;
+                  if (foe.rig && foe.rig.updateNameplate) foe.rig.updateNameplate(foe.hp, foe.maxHp, foe.isStaggered);
+                  if (distToPlayer < 55) {
+                    spawnDebris(fp.x, 1.25, fp.z, 0x38bdf8, 9, 8);
+                    spawnImpactRing((ePos.x + fp.x) * 0.5, 1.32, (ePos.z + fp.z) * 0.5, 0x38bdf8);
+                  }
+                  if (foe.hp <= 0 && !foe.isDead) killEnemy(foe, false, null);
                 }
               }
-            }
-            if (enemy.attackProg >= 1.0) { enemy.isPunching = false; enemy.attackProg = 0; }
-          } else {
-            enemy.attackTimer -= dt;
-            if (enemy.attackTimer <= 0) {
-              enemy.attackTimer = 0.75 + Math.random() * 0.35;
-              enemy.isPunching = true;
-              enemy.attackProg = 0;
-              enemy.punchArm = Math.random() > 0.5 ? 'right' : 'left';
-              enemy.punchHasDealtDamage = false;
+              if (enemy.attackProg >= 1.0) {
+                enemy.isPunching = false;
+                enemy.attackProg = 0;
+                enemy.heroComboCount = (enemy.heroComboCount || 0) + 1;
+                if (enemy.heroComboCount >= 2) {
+                  enemy.heroComboCount = 0;
+                  enemy.heroState = 'reposition';
+                  enemy.heroStateTimer = 0.65;
+                  enemy.heroStrafeDir = -enemy.heroStrafeDir;
+                }
+              }
+            } else {
+              enemy.rig.leftArmPivot.rotation.set(-1.25, 0.3, 0.15);
+              enemy.rig.rightArmPivot.rotation.set(-1.25, -0.3, -0.15);
+              enemy.attackTimer -= dt;
+              if (enemy.attackTimer <= 0) {
+                enemy.attackTimer = 0.65 + Math.random() * 0.30;
+                enemy.isPunching = true;
+                enemy.attackProg = 0;
+                enemy.punchArm = Math.random() > 0.5 ? 'right' : 'left';
+                enemy.punchHasDealtDamage = false;
+              }
             }
           }
         }
       } else {
-        // No foe right here: rally squad fans out toward live scattered emergency attackers; patrol squad roams downtown!
+        // 2. No foe right here: FLY across Toronto skyline to emergencies or patrol gracefully!
         let goalX = enemy.heroPatrolAnchor ? enemy.heroPatrolAnchor.x : 0;
         let goalZ = enemy.heroPatrolAnchor ? enemy.heroPatrolAnchor.z : -200;
-        if (enemy.heroRallyGroup && missionState && missionState.active && missionState.pos) {
+        const emergencyActive = !!(enemy.heroRallyGroup && missionState && missionState.active && missionState.pos);
+        if (emergencyActive) {
           const liveGuards = (missionState.guards || []).filter(g => g && !g.isDead && !g.isKnockedOut && g.rig && g.rig.root);
           if (liveGuards.length > 0) {
             const assigned = liveGuards[(enemy.heroSlotIdx || 0) % liveGuards.length];
@@ -11339,67 +12385,94 @@ function updateEnemies(dt) {
         }
         const gdx = goalX - ePos.x, gdz = goalZ - ePos.z;
         const gDist = Math.hypot(gdx, gdz);
-        if (gDist > 8.0) {
-          // If a rally hero is way across town (>280m from active emergency), reposition closer on an approach street so backup always shows up!
-          if (enemy.heroRallyGroup && missionState && missionState.active && gDist > 280 && distToPlayer > 95) {
+        if (enemy.groundPatrolHold > 0) enemy.groundPatrolHold -= dt;
+        const wantSkyPatrol = emergencyActive
+          ? (gDist > 18.0)
+          : (enemy.isFlying ? (gDist > 10.0) : ((enemy.groundPatrolHold || 0) <= 0 && gDist > 48.0));
+
+        if (gDist > 9.0) {
+          if (emergencyActive && gDist > 300 && distToPlayer > 95) {
             const ang = (enemy.heroSlotIdx || 0) * 1.35 + 0.5;
-            const sx = missionState.pos.x + Math.cos(ang) * 48;
-            const sz = missionState.pos.z + Math.sin(ang) * 48;
-            const sp = city && city.findOpenSpot ? city.findOpenSpot(sx, sz, 1, 16, 1.5) : { x: sx, z: sz };
-            if (sp) { ePos.x = sp.x; ePos.z = sp.z; enemy._lastFloorX = undefined; }
-          } else {
-            const isPatrolling = (!enemy.heroRallyGroup || !missionState || !missionState.active);
-            const spd = enemy.speed * (isPatrolling ? 0.68 : 0.96);
-            const baseAng = Math.atan2(gdx, gdz);
-            const steerOffsets = [0, 0.6, -0.6, 1.3, -1.3];
-            let moved = false;
-            for (let si = 0; si < steerOffsets.length; si++) {
-              const ang = baseAng + steerOffsets[si];
-              const nx = ePos.x + Math.sin(ang) * spd * dt;
-              const nz = ePos.z + Math.cos(ang) * spd * dt;
-              if (!city || city.canMoveTo(nx, nz, 0.45, ePos.y)) {
-                ePos.x = nx; ePos.z = nz;
-                enemy.rig.root.rotation.y = ang;
-                moved = true;
-                break;
+            const sx = missionState.pos.x + Math.cos(ang) * 52;
+            const sz = missionState.pos.z + Math.sin(ang) * 52;
+            ePos.x = sx; ePos.z = sz;
+            enemy.isFlying = true;
+            enemy.flightAlt = 14.0;
+            enemy._lastFloorX = undefined;
+          } else if (wantSkyPatrol) {
+            // Soar heroically high over Toronto streets & buildings!
+            const flySpd = emergencyActive ? 17.5 : 12.5;
+            const ang = Math.atan2(gdx, gdz);
+            const cruiseAlt = Math.max(enemy.targetAlt || 12.0, 12.0 + ((enemy.heroSlotIdx || 0) % 4) * 2.8);
+            const movedAir = steerMoveAir(ePos, ang, flySpd, dt);
+            if (movedAir !== null) {
+              enemy.rig.root.rotation.y = movedAir;
+              // Gently settle back toward normal cruise altitude when clear of towers
+              enemy.targetAlt = 12.0 + ((enemy.heroSlotIdx || 0) % 4) * 2.8;
+            } else {
+              // Skyscraper dead ahead -> climb cleanly OVER it; if already high in a tight courtyard, turn out & pick next patrol landmark!
+              if (enemy.flightAlt >= 36.0) {
+                const escAng = steerMoveAir(ePos, ang + Math.PI, flySpd, dt);
+                if (escAng !== null) enemy.rig.root.rotation.y = escAng;
+                const nextIdx = ((enemy.heroPatrolIdx || 0) + 1) % NPC_HERO_PATROL_ANCHORS.length;
+                enemy.heroPatrolIdx = nextIdx;
+                enemy.heroPatrolAnchor = { x: NPC_HERO_PATROL_ANCHORS[nextIdx][0], z: NPC_HERO_PATROL_ANCHORS[nextIdx][1] };
+              } else {
+                enemy.targetAlt = Math.min(44.0, enemy.flightAlt + 9.0);
+                enemy.rig.root.rotation.y = ang + 0.6;
               }
             }
-            if (!moved && isPatrolling) {
-              const nextIdx = ((enemy.heroPatrolIdx || 0) + 1) % NPC_HERO_PATROL_ANCHORS.length;
-              enemy.heroPatrolIdx = nextIdx;
-              enemy.heroPatrolAnchor = { x: NPC_HERO_PATROL_ANCHORS[nextIdx][0], z: NPC_HERO_PATROL_ANCHORS[nextIdx][1] };
+            moveNorm = 1.0;
+            updateHeroFlightPose(true, Math.max(cruiseAlt, enemy.targetAlt || cruiseAlt), false);
+          } else {
+            // Ground sidewalk patrol with obstacle steering & car awareness!
+            const spd = heroMoveSpeed * 0.72;
+            const baseAng = Math.atan2(gdx, gdz);
+            const movedAng = steerMoveGround(ePos, baseAng, spd, dt, { radius: 0.48, lookahead: 1.5, checkTraffic: true });
+            if (movedAng !== null) {
+              enemy.rig.root.rotation.y = movedAng;
+              moveNorm = 0.65;
+            } else {
+              // Blocked on street -> smoothly launch into flight over the obstacle!
+              enemy.isFlying = true;
+              enemy.targetAlt = 12.5;
             }
-            enemy.walkPhase += dt * spd * 3.5;
-            const legSwing = Math.sin(enemy.walkPhase) * 0.58;
-            enemy.rig.leftLegPivot.rotation.x = legSwing;
-            enemy.rig.rightLegPivot.rotation.x = -legSwing;
-            enemy.rig.leftArmPivot.rotation.set(-legSwing * 0.65, 0, 0.1);
-            enemy.rig.rightArmPivot.rotation.set(legSwing * 0.65, 0, -0.1);
+            const fb = updateHeroFlightPose(enemy.isFlying, 12.5, false);
+            if (fb < 0.15) {
+              enemy.walkPhase += dt * spd * 3.4;
+              const ls = Math.sin(enemy.walkPhase) * 0.55;
+              enemy.rig.leftLegPivot.rotation.x = ls;
+              enemy.rig.rightLegPivot.rotation.x = -ls;
+              enemy.rig.leftArmPivot.rotation.set(-ls * 0.6, 0, 0.12);
+              enemy.rig.rightArmPivot.rotation.set(ls * 0.6, 0, -0.12);
+              enemy.rig.torsoPivot.position.y = 0.96 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.03;
+            }
           }
         } else {
-          // Reached current patrol landmark -> immediately pick a new Toronto patrol point so Heroes ALWAYS roam & patrol!
-          if (!enemy.heroRallyGroup || !missionState || !missionState.active) {
+          // Arrived at patrol landmark -> pick next Toronto landmark (alternating sky flights & street patrols!)
+          if (!emergencyActive) {
             const nextIdx = ((enemy.heroPatrolIdx !== undefined ? enemy.heroPatrolIdx : (enemy.heroSlotIdx || 0)) + 1 + Math.floor(Math.random() * 3)) % NPC_HERO_PATROL_ANCHORS.length;
             enemy.heroPatrolIdx = nextIdx;
             const anc = NPC_HERO_PATROL_ANCHORS[nextIdx];
             enemy.heroPatrolAnchor = {
-              x: anc[0] + (Math.random() - 0.5) * 35,
-              z: anc[1] + (Math.random() - 0.5) * 35
+              x: anc[0] + (Math.random() - 0.5) * 30,
+              z: anc[1] + (Math.random() - 0.5) * 30
             };
           } else {
-            // Rally hero at drop zone actively sweeps around the block looking for fleeing threats
-            enemy.wanderAngle = (enemy.wanderAngle || 0) + dt * 0.7;
-            const swX = ePos.x + Math.sin(enemy.wanderAngle) * enemy.speed * 0.65 * dt;
-            const swZ = ePos.z + Math.cos(enemy.wanderAngle) * enemy.speed * 0.65 * dt;
-            if (!city || city.canMoveTo(swX, swZ, 0.45, ePos.y)) { ePos.x = swX; ePos.z = swZ; }
-            else enemy.wanderAngle += 1.4;
+            enemy.wanderAngle = (enemy.wanderAngle || 0) + dt * 0.8;
+            const movedAng = steerMoveGround(ePos, enemy.wanderAngle, heroMoveSpeed * 0.65, dt, { radius: 0.48, lookahead: 1.4 });
+            if (movedAng === null) enemy.wanderAngle += 1.4;
             enemy.rig.root.rotation.y = enemy.wanderAngle;
-            enemy.walkPhase += dt * enemy.speed * 2.6;
-            const legSwing = Math.sin(enemy.walkPhase) * 0.5;
-            enemy.rig.leftLegPivot.rotation.x = legSwing;
-            enemy.rig.rightLegPivot.rotation.x = -legSwing;
-            enemy.rig.leftArmPivot.rotation.set(-legSwing * 0.5, 0, 0.1);
-            enemy.rig.rightArmPivot.rotation.set(legSwing * 0.5, 0, -0.1);
+            moveNorm = 0.5;
+          }
+          const fb = updateHeroFlightPose(false, 0, false);
+          if (fb < 0.15) {
+            enemy.walkPhase += dt * heroMoveSpeed * 2.4;
+            const ls = Math.sin(enemy.walkPhase) * 0.45;
+            enemy.rig.leftLegPivot.rotation.x = ls;
+            enemy.rig.rightLegPivot.rotation.x = -ls;
+            enemy.rig.leftArmPivot.rotation.set(-ls * 0.45, 0, 0.1);
+            enemy.rig.rightArmPivot.rotation.set(ls * 0.45, 0, -0.1);
           }
         }
       }
@@ -11407,10 +12480,10 @@ function updateEnemies(dt) {
     }
 
     // =========================================================================
-    // CIVILIAN AI BEHAVIOR (NON-VIOLENT CITIZEN — FLEEING ATTACKERS & CHEERING WHEN SAVED!)
+    // SMART TORONTO CITIZEN AI (SIDEWALK-LOCKED, TRAFFIC-SAFE, THREAT-AWARE!)
     // =========================================================================
     if (enemy.kind === 'civilian') {
-      // Celebratory cheering after being rescued!
+      // 1. Celebratory cheering after being rescued!
       if (enemy.savedCelebrateTimer > 0) {
         enemy.savedCelebrateTimer -= dt;
         enemy.rig.root.rotation.y = Math.atan2(player.pos.x - ePos.x, player.pos.z - ePos.z);
@@ -11426,15 +12499,68 @@ function updateEnemies(dt) {
         continue;
       }
 
-      if (enemy.isEmergencyCitizen || enemy.isFleeing || enemy.fleeTimer > 0) {
-        if (!enemy.isEmergencyCitizen) {
+      // 2. Ambient Threat Sensing (staggered ~3x/sec): notice nearby robots, aliens, bosses & low UFOs!
+      enemy.threatScanCd = (enemy.threatScanCd || 0) - dt;
+      if (enemy.threatScanCd <= 0) {
+        enemy.threatScanCd = 0.32 + (idx % 5) * 0.05;
+        let closestHostileD = 26.0;
+        let hx = 0, hz = 0, foundThreat = false;
+        for (let hi = 0; hi < enemies.length; hi++) {
+          const h = enemies[hi];
+          if (!h || h.isDead || h.isKnockedOut || h.kind === 'civilian' || h.kind === 'hero' || h.isDeckEnemy) continue;
+          if (h.kind === 'snatcher' && !h.unmasked) continue;
+          const hp = h.rig && h.rig.root ? h.rig.root.position : null;
+          if (!hp) continue;
+          const hd = Math.hypot(hp.x - ePos.x, hp.z - ePos.z);
+          if (hd < closestHostileD) { closestHostileD = hd; hx = hp.x; hz = hp.z; foundThreat = true; }
+        }
+        // Also panic if an alien UFO is descending nearby!
+        if (!foundThreat && missionState && missionState.active && missionState.ufo && missionState.ufo.visible) {
+          const up = missionState.ufo.position;
+          if (Math.hypot(up.x - ePos.x, up.z - ePos.z) < 42.0) {
+            hx = up.x; hz = up.z; foundThreat = true;
+          }
+        }
+        if (foundThreat) {
+          enemy.ambientPanicTimer = 6.0;
+          enemy.ambientThreatX = hx;
+          enemy.ambientThreatZ = hz;
+        }
+      }
+      if (enemy.ambientPanicTimer > 0) enemy.ambientPanicTimer -= dt;
+
+      // 3. Emergency Vehicle Dodge: if a car or TTC streetcar is bearing down on this citizen, sprint off the road!
+      const vehCheck = (typeof traffic !== 'undefined' && traffic && traffic.isVehicleApproaching)
+        ? traffic.isVehicleApproaching(ePos.x, ePos.z, 2.35, 2.2)
+        : { danger: false };
+      if (vehCheck.danger && city && city.isOnRoad && city.isOnRoad(ePos.x, ePos.z, 1.2)) {
+        const dodgeAng = Math.atan2(vehCheck.dodgeX, vehCheck.dodgeZ);
+        const dodgeSpd = Math.max(4.4, enemy.speed * 1.65);
+        const movedAng = steerMoveGround(ePos, dodgeAng, dodgeSpd, dt, { radius: 0.42, lookahead: 1.1 });
+        enemy.rig.root.rotation.y = movedAng !== null ? movedAng : dodgeAng;
+        enemy.walkPhase += dt * dodgeSpd * 5.2;
+        const ls = Math.sin(enemy.walkPhase) * 0.72;
+        enemy.rig.leftLegPivot.rotation.x = ls;
+        enemy.rig.rightLegPivot.rotation.x = -ls;
+        enemy.rig.leftArmPivot.rotation.set(-1.9, 0, 0.35);
+        enemy.rig.rightArmPivot.rotation.set(-1.9, 0, -0.35);
+        enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.05;
+        continue;
+      }
+
+      const isPanicking = !!(enemy.isEmergencyCitizen || enemy.isFleeing || enemy.fleeTimer > 0 || enemy.ambientPanicTimer > 0);
+      if (isPanicking) {
+        if (!enemy.isEmergencyCitizen && enemy.fleeTimer > 0) {
           enemy.fleeTimer -= dt;
           if (enemy.fleeTimer <= 0) enemy.isFleeing = false;
         }
 
-        // Flee away from nearest hostile robot/alien (or player if hit directly)
+        // Determine threat source to flee from
         let fleeFromX = tpos.x, fleeFromZ = tpos.z;
-        if (enemy.isEmergencyCitizen && missionState.active && missionState.guards.length > 0) {
+        if (enemy.ambientPanicTimer > 0 && !enemy.isFleeing) {
+          fleeFromX = enemy.ambientThreatX;
+          fleeFromZ = enemy.ambientThreatZ;
+        } else if (enemy.isEmergencyCitizen && missionState.active && missionState.guards.length > 0) {
           let bestThreatD = 9999;
           for (let gi = 0; gi < missionState.guards.length; gi++) {
             const g = missionState.guards[gi];
@@ -11454,20 +12580,29 @@ function updateEnemies(dt) {
         if (fLen < 0.1) { fdx = 1; fdz = 0; }
         else { fdx /= fLen; fdz /= fLen; }
 
+        // Blend escape vector along sidewalks when running on a street so panicking crowds flee down avenues instead of straight into traffic!
+        const swGuide = city && city.getSidewalkGuide ? city.getSidewalkGuide(ePos.x, ePos.z) : null;
+        if (swGuide && swGuide.hasRoad) {
+          const dotT = fdx * swGuide.tangentX + fdz * swGuide.tangentZ;
+          const signT = dotT >= 0 ? 1 : -1;
+          // Push off asphalt back to concrete sidewalk while sprinting away
+          const pullToSw = swGuide.onRoad ? 0.85 : 0.15;
+          const toSwX = swGuide.sidewalkX - ePos.x;
+          const toSwZ = swGuide.sidewalkZ - ePos.z;
+          const toSwL = Math.hypot(toSwX, toSwZ) || 1;
+          fdx = fdx * 0.45 + swGuide.tangentX * signT * 0.55 + (toSwX / toSwL) * pullToSw;
+          fdz = fdz * 0.45 + swGuide.tangentZ * signT * 0.55 + (toSwZ / toSwL) * pullToSw;
+        }
+
         if (enemy.isEmergencyCitizen && enemy.emergencyAnchor) {
-          // Let terrified citizens genuinely scatter 2-3 Toronto city blocks (~175m) down surrounding streets!
           const adx = enemy.emergencyAnchor.x - ePos.x;
           const adz = enemy.emergencyAnchor.z - ePos.z;
           const aDist = Math.hypot(adx, adz);
-
           if (enemy.fleeHeading === undefined) enemy.fleeHeading = Math.atan2(fdx, fdz);
           const threatAwayAng = Math.atan2(fdx, fdz);
-          // Blend their street-escape heading with running away from close pursuers
           let dAng = threatAwayAng - enemy.fleeHeading;
           dAng = Math.atan2(Math.sin(dAng), Math.cos(dAng));
-          enemy.fleeHeading += dAng * Math.min(1, dt * 1.4);
-
-          // Soft 2-3 block perimeter (~170m from drop zone) + keep north of harbourfront water (z < 440)
+          enemy.fleeHeading += dAng * Math.min(1, dt * 1.8);
           if (aDist > 168.0) {
             const backAng = Math.atan2(adx, adz) + 0.55;
             let bDiff = backAng - enemy.fleeHeading;
@@ -11478,49 +12613,35 @@ function updateEnemies(dt) {
             nDiff = Math.atan2(Math.sin(nDiff), Math.cos(nDiff));
             enemy.fleeHeading += nDiff * Math.min(1, dt * 4.0);
           }
-
           fdx = Math.sin(enemy.fleeHeading);
           fdz = Math.cos(enemy.fleeHeading);
         }
 
-        const fleeSpd = enemy.isEmergencyCitizen ? Math.max(3.8, enemy.speed * 1.48) : (enemy.speed * 1.5);
-        const tryMoveCitizen = (ang) => {
-          const mx = Math.sin(ang), mz = Math.cos(ang);
-          const nx = ePos.x + mx * fleeSpd * dt;
-          const nz = ePos.z + mz * fleeSpd * dt;
-          const fleeRunway = (nx < -850 && nz > 840) && (
-            (typeof islands !== 'undefined' && islands && islands.isAirportRunway && islands.isAirportRunway(nx, nz)) ||
-            (typeof city !== 'undefined' && city && city.isAirportRunway && city.isAirportRunway(nx, nz))
-          );
-          if (fleeRunway) return false;
-          if (city && city.isInsidePeaceZone && enemy.isEmergencyCitizen && city.isInsidePeaceZone(nx, nz)) return false;
-          if (!city || city.canMoveTo(nx, nz, 0.42, ePos.y)) {
-            ePos.x = nx; ePos.z = nz;
-            if (enemy.isEmergencyCitizen) enemy.fleeHeading = ang;
-            enemy.rig.root.rotation.y = ang;
-            return true;
-          }
-          return false;
-        };
-
+        const fleeSpd = enemy.isEmergencyCitizen ? Math.max(3.9, enemy.speed * 1.48) : (enemy.speed * 1.45);
         const baseAng = enemy.isEmergencyCitizen ? enemy.fleeHeading : Math.atan2(fdx, fdz);
-        if (!tryMoveCitizen(baseAng)) {
-          // Turn corners smoothly down real Toronto streets & sidewalks!
-          const turnOffsets = [0.65, -0.65, 1.35, -1.35, 2.2, -2.2];
-          for (let ti = 0; ti < turnOffsets.length; ti++) {
-            if (tryMoveCitizen(baseAng + turnOffsets[ti])) break;
-          }
+        // Prefer sidewalks & traffic-free paths while fleeing; fall back to road-crossing only if cornered!
+        let movedAng = steerMoveGround(ePos, baseAng, fleeSpd, dt, {
+          radius: 0.44, lookahead: 1.5, avoidRoad: !(swGuide && swGuide.onRoad), checkTraffic: true, forbidPeace: !!enemy.isEmergencyCitizen
+        });
+        if (movedAng === null) {
+          movedAng = steerMoveGround(ePos, baseAng, fleeSpd, dt, {
+            radius: 0.44, lookahead: 1.25, avoidRoad: false, checkTraffic: true, forbidPeace: !!enemy.isEmergencyCitizen
+          });
+        }
+        if (movedAng !== null) {
+          if (enemy.isEmergencyCitizen) enemy.fleeHeading = movedAng;
+          enemy.rig.root.rotation.y = movedAng;
         }
 
-        enemy.walkPhase += dt * enemy.speed * 5.8;
+        enemy.walkPhase += dt * enemy.speed * 5.6;
         const legSwing = Math.sin(enemy.walkPhase) * 0.72;
         enemy.rig.leftLegPivot.rotation.x = legSwing;
         enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.7);
         enemy.rig.rightLegPivot.rotation.x = -legSwing;
         enemy.rig.rightCalfPivot.rotation.x = Math.max(0, legSwing * 0.7);
 
-        if (enemy.isEmergencyCitizen) {
-          // Arms raised waving in panic while running!
+        if (enemy.isEmergencyCitizen || enemy.ambientPanicTimer > 0) {
+          // Arms raised waving in genuine panic!
           enemy.rig.leftArmPivot.rotation.set(-2.1 + Math.sin(enemy.walkPhase * 1.3) * 0.35, 0, 0.25);
           enemy.rig.rightArmPivot.rotation.set(-2.1 - Math.sin(enemy.walkPhase * 1.3) * 0.35, 0, -0.25);
         } else {
@@ -11529,30 +12650,81 @@ function updateEnemies(dt) {
         }
         enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.05;
       } else {
-        enemy.wanderTimer = (enemy.wanderTimer || 3.0) - dt;
-        if (enemy.wanderTimer <= 0) {
-          enemy.wanderAngle = (enemy.wanderAngle || 0) + (Math.random() - 0.5) * Math.PI * 0.8;
-          enemy.wanderTimer = 3.0 + Math.random() * 4.0;
-        }
+        // 4. Calm Toronto Pedestrian: walk cleanly along real concrete sidewalks, look before crossing!
+        const sw = city && city.getSidewalkGuide ? city.getSidewalkGuide(ePos.x, ePos.z) : null;
+        const walkSpd = enemy.speed * 0.62;
+        let desiredAng = enemy.wanderAngle || 0;
+        let isCrossing = (enemy.crossingRoadTimer || 0) > 0;
+        if (isCrossing) enemy.crossingRoadTimer -= dt;
 
-        const wx = Math.sin(enemy.wanderAngle);
-        const wz = Math.cos(enemy.wanderAngle);
-        const nextCx = ePos.x + wx * (enemy.speed * 0.6) * dt;
-        const nextCz = ePos.z + wz * (enemy.speed * 0.6) * dt;
-        const entersRunway = (nextCx < -850 && nextCz > 840) && (
-          (typeof islands !== 'undefined' && islands && islands.isAirportRunway && islands.isAirportRunway(nextCx, nextCz)) ||
-          (typeof city !== 'undefined' && city && city.isAirportRunway && city.isAirportRunway(nextCx, nextCz))
-        );
-        if (!entersRunway && (!city || city.canMoveTo(nextCx, nextCz, 0.4, ePos.y))) {
-          ePos.x = nextCx;
-          ePos.z = nextCz;
+        // If waiting at a crosswalk for traffic to pass, stand politely on the curb!
+        if (enemy.crosswalkWaitTimer > 0) {
+          enemy.crosswalkWaitTimer -= dt;
+          const lookAheadX = ePos.x + Math.sin(desiredAng) * 4.5;
+          const lookAheadZ = ePos.z + Math.cos(desiredAng) * 4.5;
+          const roadBusy = typeof traffic !== 'undefined' && traffic && traffic.isVehicleApproaching &&
+            traffic.isVehicleApproaching(lookAheadX, lookAheadZ, 2.5, 2.6).danger;
+          if (!roadBusy && enemy.crosswalkWaitTimer < 1.2) {
+            // Safe gap in traffic -> briskly cross the crosswalk!
+            enemy.crosswalkWaitTimer = 0;
+            enemy.crossingRoadTimer = 2.4;
+            isCrossing = true;
+          } else {
+            // Idle look-both-ways stance on the sidewalk curb
+            enemy.rig.headPivot.rotation.y = Math.sin(nowMs * 0.004 + idx) * 0.45;
+            enemy.rig.leftLegPivot.rotation.x *= 0.85;
+            enemy.rig.rightLegPivot.rotation.x *= 0.85;
+            enemy.rig.leftArmPivot.rotation.set(0, 0, 0.08);
+            enemy.rig.rightArmPivot.rotation.set(0, 0, -0.08);
+            continue;
+          }
+        }
+        enemy.rig.headPivot.rotation.y = 0;
+
+        if (sw && sw.hasRoad) {
+          if (sw.onRoad && !isCrossing) {
+            // Accidentally stepped onto asphalt -> immediately step back onto the nearest concrete sidewalk!
+            desiredAng = Math.atan2(sw.sidewalkX - ePos.x, sw.sidewalkZ - ePos.z);
+          } else if (sw.isIntersection && !isCrossing && Math.random() < dt * 0.55) {
+            // At a Toronto corner intersection: either pause & look both ways to cross, or turn onto the cross-street sidewalk!
+            enemy.crosswalkWaitTimer = 1.6 + Math.random() * 1.4;
+            if (Math.random() < 0.45) enemy.sidewalkDir = -enemy.sidewalkDir;
+            desiredAng = Math.atan2(sw.tangentX * enemy.sidewalkDir, sw.tangentZ * enemy.sidewalkDir);
+          } else {
+            // Cruise smoothly along the sidewalk tangent with gentle centering onto the concrete strip
+            const dir = enemy.sidewalkDir || 1;
+            const errX = sw.sidewalkX - ePos.x;
+            const errZ = sw.sidewalkZ - ePos.z;
+            const pull = isCrossing ? 0.0 : 0.38;
+            const vx = sw.tangentX * dir + errX * pull;
+            const vz = sw.tangentZ * dir + errZ * pull;
+            desiredAng = Math.atan2(vx, vz);
+          }
         } else {
-          enemy.wanderAngle = (enemy.wanderAngle || 0) + Math.PI * 0.75;
-          enemy.wanderTimer = 1.0;
+          // Open park / plaza / Toronto Islands -> smooth obstacle-aware stroll
+          enemy.wanderTimer = (enemy.wanderTimer || 4.0) - dt;
+          if (enemy.wanderTimer <= 0) {
+            enemy.wanderAngle = (enemy.wanderAngle || 0) + (Math.random() - 0.5) * 1.2;
+            enemy.wanderTimer = 4.0 + Math.random() * 4.5;
+          }
+          desiredAng = enemy.wanderAngle;
         }
-        enemy.rig.root.rotation.y = enemy.wanderAngle;
 
-        enemy.walkPhase += dt * enemy.speed * 2.8;
+        const allowRoadStep = isCrossing || !!(sw && sw.onRoad);
+        const movedAng = steerMoveGround(ePos, desiredAng, isCrossing ? walkSpd * 1.35 : walkSpd, dt, {
+          radius: 0.44, lookahead: 1.65, avoidRoad: !allowRoadStep, checkTraffic: true
+        });
+        if (movedAng !== null) {
+          enemy.wanderAngle = movedAng;
+          enemy.rig.root.rotation.y = movedAng;
+        } else {
+          // Smoothly reverse along sidewalk rather than face-planting into a storefront or car!
+          enemy.sidewalkDir = -(enemy.sidewalkDir || 1);
+          enemy.wanderAngle = desiredAng + Math.PI * 0.85;
+          enemy.wanderTimer = 1.5;
+        }
+
+        enemy.walkPhase += dt * (isCrossing ? walkSpd * 5.2 : enemy.speed * 2.8);
         const legSwing = Math.sin(enemy.walkPhase) * 0.45;
         enemy.rig.leftLegPivot.rotation.x = legSwing;
         enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.4);
@@ -11568,34 +12740,51 @@ function updateEnemies(dt) {
       continue;
     }
 
-    // Body Snatcher proximity trigger: unmask if player gets within 10m
-    if (enemy.kind === 'snatcher' && !enemy.unmasked && distToTarget <= 10.0 && !targetInPeace && !isDifferentFloor) {
-      exposeBodySnatcher(enemy);
+    // Body Snatcher proximity trigger: unmask if player OR a patrolling Superhero gets within 10m!
+    if (enemy.kind === 'snatcher' && !enemy.unmasked && !isDifferentFloor) {
+      let shouldUnmask = (!targetInPeace && distToTarget <= 10.0);
+      if (!shouldUnmask) {
+        for (let hi = 0; hi < enemies.length; hi++) {
+          const h = enemies[hi];
+          if (h && h.kind === 'hero' && !h.isDead && h.rig && h.rig.root) {
+            const hp = h.rig.root.position;
+            if (Math.hypot(hp.x - ePos.x, hp.z - ePos.z) <= 9.5 && hp.y < 6.0) {
+              shouldUnmask = true;
+              break;
+            }
+          }
+        }
+      }
+      if (shouldUnmask) exposeBodySnatcher(enemy);
     }
 
-    // Disguised Snatchers wander peacefully until exposed
+    // Disguised Snatchers blend in on Toronto sidewalks until exposed!
     if (enemy.kind === 'snatcher' && !enemy.unmasked) {
-      enemy.wanderTimer = (enemy.wanderTimer || 3.0) - dt;
-      if (enemy.wanderTimer <= 0) {
-        enemy.wanderAngle = (enemy.wanderAngle || 0) + (Math.random() - 0.5) * Math.PI * 0.8;
-        enemy.wanderTimer = 3.0 + Math.random() * 4.0;
-      }
-      const wx = Math.sin(enemy.wanderAngle);
-      const wz = Math.cos(enemy.wanderAngle);
-      const nextEx = ePos.x + wx * (enemy.speed * 0.6) * dt;
-      const nextEz = ePos.z + wz * (enemy.speed * 0.6) * dt;
-      const entersRunway = (nextEx < -850 && nextEz > 840) && (
-        (typeof islands !== 'undefined' && islands && islands.isAirportRunway && islands.isAirportRunway(nextEx, nextEz)) ||
-        (typeof city !== 'undefined' && city && city.isAirportRunway && city.isAirportRunway(nextEx, nextEz))
-      );
-      if (!entersRunway && (!city || city.canMoveTo(nextEx, nextEz, 0.4, 0))) {
-        ePos.x = nextEx;
-        ePos.z = nextEz;
+      const sw = city && city.getSidewalkGuide ? city.getSidewalkGuide(ePos.x, ePos.z) : null;
+      let desiredAng = enemy.wanderAngle || 0;
+      if (sw && sw.hasRoad) {
+        const dir = enemy.sidewalkDir || 1;
+        desiredAng = sw.onRoad
+          ? Math.atan2(sw.sidewalkX - ePos.x, sw.sidewalkZ - ePos.z)
+          : Math.atan2(sw.tangentX * dir + (sw.sidewalkX - ePos.x) * 0.35, sw.tangentZ * dir + (sw.sidewalkZ - ePos.z) * 0.35);
       } else {
-        enemy.wanderAngle = (enemy.wanderAngle || 0) + Math.PI * 0.75;
-        enemy.wanderTimer = 1.0;
+        enemy.wanderTimer = (enemy.wanderTimer || 3.5) - dt;
+        if (enemy.wanderTimer <= 0) {
+          enemy.wanderAngle = (enemy.wanderAngle || 0) + (Math.random() - 0.5) * 1.1;
+          enemy.wanderTimer = 3.5 + Math.random() * 4.0;
+        }
+        desiredAng = enemy.wanderAngle;
       }
-      enemy.rig.root.rotation.y = enemy.wanderAngle;
+      const movedAng = steerMoveGround(ePos, desiredAng, enemy.speed * 0.6, dt, {
+        radius: 0.44, lookahead: 1.55, avoidRoad: !(sw && sw.onRoad), checkTraffic: true
+      });
+      if (movedAng !== null) {
+        enemy.wanderAngle = movedAng;
+        enemy.rig.root.rotation.y = movedAng;
+      } else {
+        enemy.sidewalkDir = -(enemy.sidewalkDir || 1);
+        enemy.wanderAngle = desiredAng + Math.PI * 0.85;
+      }
 
       enemy.walkPhase += dt * enemy.speed * 2.8;
       const legSwing = Math.sin(enemy.walkPhase) * 0.45;
@@ -11608,77 +12797,146 @@ function updateEnemies(dt) {
       continue;
     }
 
-    // AI Chasing (Civilians when player is far -> Players/Heroes when intervening!), Footwork & Punch Attacks
+    // =========================================================================
+    // TACTICAL 3-FACTION ENEMY AI (ATTACKS HEROES, YOU, AND CITIZENS!)
+    // =========================================================================
     if (!enemy.isStaggered) {
       // Wait cleanly while beaming down from UFO spaceship
       if (enemy.beamDropProgress !== undefined && enemy.beamDropProgress < 1.0) continue;
 
-      const aggroLimit = enemy.aggroDist || 45;
-      const engagedWithPlayer = !targetInPeace && !isDifferentFloor && distToTarget < (enemy.isEmergencyEnemy ? 24 : aggroLimit);
+      if (enemy.enemyBoltCd > 0) enemy.enemyBoltCd -= dt;
+      if (enemy.enemyStateTimer > 0) enemy.enemyStateTimer -= dt;
 
-      // If this robot/alien is in an emergency and no player is close yet, actively pursue fleeing Toronto citizens across city blocks!
-      if (enemy.isEmergencyEnemy && !engagedWithPlayer && enemy.chaseCitizen && !enemy.chaseCitizen.isDead && enemy.chaseCitizen.rig && enemy.chaseCitizen.rig.root) {
-        const cPos = enemy.chaseCitizen.rig.root.position;
-        // Boss Monsters hold closer (~65m) to the drop zone while regular bots & aliens chase citizens blocks away!
-        const bossTooFar = enemy.isCityBoss && enemy.guardAnchor &&
-          Math.hypot(ePos.x - enemy.guardAnchor.x, ePos.z - enemy.guardAnchor.z) > 65;
-        const tgtX = bossTooFar ? enemy.guardAnchor.x : cPos.x;
-        const tgtZ = bossTooFar ? enemy.guardAnchor.z : cPos.z;
-        const cdx = tgtX - ePos.x;
-        const cdz = tgtZ - ePos.z;
-        const cDist = Math.hypot(cdx, cdz) || 1;
-        const baseChaseAng = Math.atan2(cdx, cdz);
-        enemy.rig.root.rotation.y = baseChaseAng;
-        if (cDist > 2.6) {
-          const chaseSpd = Math.min(enemy.speed * 0.96, 3.85);
-          const steerAngles = [0, 0.55, -0.55, 1.2, -1.2];
-          for (let si = 0; si < steerAngles.length; si++) {
-            const ang = baseChaseAng + steerAngles[si];
-            const nextEx = ePos.x + Math.sin(ang) * chaseSpd * dt;
-            const nextEz = ePos.z + Math.cos(ang) * chaseSpd * dt;
-            if (!city || city.canMoveTo(nextEx, nextEz, 0.45, ePos.y)) {
-              ePos.x = nextEx;
-              ePos.z = nextEz;
-              enemy.rig.root.rotation.y = ang;
-              break;
-            }
+      const aggroLimit = enemy.aggroDist || 48;
+
+      // 1. Dynamic 3-Faction Target Scoring: Player vs Superheroes vs Citizens!
+      let cType = 'none'; // 'player' | 'hero' | 'civilian'
+      let cRef = null;
+      let cPos = null;
+      let cDist = 9999;
+      let bestScore = -9999;
+
+      // Option A: Player (local or nearest multiplayer)
+      if (!targetInPeace && !isDifferentFloor && distToTarget < aggroLimit) {
+        let pScore = 76 - distToTarget;
+        if (enemy.lastAttacker === 'player' && (nowMs - (enemy.lastAttackerTime || 0)) < 5000) pScore += 28;
+        if (enemy.isEmergencyEnemy && distToTarget > 24) pScore -= 18;
+        bestScore = pScore;
+        cType = 'player';
+        cPos = tpos;
+        cDist = distToTarget;
+      }
+
+      // Option B: Superheroes & Citizens (real 3-way Toronto street battles!)
+      const recentAttacker = (enemy.lastAttacker && enemy.lastAttacker !== 'player' && (nowMs - (enemy.lastAttackerTime || 0)) < 6000)
+        ? enemy.lastAttacker : null;
+
+      for (let ti = 0; ti < enemies.length; ti++) {
+        const cand = enemies[ti];
+        if (!cand || cand === enemy || cand.isDead || cand.isKnockedOut || !cand.rig || !cand.rig.root) continue;
+        if (cand.kind !== 'hero' && cand.kind !== 'civilian') continue;
+        if (cand.isSubwayCitizen || cand.isDeckEnemy) continue;
+        const cp = cand.rig.root.position;
+        const flatD = Math.hypot(cp.x - ePos.x, cp.z - ePos.z);
+
+        if (cand.kind === 'hero') {
+          if (flatD > 36) continue;
+          let hScore = 74 - flatD;
+          if (cand === recentAttacker) hScore += 32; // retaliate against heroes who hit them!
+          if (cand.isFlying && cand.flightAlt > 4.0) hScore -= 8; // slightly prefer ground targets unless shooting anti-air
+          if (hScore > bestScore) {
+            bestScore = hScore; cType = 'hero'; cRef = cand; cPos = cp; cDist = flatD;
           }
-          enemy.walkPhase += dt * chaseSpd * 3.8;
-          const legSwing = Math.sin(enemy.walkPhase) * 0.62;
-          enemy.rig.leftLegPivot.rotation.x = legSwing;
-          enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.6);
-          enemy.rig.rightLegPivot.rotation.x = -legSwing;
-          enemy.rig.rightCalfPivot.rotation.x = Math.max(0, legSwing * 0.6);
-          enemy.rig.leftArmPivot.rotation.set(-1.35 + legSwing * 0.3, 0, 0.15);
-          enemy.rig.rightArmPivot.rotation.set(-1.35 - legSwing * 0.3, 0, -0.15);
-          enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.04;
+        } else if (cand.kind === 'civilian') {
+          const isMyEmergencyCiv = (enemy.isEmergencyEnemy && enemy.chaseCitizen === cand);
+          const maxCivRange = isMyEmergencyCiv ? 95 : 22;
+          if (flatD > maxCivRange) continue;
+          if (city && city.isInsidePeaceZone && city.isInsidePeaceZone(cp.x, cp.z)) continue;
+          // Bosses stay near their drop zone instead of chasing citizens 5 blocks away
+          if (enemy.isCityBoss && enemy.guardAnchor && Math.hypot(cp.x - enemy.guardAnchor.x, cp.z - enemy.guardAnchor.z) > 65) continue;
+          let civScore = isMyEmergencyCiv ? (64 - flatD * 0.45) : (52 - flatD * 1.1);
+          if (civScore > bestScore) {
+            bestScore = civScore; cType = 'civilian'; cRef = cand; cPos = cp; cDist = flatD;
+          }
+        }
+      }
+      enemy.combatTarget = cRef;
+      enemy.combatTargetType = cType;
+
+      // Idle / return to guard anchor when no faction target is nearby
+      if (cType === 'none' || !cPos) {
+        enemy.rig.leftLegPivot.rotation.x = 0.1;
+        enemy.rig.leftCalfPivot.rotation.x = 0;
+        enemy.rig.rightLegPivot.rotation.x = -0.15;
+        enemy.rig.rightCalfPivot.rotation.x = 0.1;
+        enemy.rig.torsoPivot.position.y = 0.98 + Math.sin(nowMs * 0.005) * 0.02;
+        if (enemy.isMissionGuard && enemy.guardAnchor) {
+          const dAnchor = Math.hypot(enemy.guardAnchor.x - ePos.x, enemy.guardAnchor.z - ePos.z);
+          if (dAnchor > 6.0) {
+            const gAng = Math.atan2(enemy.guardAnchor.x - ePos.x, enemy.guardAnchor.z - ePos.z);
+            const mAng = steerMoveGround(ePos, gAng, enemy.speed * 0.6, dt, { radius: 0.46, lookahead: 1.4 });
+            if (mAng !== null) enemy.rig.root.rotation.y = mAng;
+          }
         }
         continue;
       }
 
-      const isMoving = !targetInPeace && !isDifferentFloor && distToTarget > 1.35 && distToTarget < aggroLimit;
+      const tdx = cPos.x - ePos.x;
+      const tdz = cPos.z - ePos.z;
+      const toTgtAng = Math.atan2(tdx, tdz);
+      enemy.rig.root.rotation.y = toTgtAng;
+      const targetAirborne = (cType === 'hero' && cRef && cRef.isFlying && cRef.flightAlt > 3.2);
+
+      // 2. Tactical State Switching (flank/circle vs close-in vs reposition after attack!)
+      if (enemy.enemyStateTimer <= 0 && !enemy.isPunching && enemy.windupTimer <= 0) {
+        if (cDist > 6.5) {
+          enemy.enemyState = Math.random() < 0.45 ? 'flank' : 'chase';
+          enemy.enemyStateTimer = 1.1 + Math.random() * 0.8;
+        } else {
+          enemy.enemyState = Math.random() < 0.38 ? 'flank' : 'chase';
+          enemy.enemyStateTimer = 0.8 + Math.random() * 0.7;
+          if (Math.random() < 0.5) enemy.enemyStrafeDir = -enemy.enemyStrafeDir;
+        }
+      }
+
+      // 3. Ranged Plasma & Anti-Air Shots (Aliens shoot plasma; Robots fire anti-air bolts at flying Heroes!)
+      const canShoot = (enemy.kind === 'snatcher' || enemy.isCityBoss || targetAirborne || (enemy.kind === 'robot' && cDist > 11.0 && cDist < 24.0));
+      if (canShoot && enemy.enemyBoltCd <= 0 && !enemy.isPunching && enemy.windupTimer <= 0 && cDist > 7.5 && cDist < 28.0) {
+        enemy.enemyBoltCd = (enemy.kind === 'snatcher' ? 2.8 : 3.6) + Math.random() * 1.4;
+        const aimY = cType === 'player' ? (cPos.y - 0.5) : (cPos.y + 1.1);
+        const boltDmg = cType === 'civilian' ? 6 : (enemy.isCityBoss ? 14 : 10);
+        spawnNpcBolt(enemy, ePos.x, ePos.y + 1.45, ePos.z, cPos.x, aimY, cPos.z, false, boltDmg);
+      }
+
+      // 4. Tactical Movement with Smooth Obstacle Steering (never smash into buildings!)
+      const stopDist = targetAirborne ? 6.5 : (cType === 'civilian' ? 1.75 : 1.55);
+      const isMoving = cDist > stopDist && !enemy.isPunching && enemy.windupTimer <= 0;
 
       if (isMoving) {
-        const cdx = tpos.x - ePos.x;
-        const cdz = tpos.z - ePos.z;
-        const cLen = Math.hypot(cdx, cdz) || 1;
-        const nextEx = ePos.x + (cdx / cLen) * enemy.speed * dt;
-        const nextEz = ePos.z + (cdz / cLen) * enemy.speed * dt;
-        const nextDist = Math.hypot(nextEx - tpos.x, nextEz - tpos.z);
-        if (nextDist >= 1.35) {
-          if (!city || city.canMoveTo(nextEx, nextEz, 0.45, ePos.y)) {
-            ePos.x = nextEx;
-            ePos.z = nextEz;
-          }
+        let moveAng = toTgtAng;
+        let spd = enemy.speed;
+        if (enemy.enemyState === 'flank' && cDist < 14.0 && cType !== 'civilian') {
+          moveAng = toTgtAng + (enemy.enemyStrafeDir || 1) * (cDist < 4.5 ? 0.95 : 0.42);
+          spd *= 0.88;
+        } else if (enemy.enemyState === 'reposition') {
+          moveAng = toTgtAng + Math.PI + (enemy.enemyStrafeDir || 1) * 0.55;
+          spd *= 0.72;
+        } else if (cType === 'civilian') {
+          spd = Math.min(enemy.speed * 0.96, 3.85);
+        }
+        const movedAng = steerMoveGround(ePos, moveAng, spd, dt, {
+          radius: 0.46, lookahead: 1.5, forbidPeace: true
+        });
+        if (movedAng !== null) {
+          enemy.rig.root.rotation.y = (enemy.enemyState === 'flank' || enemy.enemyState === 'reposition') ? toTgtAng : movedAng;
         }
 
-        enemy.walkPhase += dt * enemy.speed * 3.8;
+        enemy.walkPhase += dt * spd * 3.8;
         const legSwing = Math.sin(enemy.walkPhase) * 0.6;
         enemy.rig.leftLegPivot.rotation.x = legSwing;
         enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.6);
         enemy.rig.rightLegPivot.rotation.x = -legSwing;
         enemy.rig.rightCalfPivot.rotation.x = Math.max(0, legSwing * 0.6);
-
         enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.04;
         enemy.rig.torsoPivot.rotation.y = Math.sin(enemy.walkPhase) * 0.12;
       } else {
@@ -11687,38 +12945,39 @@ function updateEnemies(dt) {
         enemy.rig.rightLegPivot.rotation.x = -0.15;
         enemy.rig.rightCalfPivot.rotation.x = 0.1;
         enemy.rig.torsoPivot.position.y = 0.98 + Math.sin(nowMs * 0.005) * 0.02;
-
-        if (enemy.isMissionGuard && enemy.guardAnchor && distToTarget >= aggroLimit) {
-          const dAnchor = Math.hypot(enemy.guardAnchor.x - ePos.x, enemy.guardAnchor.z - ePos.z);
-          if (dAnchor > 6.0) {
-            const gdx = (enemy.guardAnchor.x - ePos.x) / dAnchor;
-            const gdz = (enemy.guardAnchor.z - ePos.z) / dAnchor;
-            const gx = ePos.x + gdx * (enemy.speed * 0.6) * dt;
-            const gz = ePos.z + gdz * (enemy.speed * 0.6) * dt;
-            if (!city || city.canMoveTo(gx, gz, 0.45, ePos.y)) {
-              ePos.x = gx;
-              ePos.z = gz;
-            }
-            enemy.rig.root.rotation.y = Math.atan2(gdx, gdz);
-          }
-        }
       }
 
-      const flatToTarget = Math.hypot(ePos.x - tpos.x, ePos.z - tpos.z);
-      if (!isDifferentFloor && flatToTarget < 1.10 && flatToTarget > 0.05) {
-        const overlap = 1.10 - flatToTarget;
-        const pushX = (ePos.x - tpos.x) / flatToTarget;
-        const pushZ = (ePos.z - tpos.z) / flatToTarget;
-        const sepX = ePos.x + pushX * overlap;
-        const sepZ = ePos.z + pushZ * overlap;
+      // Soft body separation from ground melee target
+      if (!targetAirborne && cDist < 1.10 && cDist > 0.05) {
+        const overlap = 1.10 - cDist;
+        const sepX = ePos.x - (tdx / cDist) * overlap;
+        const sepZ = ePos.z - (tdz / cDist) * overlap;
         if (!city || city.canMoveTo(sepX, sepZ, 0.45, ePos.y)) {
-          ePos.x = sepX;
-          ePos.z = sepZ;
+          ePos.x = sepX; ePos.z = sepZ;
         }
       }
 
-      if (enemy.isPunching) {
-        enemy.attackProg += dt * 3.2;
+      // 5. Telegraphed Wind-Up -> Melee Attack against Player, Superheroes, OR Citizens!
+      if (enemy.windupTimer > 0) {
+        enemy.windupTimer -= dt;
+        // Distinct pull-back telegraph pose so Players AND Superheroes can read & dodge!
+        if (enemy.punchArm === 'right') {
+          enemy.rig.rightArmPivot.rotation.x = -0.35;
+          enemy.rig.torsoPivot.rotation.y = 0.42;
+          enemy.rig.leftArmPivot.rotation.x = -1.25;
+        } else {
+          enemy.rig.leftArmPivot.rotation.x = -0.35;
+          enemy.rig.torsoPivot.rotation.y = -0.42;
+          enemy.rig.rightArmPivot.rotation.x = -1.25;
+        }
+        if (enemy.windupTimer <= 0) {
+          enemy.isPunching = true;
+          enemy.attackProg = 0;
+          enemy.punchHasDealtDamage = false;
+          if (distToPlayer < 40) audio.playPunch(0.9, false);
+        }
+      } else if (enemy.isPunching) {
+        enemy.attackProg += dt * 3.4;
         const punchReach = Math.sin(enemy.attackProg * Math.PI);
 
         if (enemy.punchArm === 'right') {
@@ -11737,12 +12996,18 @@ function updateEnemies(dt) {
 
         if (enemy.attackProg >= 0.5 && !enemy.punchHasDealtDamage) {
           enemy.punchHasDealtDamage = true;
-          if (distToTarget <= 2.4 && !targetInPeace && !isDifferentFloor) {
-            if (tgtRemoteId) {
-              if (window.multiplayer) window.multiplayer.sendEnemyDamage(tgtRemoteId, enemy.damage);
-            } else {
-              damagePlayer(enemy.damage);
-              audio.playImpact('punch');
+          if (cDist <= 2.45 && !targetAirborne) {
+            if (cType === 'player' && !targetInPeace && !isDifferentFloor) {
+              if (tgtRemoteId) {
+                if (window.multiplayer) window.multiplayer.sendEnemyDamage(tgtRemoteId, enemy.damage);
+              } else {
+                damagePlayer(enemy.damage);
+                audio.playImpact('punch');
+              }
+            } else if (cType === 'hero' && cRef) {
+              damageHeroFromEnemy(cRef, enemy, enemy.damage || 12);
+            } else if (cType === 'civilian' && cRef) {
+              attackCitizenFromEnemy(cRef, enemy);
             }
           }
         }
@@ -11750,6 +13015,12 @@ function updateEnemies(dt) {
         if (enemy.attackProg >= 1.0) {
           enemy.isPunching = false;
           enemy.attackProg = 0;
+          // Brief tactical footwork step after swinging instead of standing motionless!
+          if (Math.random() < 0.45 && cType !== 'civilian') {
+            enemy.enemyState = 'flank';
+            enemy.enemyStateTimer = 0.65;
+            enemy.enemyStrafeDir = -enemy.enemyStrafeDir;
+          }
         }
       } else {
         const sway = Math.sin(nowMs * 0.004) * 0.08;
@@ -11758,15 +13029,15 @@ function updateEnemies(dt) {
         enemy.rig.rightArmPivot.rotation.set(-1.25 - sway, -0.3, -0.15);
         enemy.rig.rightForearmPivot.rotation.set(-0.85, 0, 0);
 
-        if (distToTarget <= 2.2 && !targetInPeace && !isDifferentFloor) {
+        if (cDist <= 2.25 && !targetAirborne) {
           enemy.attackTimer -= dt;
           if (enemy.attackTimer <= 0) {
             enemy.attackTimer = enemy.attackCooldown + Math.random() * 0.4;
-            enemy.isPunching = true;
-            enemy.attackProg = 0;
+            enemy.windupTimer = 0.28;
             enemy.punchArm = Math.random() > 0.4 ? 'right' : 'left';
-            enemy.punchHasDealtDamage = false;
-            audio.playPunch(0.9, false);
+            setEnemyTint(enemy, 0xfef08a);
+            enemy.hitFlashTimer = 0.14;
+            audio.playTelegraphCue(distToPlayer);
           }
         }
       }
@@ -11783,6 +13054,7 @@ function updateEnemies(dt) {
       if (sepDx >= minSep || sepDx <= -minSep) continue;
       const sepDz = p2.z - p1.z;
       if (sepDz >= minSep || sepDz <= -minSep) continue;
+      if (Math.abs(p2.y - p1.y) > 2.2) continue;
       const sepDist = Math.hypot(sepDx, sepDz);
 
       if (sepDist < minSep && sepDist > 0.01) {
@@ -12025,9 +13297,9 @@ function updateCombatTimers(dt) {
     if (state.comboTimer <= 0) {
       state.comboCount = 0;
       const comboTitle = document.getElementById('combo-title');
-      if (comboTitle) comboTitle.innerText = 'COMBO';
+      if (comboTitle) { comboTitle.innerText = 'COMBO'; comboTitle.classList.remove('combo-active'); }
       const comboCount = document.getElementById('combo-count');
-      if (comboCount) comboCount.innerText = 'x0';
+      if (comboCount) { comboCount.innerText = 'x0'; comboCount.classList.remove('combo-active'); }
     }
   }
 
@@ -12898,6 +14170,8 @@ window.gamePlayer = player;
 window.audio = audio;
 window.completeMission = completeMission;
 window.gameCity = city;                         // used by tools/export_ai_grid.js
+window.gameEnemies = enemies;                   // runtime telemetry & inspector
+window.gameTraffic = () => traffic;
 window.MISSION_LANDMARKS_EXPORT = MISSION_LANDMARKS;
 
 if (window.multiplayer && window.multiplayer.init) {

@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.2.0 — Flying Caped Superheroes, Smart Sidewalk Citizens & Tactical 3-Faction AI
+- **Unmistakable Flying Superheroes (`game.js`, `realism_v2.js`, `traffic.js`):**
+  - Redesigned all 10 Toronto Defender Superheroes so they are 100% distinct from citizens: sculpted 3-segment pleated velvet-satin **flowing capes** with brushed-gold hem trim & collar clasps that billow in the wind and stream horizontally in flight, contoured **domino hero masks** with glowing slanted eyes, diamond chest emblems, armored shoulder pauldrons, full-suit gauntlet sleeves, taller heroic proportions (`1.07–1.15x`), and `★ SUPERHERO` nameplates.
+  - Added full **Superhero Flight** (`8–44m` altitude) with 3D skyscraper-aware air steering (`steerMoveAir` — zero building clipping!), horizontal Superman/Iron-Man flight posture with dynamic banking roll, dual-layer white-hot plasma boot thrusters, continuous gapless additive slipstream ribbons, ground-projected altitude shadows, takeoff/dive-slam audio, and **Aerial Dive-Slam** attacks!
+  - Replaced blind straight-line hero charging with a **"Think Before Attacking" tactical AI** (`assess` guard stance → `flank`/`circle` → read enemy telegraphed wind-ups & `dodge_back` → `melee_combo` / aerial energy blasts / `dive_strike` → `reposition`), prioritizing enemies endangering citizens and spreading across threats.
+- **Smart Toronto Sidewalk Citizens (`city.js`, `traffic.js`, `game.js`):**
+  - Added O(1) spatial-hash `city.getSidewalkGuide(x, z)` and `traffic.isVehicleApproaching(...)` so downtown pedestrians walk cleanly on real concrete sidewalks (100% sidewalk compliance in live Chrome QA), look both ways at crosswalks before crossing, sprint off asphalt if a car/TTC streetcar approaches, smoothly steer around buildings without wall-smashing, and dynamically recycle around the player so every Toronto street feels alive.
+  - Added real ambient threat awareness: calm citizens now spot nearby Robots, exposed Aliens, Bosses, and descending UFOs and flee down sidewalks waving their arms in genuine panic.
+- **Tactical 3-Faction Enemy AI (`game.js`):**
+  - Robots, Aliens/Snatchers, and Bosses now dynamically target and fight **Superheroes, the Player, AND Citizens**, sparking real 3-way downtown Toronto street battles.
+  - Added smooth obstacle-aware corner steering, tactical flanking/spacing, readable `0.28s` telegraphed attack wind-ups with flash & audio cues, Alien plasma bolts, Robot anti-air bolts against flying Heroes, menacing dark-gunmetal + glowing power-fist Robot visuals, and expanding 3D combat impact shockwave rings.
+- **Steam-Grade HUD & Visual Polish (`styles.css`, `index.html`, `game.js`):**
+  - Restored rich character contact shadows under every NPC (fixing a shared-material opacity mutation), clamped close-up nameplate scaling and separated Hero/Enemy nameplate heights, fixed `#squad-hud` vs minimap overlap and top-bar tag wrapping, hid `COMBO x0` until active, renamed `BARE KNUCKLES` → `DOOM GAUNTLETS`, lowered idle fists slightly for wider downtown visibility, and made distant mission threat labels accurate.
+
 ## 3.1.1 — Windows Direct3D 11 GPU Acceleration & Yoga Auto-Tune Fix
 - **Dedicated GPU-Accelerated Windows Launcher (`launch.py`):**
   - Added `--user-data-dir=data/browser_profile` on Windows so Chrome/Edge always applies `--ignore-gpu-blocklist`, `--enable-gpu-rasterization`, `--enable-accelerated-2d-canvas`, `--enable-zero-copy`, `--use-angle=d3d11`, and `--start-fullscreen` even when Chrome/Edge is already open in the background.

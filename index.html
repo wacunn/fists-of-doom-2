@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,6 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 </head>
+
 <body>
   <div id="game-container">
     <!-- Top Bar with Instant Mouse Release & Status -->
@@ -27,14 +29,20 @@
         </button>
       </div>
       <div id="status-badges">
-        <div class="diff-control-group" title="Difficulty level: controls ratio of baddies vs good people (use [ and ] keys)">
-          <button id="diff-prev-btn" class="diff-step-btn" type="button" title="Decrease difficulty [ [ key ]">◀</button>
+        <div class="diff-control-group"
+          title="Difficulty level: controls ratio of baddies vs good people (use [ and ] keys)">
+          <button id="diff-prev-btn" class="diff-step-btn" type="button"
+            title="Decrease difficulty [ [ key ]">◀</button>
           <span id="diff-badge" class="tag tag-cyan">DIFF: MEDIUM</span>
-          <button id="diff-next-btn" class="diff-step-btn" type="button" title="Increase difficulty [ ] key ]">▶</button>
+          <button id="diff-next-btn" class="diff-step-btn" type="button"
+            title="Increase difficulty [ ] key ]">▶</button>
         </div>
         <span id="mouse-status-tag" class="tag tag-green">MOUSE: UNLOCKED</span>
-        <span id="tod-badge" class="tag tag-dim" title="Click to toggle Daytime / Nighttime in Toronto" style="cursor:pointer;">🌙 NIGHTTIME</span>
-        <span id="gfx-tier-badge" class="tag tag-dim" title="Click to switch Graphics Mode (Balanced for Windows Laptops / Ultra / Lite)" style="cursor:pointer;">⚡ GFX: AUTO</span>
+        <span id="tod-badge" class="tag tag-dim" title="Click to toggle Daytime / Nighttime in Toronto"
+          style="cursor:pointer;">🌙 NIGHTTIME</span>
+        <span id="gfx-tier-badge" class="tag tag-dim"
+          title="Click to switch Graphics Mode (Balanced for Windows Laptops / Ultra / Lite)" style="cursor:pointer;">⚡
+          GFX: AUTO</span>
         <span id="mp-status-badge" class="tag tag-dim" title="Multiplayer Status">🌐 SOLO / OFFLINE</span>
         <span id="fps-counter" class="tag tag-dim">60 FPS</span>
       </div>
@@ -178,10 +186,16 @@
     </div>
 
     <!-- Standalone City Boss Health Bar (visible on downtown streets during Boss Sieges!) -->
-    <div id="city-boss-bar-wrap" class="hidden" style="position:fixed;top:92px;left:50%;transform:translateX(-50%);width:min(440px,82vw);background:rgba(10,14,22,0.86);border:2px solid #f59e0b;border-radius:12px;padding:8px 14px;z-index:26;box-shadow:0 8px 26px rgba(0,0,0,0.65);pointer-events:none;">
-      <div class="boss-label" style="font-size:13px;font-weight:800;letter-spacing:1px;color:#fcd34d;margin-bottom:5px;text-align:center;">👹 CITY BOSS</div>
-      <div class="boss-bar-track" style="height:12px;background:rgba(255,255,255,0.14);border-radius:6px;overflow:hidden;">
-        <div id="city-boss-bar-fill" class="boss-bar-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);transition:width 0.12s linear;"></div>
+    <div id="city-boss-bar-wrap" class="hidden"
+      style="position:fixed;top:92px;left:50%;transform:translateX(-50%);width:min(440px,82vw);background:rgba(10,14,22,0.86);border:2px solid #f59e0b;border-radius:12px;padding:8px 14px;z-index:26;box-shadow:0 8px 26px rgba(0,0,0,0.65);pointer-events:none;">
+      <div class="boss-label"
+        style="font-size:13px;font-weight:800;letter-spacing:1px;color:#fcd34d;margin-bottom:5px;text-align:center;">👹
+        CITY BOSS</div>
+      <div class="boss-bar-track"
+        style="height:12px;background:rgba(255,255,255,0.14);border-radius:6px;overflow:hidden;">
+        <div id="city-boss-bar-fill" class="boss-bar-fill"
+          style="height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);transition:width 0.12s linear;">
+        </div>
       </div>
     </div>
 
@@ -208,7 +222,7 @@
     <!-- Tourist Telescope Fullscreen Overlay -->
     <div id="telescope-overlay" class="hidden">
       <div class="telescope-vignette"></div>
-      
+
       <!-- Top Telemetry Header -->
       <div class="telescope-telemetry-top" id="tele-telemetry">
         <span class="tele-item" id="tele-compass">🧭 BEARING: 180° S</span>
@@ -232,15 +246,16 @@
       <div class="telescope-card">
         <div class="telescope-dir" id="telescope-dir">🔭 SOUTH LOOKOUT • 180°</div>
         <div class="telescope-name" id="telescope-name">LAKE ONTARIO & TORONTO ISLANDS</div>
-        <div class="telescope-desc" id="telescope-desc">Panoramic southern vista across Toronto Harbour, Billy Bishop Airport, and the Toronto Islands.</div>
-        
+        <div class="telescope-desc" id="telescope-desc">Panoramic southern vista across Toronto Harbour, Billy Bishop
+          Airport, and the Toronto Islands.</div>
+
         <div class="telescope-zoom-controls">
           <button class="tele-zoom-btn active" id="tele-zoom-btn-0" onclick="setTelescopeZoom(0)">5X WIDE</button>
           <button class="tele-zoom-btn" id="tele-zoom-btn-1" onclick="setTelescopeZoom(1)">10X MEDIUM</button>
           <button class="tele-zoom-btn" id="tele-zoom-btn-2" onclick="setTelescopeZoom(2)">20X EXTREME</button>
           <button class="tele-exit-btn" id="tele-exit-btn" onclick="exitTelescope()">✕ EXIT VIEWFINDER [ESC]</button>
         </div>
-        
+
         <div class="telescope-exit-hint">SWIVEL MOUSE TO AIM • CLICK / SCROLL TO ZOOM • [E] / [V] / [ESC] TO EXIT</div>
       </div>
     </div>
@@ -279,7 +294,9 @@
       <div id="combo-count">x0</div>
       <div id="rage-meter-container">
         <div class="rage-label">BERSERK RAGE</div>
-        <div class="rage-bar-bg"><div id="rage-bar-fill"></div></div>
+        <div class="rage-bar-bg">
+          <div id="rage-bar-fill"></div>
+        </div>
       </div>
     </div>
     <div id="announcement"></div>
@@ -295,7 +312,9 @@
         <div class="hud-value-container">
           <span id="hud-health" class="hud-number">100</span><span class="hud-unit">%</span>
         </div>
-        <div class="hud-bar-bg"><div id="hud-health-bar" class="hud-bar-fill health-bar"></div></div>
+        <div class="hud-bar-bg">
+          <div id="hud-health-bar" class="hud-bar-fill health-bar"></div>
+        </div>
       </div>
 
       <!-- Armor Stat -->
@@ -307,7 +326,9 @@
         <div class="hud-value-container">
           <span id="hud-armor" class="hud-number">50</span><span class="hud-unit">%</span>
         </div>
-        <div class="hud-bar-bg"><div id="hud-armor-bar" class="hud-bar-fill armor-bar"></div></div>
+        <div class="hud-bar-bg">
+          <div id="hud-armor-bar" class="hud-bar-fill armor-bar"></div>
+        </div>
       </div>
 
       <!-- Dynamic Animated Fighter Face -->
@@ -321,7 +342,7 @@
           <span class="hud-icon">⚡</span>
           <span class="hud-label">ACTIVE MELEE ATTACK</span>
         </div>
-        <div id="hud-attack-name" class="hud-weapon-name">BARE KNUCKLES</div>
+        <div id="hud-attack-name" class="hud-weapon-name">DOOM GAUNTLETS</div>
         <div id="hud-attack-desc" class="hud-weapon-sub">RAPID JABS [L-CLICK / F]</div>
       </div>
 
@@ -351,7 +372,8 @@
       <!-- Score & Rescues -->
       <div class="hud-stat-box score-box">
         <div class="stat-row"><span>THREATS KO'D:</span> <span id="hud-kills" class="stat-highlight red">0</span></div>
-        <div class="stat-row"><span>CITIZENS SAVED:</span> <span id="hud-saved" class="stat-highlight cyan">0</span></div>
+        <div class="stat-row"><span>CITIZENS SAVED:</span> <span id="hud-saved" class="stat-highlight cyan">0</span>
+        </div>
         <div class="stat-row"><span>SCORE:</span> <span id="hud-score" class="stat-highlight gold">0</span></div>
       </div>
     </footer>
@@ -366,7 +388,8 @@
         <div class="brand-header">
           <span class="brand-badge">DEFENDER OF THE 6IX • PHOTOREAL PBR EDITION</span>
           <h1 id="menu-title" class="hero-title">FISTS OF DOOM 2.0: TORONTO</h1>
-          <p id="menu-subtitle" class="hero-desc">SAVE TORONTO! RESPOND TO DISTRESS CALLS, SPOT ALIEN DROPSHIPS, HAIL PASSING CABS &amp; FIGHT WITH 10 HERO ALLIES!</p>
+          <p id="menu-subtitle" class="hero-desc">SAVE TORONTO! RESPOND TO DISTRESS CALLS, SPOT ALIEN DROPSHIPS, HAIL
+            PASSING CABS &amp; FIGHT WITH 10 HERO ALLIES!</p>
         </div>
 
         <!-- Local App Update Checker & Single-Button Updater (shown automatically on local installs) -->
@@ -387,8 +410,10 @@
         <!-- Optional Gemini Tutor Standalone Lock Notice (only when parent turns on standalone lock) -->
         <div id="arcade-lock-card" class="arcade-lock-card hidden">
           <div class="arcade-lock-title">🔒 EARN GAME TIME IN GEMINI TUTOR</div>
-          <div class="arcade-lock-desc">Your Fists of Doom game bank is currently at <b>0:00</b>. Do active solid writing in Gemini Tutor to unlock your next session!</div>
-          <a id="arcade-open-tutor-link" href="http://localhost:8787" class="action-btn primary-btn" style="display:inline-block;text-align:center;text-decoration:none;margin-top:10px">OPEN GEMINI TUTOR →</a>
+          <div class="arcade-lock-desc">Your Fists of Doom game bank is currently at <b>0:00</b>. Do active solid
+            writing in Gemini Tutor to unlock your next session!</div>
+          <a id="arcade-open-tutor-link" href="http://localhost:8787" class="action-btn primary-btn"
+            style="display:inline-block;text-align:center;text-decoration:none;margin-top:10px">OPEN GEMINI TUTOR →</a>
         </div>
 
         <!-- Graphics & Hardware Auto-Tune -->
@@ -398,15 +423,20 @@
             <span id="gfx-bench-status" class="perf-status">DETECTING HARDWARE...</span>
           </div>
           <div class="perf-controls">
-            <button id="gfx-autotune-btn" class="perf-autotune-btn" type="button" title="Run a quick 1-second GPU speed test and automatically apply the best setting for this computer">
+            <button id="gfx-autotune-btn" class="perf-autotune-btn" type="button"
+              title="Run a quick 1-second GPU speed test and automatically apply the best setting for this computer">
               ⚡ AUTO-TUNE OPTIMAL
             </button>
             <div class="perf-tier-group" role="group" aria-label="Manual graphics quality">
-              <button class="perf-tier-btn" data-gfx-tier="ultra" type="button" title="Full shadows, bloom &amp; 4-map PBR (Apple Silicon / Gaming GPU)">ULTRA</button>
-              <button class="perf-tier-btn" data-gfx-tier="balanced" type="button" title="Fast 60 FPS Laptop Mode for Windows / Intel / AMD integrated GPUs">LAPTOP</button>
-              <button class="perf-tier-btn" data-gfx-tier="lite" type="button" title="Lightest mode for older laptops, Chromebooks &amp; low-power GPUs">LITE</button>
+              <button class="perf-tier-btn" data-gfx-tier="ultra" type="button"
+                title="Full shadows, bloom &amp; 4-map PBR (Apple Silicon / Gaming GPU)">ULTRA</button>
+              <button class="perf-tier-btn" data-gfx-tier="balanced" type="button"
+                title="Fast 60 FPS Laptop Mode for Windows / Intel / AMD integrated GPUs">LAPTOP</button>
+              <button class="perf-tier-btn" data-gfx-tier="lite" type="button"
+                title="Lightest mode for older laptops, Chromebooks &amp; low-power GPUs">LITE</button>
             </div>
-            <button id="gfx-reset-btn" class="perf-reset-btn" type="button" title="Clear saved graphics override and return to automatic detection">↺ RESET</button>
+            <button id="gfx-reset-btn" class="perf-reset-btn" type="button"
+              title="Clear saved graphics override and return to automatic detection">↺ RESET</button>
           </div>
           <div class="perf-progress-wrap hidden" id="gfx-bench-progress">
             <div class="perf-progress-bar" id="gfx-bench-bar"></div>
@@ -438,19 +468,23 @@
             <div class="crate-items-list">
               <div class="crate-item">
                 <span class="item-badge green">🟢 Torontonians</span>
-                <span class="item-desc">Rescue fleeing citizens from robots &amp; aliens! <b>DO NOT HIT</b> innocents!</span>
+                <span class="item-desc">Rescue fleeing citizens from robots &amp; aliens! <b>DO NOT HIT</b>
+                  innocents!</span>
               </div>
               <div class="crate-item">
                 <span class="item-badge cyan">🔵 10 Hero Allies</span>
-                <span class="item-desc">Toronto Defenders fight beside you &mdash; and are replaced 1-for-1 by friends in Co-op!</span>
+                <span class="item-desc">Toronto Defenders fight beside you &mdash; and are replaced 1-for-1 by friends
+                  in Co-op!</span>
               </div>
               <div class="crate-item">
                 <span class="item-badge red">🔴 Rogue Robots &amp; Bosses</span>
-                <span class="item-desc">Chase citizens across downtown. Watch for huge Boss Monsters &amp; jump their shockwaves!</span>
+                <span class="item-desc">Chase citizens across downtown. Watch for huge Boss Monsters &amp; jump their
+                  shockwaves!</span>
               </div>
               <div class="crate-item">
                 <span class="item-badge purple">🟣 Alien Dropships</span>
-                <span class="item-desc">Spot glowing UFO beams in the skyline &amp; stop aliens beaming down to abduct citizens!</span>
+                <span class="item-desc">Spot glowing UFO beams in the skyline &amp; stop aliens beaming down to abduct
+                  citizens!</span>
               </div>
             </div>
           </div>
@@ -460,7 +494,8 @@
         <div class="difficulty-section">
           <div class="difficulty-title">
             <span>SELECT CRISIS INTENSITY (RESCUE THREAT STRENGTH)</span>
-            <span style="font-size: 10px; color: #64748b; font-weight: normal;">CHANGE ANYTIME IN-GAME WITH ◀ ▶ OR [ / ] KEYS</span>
+            <span style="font-size: 10px; color: #64748b; font-weight: normal;">CHANGE ANYTIME IN-GAME WITH ◀ ▶ OR [ / ]
+              KEYS</span>
           </div>
           <div class="difficulty-buttons">
             <button class="diff-btn" data-diff="easy" type="button">
@@ -502,7 +537,8 @@
               <input type="text" id="mp-server-input" placeholder="wss://broker.emqx.io:8084/mqtt">
             </div>
             <div class="mp-btn-group">
-              <button id="mp-mode-btn" class="mp-mode-toggle-btn" type="button" title="Toggle Co-op vs PvP">🤝 SQUAD CO-OP (NO FRIENDLY FIRE)</button>
+              <button id="mp-mode-btn" class="mp-mode-toggle-btn" type="button" title="Toggle Co-op vs PvP">🤝 SQUAD
+                CO-OP (NO FRIENDLY FIRE)</button>
               <button id="mp-connect-btn" class="mp-btn" type="button">CONNECT / RECONNECT</button>
             </div>
           </div>
@@ -518,20 +554,23 @@
         </div>
 
         <div class="menu-footer">
-          <span>💡 <b>Laptop Trackpad?</b> Use <b>Free Mouse Mode</b> (1-finger drag to look, tap or <b>F</b> to punch, <b>Arrows / J-L</b> to turn, <b>- / +</b> sensitivity). Pressing <b>ESC</b> always releases your cursor.</span>
+          <span>💡 <b>Laptop Trackpad?</b> Use <b>Free Mouse Mode</b> (1-finger drag to look, tap or <b>F</b> to punch,
+            <b>Arrows / J-L</b> to turn, <b>- / +</b> sensitivity). Pressing <b>ESC</b> always releases your
+            cursor.</span>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="realism_v2.js?v=29"></script>
+  <script src="realism_v2.js?v=30"></script>
   <script src="toronto_map.js?v=14"></script>
   <script src="city.js?v=32"></script>
   <script src="islands.js?v=29"></script>
-  <script src="traffic.js?v=27"></script>
+  <script src="traffic.js?v=28"></script>
   <script src="multiplayer.js?v=16"></script>
   <script src="ai_grid.js?v=14"></script>
   <script src="ai_copilot.js?v=15"></script>
-  <script src="game.js?v=32"></script>
+  <script src="game.js?v=33"></script>
 </body>
+
 </html>

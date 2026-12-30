@@ -125,6 +125,13 @@ canvas {
   border-radius: 4px;
   background: rgba(15, 17, 22, 0.85);
   border: 1px solid #333;
+  white-space: nowrap;
+}
+
+#mp-status-badge {
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tag-green {
@@ -349,7 +356,9 @@ canvas {
   font-size: 13px;
   letter-spacing: 3px;
   color: var(--cyber-yellow);
-  text-shadow: 0 0 8px rgba(255, 204, 0, 0.6);
+  text-shadow: 0 0 8px rgba(255, 204, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transition: opacity 0.18s ease;
 }
 
 #combo-count {
@@ -359,7 +368,13 @@ canvas {
   font-weight: 700;
   color: #fff;
   text-shadow: 0 0 25px rgba(255, 40, 20, 0.8), 2px 2px 0 #800;
-  transition: transform 0.08s ease;
+  transition: transform 0.08s ease, opacity 0.18s ease;
+  opacity: 0;
+}
+
+#combo-title.combo-active,
+#combo-count.combo-active {
+  opacity: 1;
 }
 
 #rage-meter-container {
@@ -372,8 +387,13 @@ canvas {
 .rage-label {
   font-size: 10px;
   letter-spacing: 1.5px;
-  color: #ff5533;
-  margin-bottom: 3px;
+  color: #ff7a59;
+  background: rgba(10, 14, 22, 0.78);
+  border: 1px solid rgba(255, 85, 51, 0.35);
+  padding: 2px 7px;
+  border-radius: 3px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  margin-bottom: 4px;
   font-weight: 700;
 }
 
@@ -2422,7 +2442,7 @@ body.telescope-mode #crosshair-wrapper {
 
 #squad-hud {
   position: absolute;
-  top: 302px;
+  top: 362px;
   right: 18px;
   width: 182px;
   z-index: 25;
