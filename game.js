@@ -3673,7 +3673,8 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
     fighterEnemyObj = obj;
   }
 
-  scene.add(root);
+  const dstScene = (opts && opts.targetScene !== undefined) ? opts.targetScene : scene;
+  if (dstScene) dstScene.add(root);
 
   const rig = {
     root,
@@ -9274,10 +9275,13 @@ function pauseGame() {
 
   const overlay = document.getElementById('menu-overlay');
   overlay.classList.remove('hidden');
+  overlay.classList.add('is-paused');
   document.getElementById('menu-title').innerText = 'GAME PAUSED';
-  document.getElementById('menu-subtitle').innerText = 'FIGHTER READY. SELECT MODE TO RESUME:';
+  document.getElementById('menu-subtitle').innerText = 'DEFENDER STANDING BY • ADJUST OPTIONS OR CLICK RESUME';
   document.getElementById('start-mouse-btn').innerText = 'RESUME GAME (MOUSE LOOK)';
   document.getElementById('start-free-btn').innerText = 'RESUME GAME (FREE MOUSE MODE)';
+  const playLbl = document.getElementById('steam-play-label');
+  if (playLbl) playLbl.innerText = 'RESUME';
 }
 
 function resumeGame(usePointerLock = true) {
@@ -14080,9 +14084,12 @@ function playerDeath() {
   if (document.pointerLockElement) document.exitPointerLock();
   const overlay = document.getElementById('menu-overlay');
   overlay.classList.remove('hidden');
-  document.getElementById('menu-title').innerText = 'YOU DIED';
-  document.getElementById('menu-subtitle').innerText = 'FALLEN DEFENDER! TORONTO CITIZENS NEED YOU. RESPAWN TO PROTECT THE 6IX!';
+  overlay.classList.add('is-paused');
+  document.getElementById('menu-title').innerText = 'FALLEN HERO';
+  document.getElementById('menu-subtitle').innerText = 'TORONTO CITIZENS NEED YOU • CLICK RESPAWN TO RE-ENTER THE 6IX!';
   document.getElementById('start-mouse-btn').innerText = 'RESPAWN & DEFEND TORONTO';
+  const playLbl = document.getElementById('steam-play-label');
+  if (playLbl) playLbl.innerText = 'RESPAWN';
 }
 
 function updatePickups(dt) {
@@ -14321,17 +14328,20 @@ async function exitFistsOfDoomGame() {
   try { window.close(); } catch (_) {}
   // Friendly fallback card if browser security kept a regular tab open
   setTimeout(() => {
+    const studio = document.getElementById('dressing-room-studio');
+    if (studio) studio.classList.add('hidden');
     const modal = document.querySelector('.menu-modal');
     if (modal) {
+      modal.classList.remove('hidden');
       modal.innerHTML = `
-        <div class="brand-header" style="padding: 28px 12px;">
-          <span class="brand-badge">FISTS OF DOOM 2.0: TORONTO</span>
-          <h1 class="hero-title" style="margin-top: 10px;">GAME CLOSED</h1>
-          <p class="hero-desc" style="margin-top: 10px;">
-            Fullscreen exited cleanly! You can now close this window (<b>Alt+F4</b> or <b>Cmd+W</b>), or relaunch anytime.
+        <div style="margin:auto;max-width:520px;padding:38px 32px;background:rgba(16,8,12,0.92);border:1px solid rgba(248,113,113,0.45);border-radius:16px;text-align:center;backdrop-filter:blur(16px);">
+          <span class="brand-badge">FISTS OF DOOM 2 • TORONTO</span>
+          <h1 class="hero-title" style="margin-top:12px;">GAME CLOSED</h1>
+          <p class="hero-desc" style="margin-top:10px;color:#e2e8f0;">
+            Fullscreen exited cleanly! You can now close this tab (<b>Cmd+W</b> / <b>Alt+F4</b>), or jump back in anytime.
           </p>
-          <div style="margin-top: 24px; display: flex; gap: 12px; justify-content: center;">
-            <button type="button" class="action-btn secondary-btn" onclick="location.reload()">↻ RE-OPEN GAME</button>
+          <div style="margin-top:24px;display:flex;gap:12px;justify-content:center;">
+            <button type="button" class="steam-play-cta" style="font-size:28px;padding:12px 28px;min-width:190px;" onclick="location.reload()">↻ RE-OPEN GAME</button>
           </div>
         </div>
       `;
@@ -14514,10 +14524,14 @@ function resetGame() {
   spawnCrates();
   startNextMission();
   updateHUDHealth();
-  document.getElementById('menu-title').innerText = 'FISTS OF DOOM 2.0: TORONTO';
-  document.getElementById('menu-subtitle').innerText = 'PROTECT TORONTO CITIZENS FROM ROGUE ROBOTS & DISGUISED BODY SNATCHERS • DO NOT ATTACK INNOCENTS!';
+  const ovEl = document.getElementById('menu-overlay');
+  if (ovEl) ovEl.classList.remove('is-paused');
+  document.getElementById('menu-title').innerText = 'FISTS OF DOOM 2';
+  document.getElementById('menu-subtitle').innerText = 'DEFEND THE 6IX • FLYING HERO SQUAD • STOP THE ROBOT & ALIEN INVASION';
   document.getElementById('start-mouse-btn').innerText = 'ENTER TORONTO ARENA — MOUSE LOOK MODE';
   document.getElementById('start-free-btn').innerText = 'PLAY IN FREE MOUSE MODE (NEVER LOCKS CURSOR, USE ARROWS TO AIM)';
+  const playLbl = document.getElementById('steam-play-label');
+  if (playLbl) playLbl.innerText = 'PLAY';
 }
 
 window.addEventListener('resize', () => {
@@ -15157,6 +15171,33 @@ window.gameCity = city;                         // used by tools/export_ai_grid.
 window.gameEnemies = enemies;                   // runtime telemetry & inspector
 window.gameTraffic = () => traffic;
 window.MISSION_LANDMARKS_EXPORT = MISSION_LANDMARKS;
+window.createHeroStudioRig = function () {
+  return create3DHumanFighter(0, 0, 'hero', 0, { skipNameplate: true, targetScene: null });
+};
+window.applyCustomHeroSkinToPlayer = function (skin, gauntletCanvasTex) {
+  if (!skin) return;
+  window.FOD_CUSTOM_SKIN = skin;
+  [rightArm, leftArm].forEach((arm) => {
+    const m = arm && arm.userData && arm.userData.skinMats;
+    if (!m) return;
+    if (skin.suit && m.sleeveMat) m.sleeveMat.color.set(skin.suit);
+    if (m.leatherMat) {
+      if (gauntletCanvasTex) {
+        m.leatherMat.color.set(0xffffff);
+        m.leatherMat.map = gauntletCanvasTex;
+        m.leatherMat.needsUpdate = true;
+      } else if (skin.gauntlets) {
+        m.leatherMat.color.set(skin.gauntlets);
+      }
+    }
+    if (skin.emblem && m.carbonTrimMat) m.carbonTrimMat.color.set(skin.emblem);
+    if (skin.visor && m.energyVentMat && !state.isBerserk) m.energyVentMat.color.set(skin.visor);
+  });
+  if (skin.pants && VM_MATS && VM_MATS.denim) VM_MATS.denim.color.set(skin.pants);
+  if (typeof setFaceExpression === 'function') {
+    try { setFaceExpression('normal', true); } catch (_) {}
+  }
+};
 
 if (window.multiplayer && window.multiplayer.init) {
   window.multiplayer.init(scene, player, state);

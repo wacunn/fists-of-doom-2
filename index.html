@@ -7,7 +7,7 @@
   <title>FISTS OF DOOM 2.0: TORONTO — DEFENDER OF THE 6IX</title>
   <link rel="manifest" href="static/manifest.json">
   <link rel="icon" type="image/png" href="static/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=32">
+  <link rel="stylesheet" href="styles.css?v=34">
   <!-- Three.js + Postprocessing + Tween.js for ultra-smooth dynamic combat -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- Bloom post-processing (same three.js r128 version, loaded as plain scripts) -->
@@ -382,196 +382,396 @@
     <div id="vignette-overlay"></div>
     <div id="crt-overlay"></div>
 
-    <!-- Start / Pause / Game Over Menu Screen -->
-    <div id="menu-overlay">
-      <div class="menu-modal">
-        <div class="menu-window-controls">
-          <button id="toggle-fullscreen-btn" class="menu-win-btn" type="button"
-            title="Toggle Fullscreen / Windowed Mode (F11)">⛶ FULLSCREEN</button>
-          <button id="quit-game-top-btn" class="menu-win-btn menu-win-close" type="button"
-            title="Exit Fullscreen &amp; Close Fists of Doom">✕ EXIT GAME</button>
-        </div>
-        <div class="brand-header">
-          <span class="brand-badge">DEFENDER OF THE 6IX • PHOTOREAL PBR EDITION</span>
-          <h1 id="menu-title" class="hero-title">FISTS OF DOOM 2.0: TORONTO</h1>
-          <p id="menu-subtitle" class="hero-desc">SAVE TORONTO! RESPOND TO DISTRESS CALLS, SPOT ALIEN DROPSHIPS, HAIL
-            PASSING CABS &amp; FIGHT WITH 10 HERO ALLIES!</p>
-        </div>
+    <!-- AAA Steam Home / Pause / Respawn Screen + Collapsible Left Drawer + 3D Hero Dressing Room -->
+    <div id="menu-overlay" class="steam-overlay">
+      <!-- Cinematic Crimson Toronto Steam Key-Art Backdrop -->
+      <div class="steam-bg-art" aria-hidden="true"></div>
+      <div class="steam-bg-vignette" aria-hidden="true"></div>
 
-        <!-- Local App Update Checker & Single-Button Updater (shown automatically on local installs) -->
-        <div id="local-update-bar" class="local-update-bar hidden">
-          <div class="upd-bar-main">
-            <div class="upd-bar-left">
-              <span id="local-ver-badge" class="upd-ver-badge">v2.0.0</span>
-              <span id="local-update-msg" class="upd-msg">Checking for updates…</span>
-            </div>
-            <div class="upd-bar-actions">
-              <button id="local-apply-upd-btn" class="upd-apply-btn hidden" type="button">⬆ UPDATE NOW</button>
-              <button id="local-check-upd-btn" class="upd-check-btn" type="button">↻ CHECK UPDATES</button>
-            </div>
-          </div>
-          <pre id="local-update-notes" class="upd-notes hidden"></pre>
-        </div>
+      <!-- Top-Right Window Controls (ALWAYS VISIBLE — Fullscreen & Exit Game!) -->
+      <div class="menu-window-controls">
+        <button id="toggle-fullscreen-btn" class="menu-win-btn" type="button"
+          title="Toggle Fullscreen / Windowed Mode (F11)">⛶ FULLSCREEN</button>
+        <button id="quit-game-top-btn" class="menu-win-btn menu-win-close" type="button"
+          title="Exit Fullscreen &amp; Close Fists of Doom">✕ EXIT GAME</button>
+      </div>
 
-        <!-- Optional Gemini Tutor Standalone Lock Notice (only when parent turns on standalone lock) -->
-        <div id="arcade-lock-card" class="arcade-lock-card hidden">
-          <div class="arcade-lock-title">🔒 EARN GAME TIME IN GEMINI TUTOR</div>
-          <div class="arcade-lock-desc">Your Fists of Doom game bank is currently at <b>0:00</b>. Do active solid
-            writing in Gemini Tutor to unlock your next session!</div>
-          <a id="arcade-open-tutor-link" href="http://localhost:8787" class="action-btn primary-btn"
-            style="display:inline-block;text-align:center;text-decoration:none;margin-top:10px">OPEN GEMINI TUTOR →</a>
-        </div>
-
-        <!-- Graphics & Hardware Auto-Tune -->
-        <div class="perf-section" id="gfx-perf-section">
-          <div class="perf-header">
-            <span>⚡ GRAPHICS &amp; HARDWARE AUTO-TUNE</span>
-            <span id="gfx-bench-status" class="perf-status">DETECTING HARDWARE...</span>
-          </div>
-          <div class="perf-controls">
-            <button id="gfx-autotune-btn" class="perf-autotune-btn" type="button"
-              title="Run a quick 1-second GPU speed test and automatically apply the best setting for this computer">
-              ⚡ AUTO-TUNE OPTIMAL
-            </button>
-            <div class="perf-tier-group" role="group" aria-label="Manual graphics quality">
-              <button class="perf-tier-btn" data-gfx-tier="ultra" type="button"
-                title="Full shadows, bloom &amp; 4-map PBR (Apple Silicon / Gaming GPU)">ULTRA</button>
-              <button class="perf-tier-btn" data-gfx-tier="balanced" type="button"
-                title="Fast 60 FPS Laptop Mode for Windows / Intel / AMD integrated GPUs">LAPTOP</button>
-              <button class="perf-tier-btn" data-gfx-tier="lite" type="button"
-                title="Lightest mode for older laptops, Chromebooks &amp; low-power GPUs">LITE</button>
-            </div>
-            <button id="gfx-reset-btn" class="perf-reset-btn" type="button"
-              title="Clear saved graphics override and return to automatic detection">↺ RESET</button>
-          </div>
-          <div class="perf-progress-wrap hidden" id="gfx-bench-progress">
-            <div class="perf-progress-bar" id="gfx-bench-bar"></div>
-          </div>
-        </div>
-
-        <div class="menu-content-grid">
-          <div class="menu-card">
-            <h3>🕹️ HERO CONTROLS</h3>
-            <ul>
-              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; Always-On Hero Run &amp; Strafe</li>
-              <li><kbd>MOUSE</kbd> or <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> &mdash; Look &amp; Turn</li>
-              <li><kbd>LEFT CLICK</kbd> or <kbd>F</kbd> &mdash; Primary Attack</li>
-              <li><kbd>RIGHT CLICK</kbd> &mdash; Mighty Boot Kick</li>
-              <li><kbd>E</kbd> &mdash; <b>🚕 Hail Passing Beck Cab / Board Streetcar / Elevator</b></li>
-              <li><kbd>SPACEBAR</kbd> &mdash; Jump (Dodge Boss Shockwaves!)</li>
-              <li><kbd>SHIFT</kbd> &mdash; Optional Slow Scenic Walk</li>
-              <li><kbd>SPACE</kbd> + <kbd>ATTACK</kbd> &mdash; <b>💥 METEOR JUMP SLAM</b></li>
-              <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> &mdash; Switch Attacks (All Unlocked!)</li>
-              <li><kbd>Y</kbd> &mdash; <b>⚡ Squad Rally (Teleport to Teammate in Co-op)</b></li>
-              <li><kbd>T</kbd> &mdash; <b>🔥 Launch Squad Signal Flare</b></li>
-              <li><kbd>V</kbd> &mdash; <b>🤖 WATCH TRAINED AI (Toggle AI Copilot)</b></li>
-              <li><kbd>ESC</kbd> or <kbd>P</kbd> &mdash; <b>Instant Release Mouse / Pause</b></li>
-            </ul>
-          </div>
-
-          <div class="menu-card">
-            <h3>🛡️ SAVE TORONTO — FIELD GUIDE</h3>
-            <div class="crate-items-list">
-              <div class="crate-item">
-                <span class="item-badge green">🟢 Torontonians</span>
-                <span class="item-desc">Rescue fleeing citizens from robots &amp; aliens! <b>DO NOT HIT</b>
-                  innocents!</span>
-              </div>
-              <div class="crate-item">
-                <span class="item-badge cyan">🔵 10 Hero Allies</span>
-                <span class="item-desc">Toronto Defenders fight beside you &mdash; and are replaced 1-for-1 by friends
-                  in Co-op!</span>
-              </div>
-              <div class="crate-item">
-                <span class="item-badge red">🔴 Rogue Robots &amp; Bosses</span>
-                <span class="item-desc">Chase citizens across downtown. Watch for huge Boss Monsters &amp; jump their
-                  shockwaves!</span>
-              </div>
-              <div class="crate-item">
-                <span class="item-badge purple">🟣 Alien Dropships</span>
-                <span class="item-desc">Spot glowing UFO beams in the skyline &amp; stop aliens beaming down to abduct
-                  citizens!</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Difficulty Selection -->
-        <div class="difficulty-section">
-          <div class="difficulty-title">
-            <span>SELECT CRISIS INTENSITY (RESCUE THREAT STRENGTH)</span>
-            <span style="font-size: 10px; color: #64748b; font-weight: normal;">CHANGE ANYTIME IN-GAME WITH ◀ ▶ OR [ / ]
-              KEYS</span>
-          </div>
-          <div class="difficulty-buttons">
-            <button class="diff-btn" data-diff="easy" type="button">
-              <span class="diff-badge green">🟢 EASY</span>
-              <span class="diff-sub">LIGHT PATROL (CALM CITY)</span>
-            </button>
-            <button class="diff-btn active" data-diff="medium" type="button">
-              <span class="diff-badge cyan">🔵 MEDIUM</span>
-              <span class="diff-sub">CITY DEFENDER (BALANCED)</span>
-            </button>
-            <button class="diff-btn" data-diff="hard" type="button">
-              <span class="diff-badge gold">🟡 HARD</span>
-              <span class="diff-sub">ALIEN INVASION (TOUGH)</span>
-            </button>
-            <button class="diff-btn" data-diff="impossible" type="button">
-              <span class="diff-badge red">🔴 IMPOSSIBLE</span>
-              <span class="diff-sub">SIEGE OF THE 6IX (BRUTAL)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Multiplayer Squad & Network Lobby -->
-        <div class="multiplayer-section">
-          <div class="mp-title">
-            <span>🌐 MULTIPLAYER SQUAD &amp; ONLINE LOBBY</span>
-            <span id="mp-lobby-status" class="mp-status-text">OFFLINE / LOCAL</span>
-          </div>
-          <div class="mp-controls-grid">
-            <div class="mp-input-group">
-              <label for="mp-name-input">FIGHTER NAME</label>
-              <input type="text" id="mp-name-input" maxlength="18" placeholder="DEFENDER">
-            </div>
-            <div class="mp-input-group">
-              <label for="mp-room-input">SQUAD ROOM</label>
-              <input type="text" id="mp-room-input" maxlength="12" placeholder="6ix">
-            </div>
-            <div class="mp-input-group mp-server-group">
-              <label for="mp-server-input">RELAY SERVER (WSS / WS)</label>
-              <input type="text" id="mp-server-input" placeholder="wss://broker.emqx.io:8084/mqtt">
-            </div>
-            <div class="mp-btn-group">
-              <button id="mp-mode-btn" class="mp-mode-toggle-btn" type="button" title="Toggle Co-op vs PvP">🤝 SQUAD
-                CO-OP (NO FRIENDLY FIRE)</button>
-              <button id="mp-connect-btn" class="mp-btn" type="button">CONNECT / RECONNECT</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="menu-actions">
-          <button id="start-mouse-btn" class="action-btn primary-btn">
-            ENTER TORONTO ARENA &mdash; MOUSE LOOK MODE
+      <!-- Main Steam Home Shell -->
+      <div class="menu-modal steam-home-shell" id="steam-home-view">
+        <!-- Gemini-Style Collapsible Far-Left Navigation Rail -->
+        <aside class="steam-left-rail" aria-label="Game Settings &amp; Modes">
+          <button type="button" class="rail-toggle-btn" id="steam-drawer-toggle" title="Open / Close Game Options">
+            <span class="rail-icon">☰</span>
+            <span class="rail-tip">OPTIONS</span>
           </button>
-          <button id="start-free-btn" class="action-btn secondary-btn">
-            PLAY IN FREE MOUSE MODE (NEVER LOCKS CURSOR, USE ARROWS TO AIM)
+          <div class="rail-divider"></div>
+          <button type="button" class="rail-tab-btn" data-drawer-tab="difficulty" title="Crisis Difficulty Level">
+            <span class="rail-icon">🛡️</span>
+            <span class="rail-tip">DIFFICULTY</span>
           </button>
-          <button id="quit-game-btn" class="action-btn exit-btn" type="button">
-            ✕ EXIT GAME &amp; CLOSE WINDOW
+          <button type="button" class="rail-tab-btn" data-drawer-tab="multiplayer" title="Co-op Squad &amp; Multiplayer">
+            <span class="rail-icon">🌐</span>
+            <span class="rail-tip">SQUAD</span>
           </button>
-        </div>
+          <button type="button" class="rail-tab-btn" data-drawer-tab="graphics" title="Graphics &amp; GPU Auto-Tune">
+            <span class="rail-icon">⚡</span>
+            <span class="rail-tip">GRAPHICS</span>
+          </button>
+          <button type="button" class="rail-tab-btn" data-drawer-tab="controls" title="Hero Controls &amp; Field Guide">
+            <span class="rail-icon">🕹️</span>
+            <span class="rail-tip">CONTROLS</span>
+          </button>
+          <button type="button" class="rail-tab-btn" data-drawer-tab="updates" id="rail-updates-btn" title="Version &amp; Game Updates">
+            <span class="rail-icon">↻</span>
+            <span class="rail-tip">UPDATES</span>
+            <span class="rail-update-dot hidden" id="rail-update-dot"></span>
+          </button>
+        </aside>
 
-        <div class="menu-footer">
-          <span>💡 <b>Laptop Trackpad?</b> Use <b>Free Mouse Mode</b> (1-finger drag to look, tap or <b>F</b> to punch,
-            <b>Arrows / J-L</b> to turn, <b>- / +</b> sensitivity). Pressing <b>ESC</b> always releases your
-            cursor.</span>
+        <!-- Slide-Out Glass Settings Drawer (Closed by Default for Zero Home-Screen Clutter!) -->
+        <div class="steam-drawer-backdrop hidden" id="steam-drawer-backdrop"></div>
+        <section class="steam-left-drawer" id="steam-left-drawer" aria-hidden="true">
+          <div class="steam-drawer-header">
+            <span class="steam-drawer-title" id="steam-drawer-title">GAME OPTIONS</span>
+            <button type="button" class="steam-drawer-close" id="steam-drawer-close" title="Close Panel">✕</button>
+          </div>
+
+          <div class="steam-drawer-body">
+            <!-- Panel 1: Difficulty Selection -->
+            <div class="drawer-panel" data-panel="difficulty">
+              <div class="difficulty-section">
+                <div class="difficulty-title">
+                  <span>CRISIS INTENSITY (THREAT LEVEL)</span>
+                  <span class="drawer-hint">IN-GAME: [ / ] KEYS</span>
+                </div>
+                <div class="difficulty-buttons">
+                  <button class="diff-btn" data-diff="easy" type="button">
+                    <span class="diff-badge green">🟢 EASY</span>
+                    <span class="diff-sub">LIGHT PATROL (CALM CITY)</span>
+                  </button>
+                  <button class="diff-btn active" data-diff="medium" type="button">
+                    <span class="diff-badge cyan">🔵 MEDIUM</span>
+                    <span class="diff-sub">CITY DEFENDER (BALANCED)</span>
+                  </button>
+                  <button class="diff-btn" data-diff="hard" type="button">
+                    <span class="diff-badge gold">🟡 HARD</span>
+                    <span class="diff-sub">ALIEN INVASION (TOUGH)</span>
+                  </button>
+                  <button class="diff-btn" data-diff="impossible" type="button">
+                    <span class="diff-badge red">🔴 IMPOSSIBLE</span>
+                    <span class="diff-sub">SIEGE OF THE 6IX (BRUTAL)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Multiplayer Squad & Network Lobby -->
+            <div class="drawer-panel hidden" data-panel="multiplayer">
+              <div class="multiplayer-section">
+                <div class="mp-title">
+                  <span>🌐 MULTIPLAYER SQUAD &amp; CO-OP LOBBY</span>
+                  <span id="mp-lobby-status" class="mp-status-text">OFFLINE / LOCAL</span>
+                </div>
+                <div class="mp-controls-grid">
+                  <div class="mp-input-group">
+                    <label for="mp-name-input">FIGHTER NAME</label>
+                    <input type="text" id="mp-name-input" maxlength="18" placeholder="DEFENDER">
+                  </div>
+                  <div class="mp-input-group">
+                    <label for="mp-room-input">SQUAD ROOM</label>
+                    <input type="text" id="mp-room-input" maxlength="12" placeholder="6ix">
+                  </div>
+                  <div class="mp-input-group mp-server-group">
+                    <label for="mp-server-input">RELAY SERVER (WSS / WS)</label>
+                    <input type="text" id="mp-server-input" placeholder="wss://broker.emqx.io:8084/mqtt">
+                  </div>
+                  <div class="mp-btn-group">
+                    <button id="mp-mode-btn" class="mp-mode-toggle-btn" type="button" title="Toggle Co-op vs PvP">🤝 SQUAD
+                      CO-OP (NO FRIENDLY FIRE)</button>
+                    <button id="mp-connect-btn" class="mp-btn" type="button">CONNECT / RECONNECT</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Graphics & Hardware Auto-Tune -->
+            <div class="drawer-panel hidden" data-panel="graphics">
+              <div class="perf-section" id="gfx-perf-section">
+                <div class="perf-header">
+                  <span>⚡ GRAPHICS &amp; HARDWARE AUTO-TUNE</span>
+                  <span id="gfx-bench-status" class="perf-status">DETECTING HARDWARE...</span>
+                </div>
+                <div class="perf-controls">
+                  <button id="gfx-autotune-btn" class="perf-autotune-btn" type="button"
+                    title="Run a quick 1-second GPU speed test and automatically apply the best setting for this computer">
+                    ⚡ AUTO-TUNE OPTIMAL
+                  </button>
+                  <div class="perf-tier-group" role="group" aria-label="Manual graphics quality">
+                    <button class="perf-tier-btn" data-gfx-tier="ultra" type="button"
+                      title="Full shadows, bloom &amp; 4-map PBR (Apple Silicon / Gaming GPU)">ULTRA</button>
+                    <button class="perf-tier-btn" data-gfx-tier="balanced" type="button"
+                      title="Fast 60 FPS Laptop Mode for Windows / Intel / AMD integrated GPUs">LAPTOP</button>
+                    <button class="perf-tier-btn" data-gfx-tier="lite" type="button"
+                      title="Lightest mode for older laptops, Chromebooks &amp; low-power GPUs">LITE</button>
+                  </div>
+                  <button id="gfx-reset-btn" class="perf-reset-btn" type="button"
+                    title="Clear saved graphics override and return to automatic detection">↺ RESET</button>
+                </div>
+                <div class="perf-progress-wrap hidden" id="gfx-bench-progress">
+                  <div class="perf-progress-bar" id="gfx-bench-bar"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 4: Hero Controls & Field Guide -->
+            <div class="drawer-panel hidden" data-panel="controls">
+              <div class="menu-content-grid drawer-cards-stack">
+                <div class="menu-card">
+                  <h3>🕹️ HERO CONTROLS</h3>
+                  <ul>
+                    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; Hero Run &amp; Strafe</li>
+                    <li><kbd>MOUSE</kbd> or <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> &mdash; Look &amp; Turn</li>
+                    <li><kbd>LEFT CLICK</kbd> or <kbd>F</kbd> &mdash; Primary Punch</li>
+                    <li><kbd>RIGHT CLICK</kbd> &mdash; Mighty Boot Kick</li>
+                    <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> &mdash; Jab / Hook / Kick / Slam</li>
+                    <li><kbd>SPACE</kbd> + <kbd>ATTACK</kbd> &mdash; <b>💥 METEOR JUMP SLAM</b></li>
+                    <li><kbd>E</kbd> &mdash; <b>🚕 Hail Beck Cab / Streetcar / Elevator</b></li>
+                    <li><kbd>Y</kbd> Rally &bull; <kbd>T</kbd> Flare &bull; <kbd>V</kbd> AI Copilot</li>
+                    <li><kbd>ESC</kbd> or <kbd>P</kbd> &mdash; <b>Pause / Release Mouse</b></li>
+                  </ul>
+                </div>
+                <div class="menu-card">
+                  <h3>🛡️ SAVE TORONTO — FIELD GUIDE</h3>
+                  <div class="crate-items-list">
+                    <div class="crate-item">
+                      <span class="item-badge green">🟢 Torontonians</span>
+                      <span class="item-desc">Rescue citizens from robots &amp; aliens! <b>DO NOT HIT</b> innocents!</span>
+                    </div>
+                    <div class="crate-item">
+                      <span class="item-badge cyan">🔵 10 Flying Hero Allies</span>
+                      <span class="item-desc">Caped Defenders fight beside you &amp; swap 1-for-1 with Co-op friends!</span>
+                    </div>
+                    <div class="crate-item">
+                      <span class="item-badge red">🔴 Rogue Robots &amp; Bosses</span>
+                      <span class="item-desc">Shatter Robot Shield Braces with Heavy Hooks <kbd>2</kbd> or Kicks <kbd>3</kbd>!</span>
+                    </div>
+                    <div class="crate-item">
+                      <span class="item-badge purple">🟣 Alien Dropships</span>
+                      <span class="item-desc">Watch the skyline for tractor beams &amp; disguised Body Snatchers!</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 5: Local App Updater -->
+            <div class="drawer-panel hidden" data-panel="updates">
+              <div id="local-update-bar" class="local-update-bar">
+                <div class="upd-bar-main">
+                  <div class="upd-bar-left">
+                    <span id="local-ver-badge" class="upd-ver-badge">v3.7.0</span>
+                    <span id="local-update-msg" class="upd-msg">Game ready</span>
+                  </div>
+                  <div class="upd-bar-actions">
+                    <button id="local-apply-upd-btn" class="upd-apply-btn hidden" type="button">⬆ UPDATE NOW</button>
+                    <button id="local-check-upd-btn" class="upd-check-btn" type="button">↻ CHECK UPDATES</button>
+                  </div>
+                </div>
+                <pre id="local-update-notes" class="upd-notes hidden"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Clean Steam Stage (Left Heroic Branding + Bottom PLAY Bar | Right 3D Hero Skin & Dressing Room) -->
+        <div class="steam-stage">
+          <!-- Left / Bottom-Left Title & Primary PLAY Dock -->
+          <div class="steam-hero-column">
+            <div class="brand-header steam-brand-header">
+              <div class="steam-eyebrow-row">
+                <span class="brand-badge">TORONTO OPEN-WORLD SUPERHERO BRAWLER</span>
+                <span class="steam-edition-pill">v3.7 EDITION</span>
+              </div>
+              <h1 id="menu-title" class="hero-title steam-main-title">FISTS OF DOOM 2</h1>
+              <p id="menu-subtitle" class="hero-desc steam-main-subtitle">DEFEND THE 6IX &bull; FLYING HERO SQUAD &bull; STOP THE ROBOT &amp; ALIEN INVASION</p>
+
+              <!-- Quick-Glance Clickable Status Chips (open matching left drawer tab!) -->
+              <div class="steam-quick-chips">
+                <button type="button" class="steam-chip" data-open-drawer="difficulty" id="chip-difficulty">🛡️ MEDIUM CRISIS</button>
+                <button type="button" class="steam-chip" data-open-drawer="multiplayer" id="chip-squad">🤝 SOLO / CO-OP</button>
+                <button type="button" class="steam-chip" data-open-drawer="graphics" id="chip-graphics">⚡ GRAPHICS</button>
+                <button type="button" class="steam-chip" data-open-drawer="controls">🕹️ CONTROLS</button>
+              </div>
+            </div>
+
+            <!-- Optional Gemini Tutor Standalone Lock Notice (only when parent turns on standalone lock) -->
+            <div id="arcade-lock-card" class="arcade-lock-card hidden">
+              <div class="arcade-lock-title">🔒 EARN GAME TIME IN GEMINI TUTOR</div>
+              <div class="arcade-lock-desc">Your Fists of Doom game bank is currently at <b>0:00</b>. Do active solid
+                writing in Gemini Tutor to unlock your next session!</div>
+              <a id="arcade-open-tutor-link" href="http://localhost:8787" class="action-btn primary-btn"
+                style="display:inline-block;text-align:center;text-decoration:none;margin-top:10px">OPEN GEMINI TUTOR →</a>
+            </div>
+
+            <!-- Streamlined Bottom PLAY Dock (Big PLAY Button + Mouse/Trackpad Selector + EXIT Button!) -->
+            <div class="menu-actions steam-play-dock">
+              <div class="steam-play-row">
+                <button id="steam-play-btn" class="steam-play-cta" type="button">
+                  <span class="steam-play-tri">▶</span>
+                  <span id="steam-play-label">PLAY</span>
+                </button>
+
+                <div class="steam-look-mode-pill" role="group" aria-label="Control Mode">
+                  <button type="button" id="mode-pill-mouse" class="look-pill-btn active" title="Standard PC Mouse Look (locks cursor, ESC releases)">
+                    🖱️ MOUSE
+                  </button>
+                  <button type="button" id="mode-pill-free" class="look-pill-btn" title="Laptop Trackpad / Pen Mode (never locks cursor, arrows or drag to look)">
+                    💻 TRACKPAD
+                  </button>
+                </div>
+
+                <button id="quit-game-btn" class="steam-dock-exit-btn" type="button" title="Exit Game &amp; Close Window">
+                  ✕ EXIT
+                </button>
+              </div>
+
+              <!-- Preserved hidden/SR-accessible buttons for direct programmatic triggers & legacy hooks -->
+              <div class="sr-legacy-start-btns">
+                <button id="start-mouse-btn" type="button" tabindex="-1">ENTER TORONTO ARENA — MOUSE LOOK MODE</button>
+                <button id="start-free-btn" type="button" tabindex="-1">PLAY IN FREE MOUSE MODE</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Corner: Live 3D Custom Hero Skin Showcase + DRESSING ROOM Button! -->
+          <div class="steam-skin-showcase">
+            <div class="skin-pedestal-card">
+              <div class="skin-card-top">
+                <span class="skin-tag-pill">★ YOUR HERO SKIN</span>
+                <span class="skin-spin-hint">DRAG TO SPIN ↻</span>
+              </div>
+              <div class="skin-canvas-wrap" id="hero-pedestal-wrap">
+                <canvas id="hero-pedestal-canvas" width="340" height="400"></canvas>
+                <div class="skin-pedestal-glow" aria-hidden="true"></div>
+              </div>
+              <div class="skin-name-label" id="hero-skin-title">CRIMSON 6IX DEFENDER</div>
+              <button type="button" id="open-dressing-room-btn" class="dressing-room-cta">
+                <span class="dr-cta-icon">🎨</span>
+                <span>DRESSING ROOM</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- FULL-SCREEN INTERACTIVE 3D HERO PAINTING STUDIO ("DRESSING ROOM")  -->
+      <!-- ================================================================== -->
+      <div class="dressing-room-studio hidden" id="dressing-room-studio" role="dialog" aria-label="Hero Dressing Room Paint Studio">
+        <!-- Studio Top Bar -->
+        <header class="dr-topbar">
+          <button type="button" id="dr-back-btn" class="dr-nav-btn">← BACK TO HOME</button>
+          <div class="dr-title-block">
+            <span class="dr-badge">🎨 3D HERO PAINT STUDIO</span>
+            <h2 class="dr-heading">PAINT YOUR SUPERHERO</h2>
+          </div>
+          <div class="dr-top-actions">
+            <button type="button" id="dr-undo-btn" class="dr-tool-pill" title="Undo last paint stroke">↩ UNDO</button>
+            <button type="button" id="dr-reset-btn" class="dr-tool-pill" title="Reset current suit preset">🧼 CLEAR PAINT</button>
+            <button type="button" id="dr-save-btn" class="dr-save-cta">✓ SAVE &amp; EQUIP</button>
+          </div>
+        </header>
+
+        <div class="dr-workspace">
+          <!-- Left Tool & Preset Palette -->
+          <aside class="dr-panel dr-left-tools">
+            <div class="dr-section-label">1. PAINT TOOL</div>
+            <div class="dr-mode-grid">
+              <button type="button" class="dr-mode-btn active" data-dr-tool="brush">🖌️ BRUSH</button>
+              <button type="button" class="dr-mode-btn" data-dr-tool="fill">🪣 FILL PART</button>
+              <button type="button" class="dr-mode-btn" data-dr-tool="stamp">⭐ STAMP</button>
+              <button type="button" class="dr-mode-btn" data-dr-tool="spin">🔄 SPIN 3D</button>
+            </div>
+
+            <div class="dr-size-row" id="dr-brush-row">
+              <label for="dr-brush-size">BRUSH SIZE</label>
+              <input type="range" id="dr-brush-size" min="5" max="44" value="16">
+            </div>
+
+            <div class="dr-stamp-row hidden" id="dr-stamp-row">
+              <button type="button" class="dr-stamp-btn active" data-dr-stamp="maple" title="Canadian Maple Leaf">🍁</button>
+              <button type="button" class="dr-stamp-btn" data-dr-stamp="bolt" title="Lightning Bolt">⚡</button>
+              <button type="button" class="dr-stamp-btn" data-dr-stamp="star" title="Hero Star">★</button>
+              <button type="button" class="dr-stamp-btn" data-dr-stamp="flame" title="Fire Crest">🔥</button>
+              <button type="button" class="dr-stamp-btn" data-dr-stamp="shield" title="6ix Diamond">🛡️</button>
+            </div>
+
+            <div class="dr-section-label">2. PICK PAINT COLOR</div>
+            <div class="dr-swatches" id="dr-swatches">
+              <button type="button" class="dr-swatch active" data-color="#dc2626" style="--sw:#dc2626" title="Crimson Red"></button>
+              <button type="button" class="dr-swatch" data-color="#38bdf8" style="--sw:#38bdf8" title="Electric Cyan"></button>
+              <button type="button" class="dr-swatch" data-color="#facc15" style="--sw:#facc15" title="Hero Gold"></button>
+              <button type="button" class="dr-swatch" data-color="#0f172a" style="--sw:#0f172a" title="Stealth Midnight"></button>
+              <button type="button" class="dr-swatch" data-color="#f8fafc" style="--sw:#f8fafc" title="Arctic White"></button>
+              <button type="button" class="dr-swatch" data-color="#2563eb" style="--sw:#2563eb" title="Cobalt Blue"></button>
+              <button type="button" class="dr-swatch" data-color="#9333ea" style="--sw:#9333ea" title="Cosmic Purple"></button>
+              <button type="button" class="dr-swatch" data-color="#22c55e" style="--sw:#22c55e" title="Emerald Surge"></button>
+              <button type="button" class="dr-swatch" data-color="#f97316" style="--sw:#f97316" title="Solar Orange"></button>
+              <button type="button" class="dr-swatch" data-color="#ec4899" style="--sw:#ec4899" title="Hyper Magenta"></button>
+              <button type="button" class="dr-swatch" data-color="#94a3b8" style="--sw:#94a3b8" title="Titanium Silver"></button>
+              <button type="button" class="dr-swatch" data-color="#14b8a6" style="--sw:#14b8a6" title="Cyber Teal"></button>
+            </div>
+            <label class="dr-custom-color-row">
+              <span>CUSTOM COLOR WHEEL</span>
+              <input type="color" id="dr-color-picker" value="#dc2626">
+            </label>
+          </aside>
+
+          <!-- Center 3D Interactive Painting Turntable -->
+          <div class="dr-stage-center">
+            <div class="dr-canvas-container" id="dr-canvas-container">
+              <canvas id="dressing-room-canvas" width="620" height="560"></canvas>
+              <div class="dr-turntable-ring" aria-hidden="true"></div>
+            </div>
+            <div class="dr-turntable-controls">
+              <button type="button" class="dr-spin-btn" id="dr-turn-left">◀ TURN LEFT</button>
+              <button type="button" class="dr-spin-btn" id="dr-view-front">FRONT</button>
+              <button type="button" class="dr-spin-btn" id="dr-view-back">CAPE (BACK)</button>
+              <button type="button" class="dr-spin-btn" id="dr-turn-right">TURN RIGHT ▶</button>
+            </div>
+            <div class="dr-paint-tip">💡 Drag right on your Hero to paint! Right-drag (or tap Turn buttons) to spin &amp; paint your cape!</div>
+          </div>
+
+          <!-- Right Quick Part Fill & Pro Suit Presets -->
+          <aside class="dr-panel dr-right-parts">
+            <div class="dr-section-label">3. QUICK COLOR A PART</div>
+            <div class="dr-parts-list">
+              <button type="button" class="dr-part-btn" data-fill-part="suit">👕 FILL CHEST &amp; SUIT</button>
+              <button type="button" class="dr-part-btn" data-fill-part="cape">🦸 FILL FLOWING CAPE</button>
+              <button type="button" class="dr-part-btn" data-fill-part="mask">🎭 FILL HERO MASK</button>
+              <button type="button" class="dr-part-btn" data-fill-part="visor">⚡ FILL GLOWING EYES</button>
+              <button type="button" class="dr-part-btn" data-fill-part="emblem">🛡️ FILL EMBLEM &amp; ARMOR</button>
+              <button type="button" class="dr-part-btn" data-fill-part="gauntlets">🥊 FILL DOOM GAUNTLETS</button>
+              <button type="button" class="dr-part-btn" data-fill-part="pants">👖 FILL LEGS &amp; PANTS</button>
+              <button type="button" class="dr-part-btn" data-fill-part="boots">🥾 FILL JET BOOTS</button>
+            </div>
+
+            <div class="dr-section-label" style="margin-top:12px;">4. STARTER SUIT PRESETS</div>
+            <div class="dr-presets-grid">
+              <button type="button" class="dr-preset-btn" data-preset="crimson6ix">🍁 Crimson 6ix</button>
+              <button type="button" class="dr-preset-btn" data-preset="stealth">🌑 Night Stealth</button>
+              <button type="button" class="dr-preset-btn" data-preset="goldmaple">👑 Golden Maple</button>
+              <button type="button" class="dr-preset-btn" data-preset="cyberneon">⚡ Cyber Neon</button>
+              <button type="button" class="dr-preset-btn" data-preset="solar">🔥 Solar Flare</button>
+              <button type="button" class="dr-preset-btn" data-preset="arctic">❄️ Arctic Guard</button>
+            </div>
+          </aside>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="realism_v2.js?v=32"></script>
+  <script src="realism_v2.js?v=33"></script>
   <script src="toronto_map.js?v=14"></script>
   <script src="city.js?v=36"></script>
   <script src="islands.js?v=29"></script>
@@ -581,7 +781,8 @@
   <script src="ai_copilot.js?v=15"></script>
   <script src="static/vendor/yuka.min.js?v=1"></script>
   <script src="npc_locomotion.js?v=2"></script>
-  <script src="game.js?v=38"></script>
+  <script src="game.js?v=39"></script>
+  <script src="hero_studio.js?v=2"></script>
 </body>
 
 </html>

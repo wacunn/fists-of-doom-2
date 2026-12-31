@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.7.0 — AAA Crimson Steam Main Menu, Gemini-Style Left Drawer & Interactive 3D Hero Dressing Room Paint Studio
+- **Streamlined AAA Steam Home Screen (`index.html`, `styles.css`, `static/steam_hero_bg.jpg`):**
+  - Replaced the cluttered multi-card start modal with a full-viewport crimson-sunset Toronto Steam title screen featuring custom CN Tower / streetcar / alien-dropship key art with subtle Ken Burns motion, single-line **`FISTS OF DOOM 2`** display lockup, quick-status summary pills, and a high-impact bottom **`▶ PLAY`** dock (`▶ PLAY` / `▶ RESUME` / `↻ RESPAWN`, `🖱️ MOUSE` vs. `💻 TRACKPAD` pill, and **`✕ EXIT`**).
+  - Kept **`✕ EXIT GAME`** and **`⛶ FULLSCREEN` / `❐ WINDOWED`** permanently visible in the top-right corner across both the Home Screen and the Dressing Room, plus **`✕ EXIT`** on the bottom Play dock.
+- **Gemini-Style Collapsible Far-Left Navigation Rail & Frosted-Glass Drawer (`index.html`, `styles.css`, `hero_studio.js`):**
+  - Moved Difficulty, Co-op Multiplayer Squad, Graphics & GPU Auto-Tune, Hero Controls & Field Guide, and Version/GitHub Updates into a sleek collapsible far-left icon rail (`☰ OPTIONS`) that slides out a frosted-glass drawer on demand and stays closed by default for zero home-screen clutter.
+- **Live 3D Hero Skin Showcase & Full-Screen Interactive 3D Dressing Room Paint Studio (`hero_studio.js`, `realism_v2.js`, `game.js`):**
+  - Added a live rotatable 3D Superhero Pedestal on the right side of the Home Screen with a **`🎨 DRESSING ROOM`** button underneath (powered by a single shared WebGL context that sleeps at 0% GPU/CPU cost during gameplay).
+  - Built the **3D Hero Paint Studio ("Dressing Room")**: direct 3D raycast UV brush painting across the 3D Hero's Suit, seamless 3-segment Flowing Cape, Mask, Emblem/Armor, Pants, Boots, and Doom Gauntlets; 1-tap Part Fill; Superhero Emblem Stamps (`🍁` Maple Leaf, `⚡` Lightning, `★` Star, `🔥` Flame, `🛡️` Crest); 12 swatches + custom color wheel; 6 starter presets; 18-step Undo; and 360° turntable spin controls.
+  - Persistent `localStorage` skin save & live in-game sync: your custom painted colors and gauntlet canvas texture immediately apply to your **First-Person Doom Gauntlets**, **Kicking Leg**, and **Bottom-HUD Masked Superhero Portrait**!
+
 ## 3.6.0 — Official Yuka.js Autonomous Steering, Wide Corridor Splines, Walking Pairs, Predictive TTC & Gaze Tracking
 - **Bundled Official Yuka.js (`static/vendor/yuka.min.js`) & Built `npc_locomotion.js` (`window.NPCLocomotion`):**
   - Replaced rigid point-to-point waypoint stepping (`pos += dir * speed * dt`, instant `atan2` snaps) with physics-integrated **`YUKA.Vehicle`** locomotion (`mass`, `maxForce`, `maxTurnRate`, `YUKA.Smoother`, and natural torso turn-banking `torsoPivot.rotation.z`, with stride cadence scaled directly by instantaneous velocity).

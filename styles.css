@@ -2784,6 +2784,1083 @@ body.telescope-mode #crosshair-wrapper {
   line-height: 1.45;
 }
 
+/* ==========================================================================
+   v3.7 STEAM MAIN MENU, GEMINI LEFT DRAWER & 3D HERO DRESSING ROOM STUDIO
+   ========================================================================== */
+#menu-overlay.steam-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  background: #140407;
+  backdrop-filter: none;
+}
+
+#menu-overlay.steam-overlay.hidden {
+  display: none !important;
+}
+
+.steam-bg-art {
+  position: absolute;
+  inset: -2%;
+  background:
+    url('static/steam_hero_bg.jpg') center center / cover no-repeat,
+    radial-gradient(circle at 60% 35%, #5c0a14 0%, #160408 75%);
+  filter: saturate(1.08) contrast(1.04);
+  animation: steamBgKenBurns 26s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+/* When paused mid-game, blend key art subtly so live paused city peeks through */
+#menu-overlay.steam-overlay.is-paused .steam-bg-art {
+  opacity: 0.48;
+}
+
+#menu-overlay.steam-overlay.is-paused {
+  background: rgba(16, 4, 8, 0.80);
+  backdrop-filter: blur(8px);
+}
+
+@keyframes steamBgKenBurns {
+  0% { transform: scale(1.0) translate3d(0, 0, 0); }
+  100% { transform: scale(1.045) translate3d(-1.2%, -0.6%, 0); }
+}
+
+.steam-bg-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(14, 3, 6, 0.93) 0%, rgba(28, 5, 10, 0.72) 38%, rgba(35, 6, 12, 0.18) 68%, rgba(18, 3, 8, 0.62) 100%),
+    linear-gradient(180deg, rgba(18, 3, 7, 0.55) 0%, rgba(18, 3, 7, 0.06) 42%, rgba(12, 2, 5, 0.90) 100%),
+    radial-gradient(circle at 78% 54%, rgba(220, 38, 38, 0.22) 0%, transparent 46%);
+}
+
+/* Top-Right Window Bar (ALWAYS VISIBLE above Home & Dressing Room!) */
+#menu-overlay.steam-overlay > .menu-window-controls {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 120;
+  display: flex;
+  gap: 10px;
+}
+
+#menu-overlay.steam-overlay > .menu-window-controls .menu-win-btn {
+  padding: 8px 14px;
+  font-size: 12px;
+  border-radius: 8px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+#menu-overlay.steam-overlay > .menu-window-controls .menu-win-close {
+  background: linear-gradient(180deg, rgba(185, 28, 28, 0.92), rgba(127, 29, 29, 0.95));
+  border: 1px solid rgba(252, 165, 165, 0.65);
+  color: #fff;
+}
+
+/* Override old centered box modal into full-viewport Steam stage */
+.menu-modal.steam-home-shell {
+  position: relative;
+  z-index: 5;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+}
+
+.menu-modal.steam-home-shell.hidden {
+  display: none !important;
+}
+
+/* Far-Left Collapsible Gemini-Style Rail */
+.steam-left-rail {
+  position: relative;
+  z-index: 35;
+  width: 76px;
+  flex-shrink: 0;
+  height: 100%;
+  background: rgba(12, 5, 9, 0.78);
+  border-right: 1px solid rgba(248, 113, 113, 0.20);
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 8px;
+  gap: 8px;
+}
+
+.rail-divider {
+  width: 38px;
+  height: 1px;
+  background: rgba(248, 113, 113, 0.22);
+  margin: 4px 0;
+}
+
+.rail-toggle-btn,
+.rail-tab-btn {
+  position: relative;
+  width: 60px;
+  padding: 9px 4px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.16s ease;
+  font-family: 'Chakra Petch', sans-serif;
+}
+
+.rail-toggle-btn {
+  background: rgba(220, 38, 38, 0.16);
+  border-color: rgba(248, 113, 113, 0.32);
+  color: #fecaca;
+}
+
+.rail-toggle-btn:hover,
+.rail-tab-btn:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.rail-tab-btn.active {
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.42), rgba(153, 27, 27, 0.52));
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.40);
+}
+
+.rail-icon {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.rail-tip {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  opacity: 0.88;
+}
+
+.rail-update-dot {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #facc15;
+  box-shadow: 0 0 10px #facc15;
+}
+
+/* Slide-Out Frosted Glass Settings Drawer */
+.steam-drawer-backdrop {
+  position: absolute;
+  inset: 0 0 0 76px;
+  z-index: 28;
+  background: rgba(6, 3, 5, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.steam-left-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 76px;
+  width: min(440px, calc(100vw - 96px));
+  z-index: 32;
+  background: linear-gradient(180deg, rgba(18, 10, 15, 0.96), rgba(11, 9, 14, 0.97));
+  border-right: 1px solid rgba(248, 113, 113, 0.35);
+  box-shadow: 24px 0 60px rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(22px);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-105%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.steam-left-drawer.open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.steam-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid rgba(248, 113, 113, 0.22);
+}
+
+.steam-drawer-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #fca5a5;
+}
+
+.steam-drawer-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.55);
+  color: #e2e8f0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.steam-drawer-close:hover {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #fff;
+}
+
+.steam-drawer-body {
+  padding: 18px 22px 26px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.drawer-panel.hidden {
+  display: none !important;
+}
+
+.drawer-cards-stack {
+  grid-template-columns: 1fr !important;
+  gap: 14px !important;
+  margin-bottom: 0 !important;
+}
+
+.drawer-hint {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.steam-left-drawer .difficulty-buttons {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+}
+
+.steam-left-drawer .diff-btn {
+  padding: 12px 10px !important;
+  background: rgba(20, 25, 38, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+}
+
+.steam-left-drawer .diff-btn.active {
+  border-color: #38bdf8;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+.steam-left-drawer .diff-badge {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1px;
+  color: #f8fafc !important;
+}
+
+.steam-left-drawer .diff-badge.green { color: #4ade80 !important; }
+.steam-left-drawer .diff-badge.cyan { color: #38bdf8 !important; }
+.steam-left-drawer .diff-badge.gold { color: #facc15 !important; }
+.steam-left-drawer .diff-badge.red { color: #f87171 !important; }
+
+/* Main Uncluttered Steam Stage */
+.steam-stage {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 36px 42px 34px 44px;
+  gap: 28px;
+  min-width: 0;
+}
+
+.steam-hero-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  max-width: 630px;
+  flex: 1;
+  padding-top: 18px;
+}
+
+.steam-brand-header {
+  text-align: left !important;
+  margin-bottom: 0 !important;
+}
+
+.steam-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.steam-brand-header .brand-badge {
+  background: rgba(220, 38, 38, 0.22);
+  border: 1px solid rgba(252, 165, 165, 0.45);
+  color: #fecaca;
+  font-size: 11px;
+  letter-spacing: 2.4px;
+  padding: 5px 13px;
+}
+
+.steam-edition-pill {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.steam-main-title {
+  font-family: 'Teko', sans-serif;
+  font-size: clamp(52px, 6.1vw, 96px) !important;
+  line-height: 0.92 !important;
+  letter-spacing: 2.5px !important;
+  margin-top: 12px !important;
+  white-space: nowrap;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.9),
+    0 0 42px rgba(239, 68, 68, 0.72),
+    0 0 12px rgba(251, 191, 36, 0.35);
+}
+
+.steam-main-subtitle {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: clamp(12.5px, 1.25vw, 15px) !important;
+  font-weight: 600;
+  color: #f1f5f9 !important;
+  letter-spacing: 1.6px !important;
+  margin-top: 8px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+  max-width: 560px;
+}
+
+.steam-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.steam-chip {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 113, 113, 0.32);
+  background: rgba(20, 8, 12, 0.72);
+  color: #e2e8f0;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.steam-chip:hover {
+  background: rgba(185, 28, 28, 0.48);
+  border-color: #fca5a5;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Streamlined Bottom PLAY Dock */
+.steam-play-dock {
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.steam-play-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.steam-play-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 245px;
+  padding: 16px 38px;
+  border-radius: 12px;
+  border: 2px solid #fca5a5;
+  background: linear-gradient(180deg, #ff2a36 0%, #dc2626 52%, #991b1b 100%);
+  color: #ffffff;
+  font-family: 'Teko', sans-serif;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 3.5px;
+  cursor: pointer;
+  box-shadow:
+    0 10px 34px rgba(220, 38, 38, 0.68),
+    0 0 24px rgba(248, 113, 113, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.steam-play-cta:hover {
+  transform: translateY(-3px) scale(1.015);
+  filter: brightness(1.08);
+  box-shadow:
+    0 14px 44px rgba(239, 68, 68, 0.88),
+    0 0 36px rgba(252, 165, 165, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.steam-play-tri {
+  font-size: 24px;
+  color: #fef08a;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8));
+}
+
+.steam-look-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(15, 8, 12, 0.84);
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  border-radius: 12px;
+  padding: 5px;
+  gap: 4px;
+  backdrop-filter: blur(14px);
+}
+
+.look-pill-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.8px;
+  padding: 12px 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.look-pill-btn:hover {
+  color: #f8fafc;
+}
+
+.look-pill-btn.active {
+  background: rgba(220, 38, 38, 0.34);
+  border-color: rgba(252, 165, 165, 0.55);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(220, 38, 38, 0.32);
+}
+
+.steam-dock-exit-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 1.2px;
+  padding: 0 20px;
+  min-height: 54px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.48);
+  background: rgba(69, 10, 16, 0.82);
+  color: #fecaca;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.steam-dock-exit-btn:hover {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.55);
+}
+
+.sr-legacy-start-btns {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Right Corner: Live 3D Custom Hero Skin Pedestal + DRESSING ROOM Button */
+.steam-skin-showcase {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding-top: 34px;
+  flex-shrink: 0;
+}
+
+.skin-pedestal-card {
+  width: clamp(275px, 25vw, 348px);
+  background: linear-gradient(180deg, rgba(24, 7, 12, 0.62) 0%, rgba(14, 5, 9, 0.88) 100%);
+  border: 1px solid rgba(248, 113, 113, 0.36);
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.75),
+    0 0 32px rgba(220, 38, 38, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.skin-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Chakra Petch', sans-serif;
+  margin-bottom: 2px;
+}
+
+.skin-tag-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.38);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.skin-spin-hint {
+  font-size: 10px;
+  color: #cbd5e1;
+  opacity: 0.75;
+  letter-spacing: 0.6px;
+}
+
+.skin-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(265px, 42vh, 370px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+}
+
+.skin-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+#hero-pedestal-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  z-index: 2;
+}
+
+.skin-pedestal-glow {
+  position: absolute;
+  bottom: 10px;
+  width: 72%;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.62) 0%, rgba(250, 204, 21, 0.22) 48%, transparent 76%);
+  filter: blur(4px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.skin-name-label {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: #f8fafc;
+  margin: 4px 0 10px;
+  text-align: center;
+}
+
+.dressing-room-cta {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  background: linear-gradient(180deg, #eab308 0%, #ca8a04 48%, #a16207 100%);
+  color: #0f172a;
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 1.8px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: all 0.15s ease;
+}
+
+.dressing-room-cta:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 12px 30px rgba(250, 204, 21, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.dr-cta-icon {
+  font-size: 17px;
+}
+
+/* ==========================================================================
+   FULL-SCREEN 3D HERO PAINTING STUDIO ("DRESSING ROOM")
+   ========================================================================== */
+.dressing-room-studio {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(153, 27, 27, 0.45) 0%, rgba(20, 10, 18, 0.96) 58%, #09060c 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 24px 20px;
+  overflow: hidden;
+}
+
+.dressing-room-studio.hidden {
+  display: none !important;
+}
+
+.dr-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-right: 265px; /* leaves clear room for top-right Fullscreen & Exit Game buttons! */
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(248, 113, 113, 0.25);
+}
+
+.dr-nav-btn,
+.dr-tool-pill {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 9px 15px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  background: rgba(24, 20, 32, 0.88);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.dr-nav-btn:hover,
+.dr-tool-pill:hover {
+  background: rgba(51, 65, 85, 0.9);
+  border-color: #f87171;
+  color: #fff;
+}
+
+.dr-title-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dr-badge {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.25);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+}
+
+.dr-heading {
+  font-family: 'Teko', sans-serif;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 2px;
+  color: #ffffff;
+  margin: 0;
+}
+
+.dr-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dr-save-cta {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 1.4px;
+  padding: 10px 20px;
+  border-radius: 9px;
+  border: 1px solid #86efac;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.45);
+  transition: all 0.15s ease;
+}
+
+.dr-save-cta:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 0 28px rgba(34, 197, 94, 0.72);
+}
+
+.dr-workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 270px 1fr 270px;
+  gap: 20px;
+  padding-top: 14px;
+  min-height: 0;
+}
+
+.dr-panel {
+  background: rgba(16, 12, 22, 0.84);
+  border: 1px solid rgba(248, 113, 113, 0.26);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  backdrop-filter: blur(16px);
+}
+
+.dr-section-label {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #fca5a5;
+}
+
+.dr-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.dr-mode-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 11.5px;
+  padding: 10px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 27, 42, 0.75);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.dr-mode-btn:hover {
+  border-color: #fca5a5;
+  color: #fff;
+}
+
+.dr-mode-btn.active {
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.55), rgba(153, 27, 27, 0.7));
+  border-color: #fca5a5;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
+}
+
+.dr-size-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.dr-size-row input[type="range"] {
+  width: 100%;
+  accent-color: #ef4444;
+  cursor: pointer;
+}
+
+.dr-stamp-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dr-stamp-row.hidden {
+  display: none !important;
+}
+
+.dr-stamp-btn {
+  flex: 1;
+  font-size: 19px;
+  padding: 7px 0;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 27, 42, 0.8);
+  cursor: pointer;
+}
+
+.dr-stamp-btn.active {
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.25);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
+}
+
+.dr-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.dr-swatch {
+  height: 36px;
+  border-radius: 9px;
+  background: var(--sw);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dr-swatch:hover {
+  transform: scale(1.07);
+  border-color: #fff;
+}
+
+.dr-swatch.active {
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px #ef4444, 0 0 14px var(--sw);
+  transform: scale(1.06);
+}
+
+.dr-custom-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(30, 27, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.dr-custom-color-row input[type="color"] {
+  width: 38px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dr-stage-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.dr-canvas-container {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+  user-select: none;
+}
+
+#dressing-room-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  z-index: 2;
+}
+
+.dr-turntable-ring {
+  position: absolute;
+  bottom: 14px;
+  width: min(320px, 68%);
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(248, 113, 113, 0.55);
+  background: radial-gradient(ellipse at center, rgba(220, 38, 38, 0.42) 0%, rgba(56, 189, 248, 0.14) 55%, transparent 78%);
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.45);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dr-turntable-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dr-spin-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.9px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(26, 16, 26, 0.88);
+  color: #f1f5f9;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.dr-spin-btn:hover {
+  background: rgba(185, 28, 28, 0.55);
+  border-color: #fca5a5;
+}
+
+.dr-paint-tip {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-top: 6px;
+  text-align: center;
+  opacity: 0.9;
+}
+
+.dr-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dr-part-btn {
+  text-align: left;
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.6px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 27, 42, 0.72);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.dr-part-btn:hover {
+  background: rgba(220, 38, 38, 0.32);
+  border-color: #fca5a5;
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.dr-presets-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.dr-preset-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 9px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(250, 204, 21, 0.32);
+  background: rgba(34, 24, 18, 0.75);
+  color: #fef08a;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.dr-preset-btn:hover {
+  background: rgba(202, 138, 4, 0.35);
+  border-color: #fde047;
+  color: #fff;
+}
+
+@media (max-width: 1020px) {
+  .steam-stage {
+    padding: 22px 24px 22px 24px;
+  }
+  .dr-workspace {
+    grid-template-columns: 220px 1fr 220px;
+    gap: 12px;
+  }
+  .dr-topbar {
+    padding-right: 230px;
+  }
+}
+
+@media (max-width: 780px) {
+  .steam-stage {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .steam-skin-showcase {
+    align-items: center;
+    padding-top: 12px;
+  }
+  .dr-workspace {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+
 
 
 

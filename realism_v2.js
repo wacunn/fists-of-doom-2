@@ -1278,44 +1278,57 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
     brass.visible = false;
     fist.add(brass);
     arm.userData.brass = brass;
+    arm.userData.skinMats = {
+      sleeveMat,
+      leatherMat,
+      steelPlateMat,
+      carbonTrimMat,
+      energyVentMat
+    };
     return arm;
   }
 
-  // ---------- 7. Stylized Masked Toronto Superhero HUD Portrait ----------
+  // ---------- 7. Stylized Masked Toronto Superhero HUD Portrait (Synced with Custom Painted Skin!) ----------
   function drawTacticalPortrait(ctx, expr, isBerserk, health, lookOffset) {
     ctx.imageSmoothingEnabled = true;
     const W = 72, H = 72;
-    const accent = isBerserk ? '#f43f5e' : (health < 35 ? '#f59e0b' : '#38bdf8');
+    const skin = window.FOD_CUSTOM_SKIN || null;
+    const capeCol = isBerserk ? '#991b1b' : ((skin && skin.cape) || '#b91c1c');
+    const suitCol = (skin && skin.suit) || '#0f172a';
+    const maskCol = isBerserk ? '#7f1d1d' : ((skin && skin.mask) || '#0f172a');
+    const emblemCol = (skin && skin.emblem) || '#eab308';
+    const visorCol = isBerserk ? '#ff3b30' : ((skin && skin.visor) || '#38bdf8');
+    const accent = isBerserk ? '#f43f5e' : (health < 35 ? '#f59e0b' : visorCol);
     const bg = ctx.createRadialGradient(36, 26, 6, 36, 36, 48);
-    bg.addColorStop(0, isBerserk ? '#450a14' : '#132440');
+    bg.addColorStop(0, isBerserk ? '#450a14' : '#1b1024');
     bg.addColorStop(1, '#070a12');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
     // Subtle heroic aura & scanline accent
-    ctx.strokeStyle = isBerserk ? 'rgba(244,63,94,0.22)' : 'rgba(56,189,248,0.16)';
+    ctx.strokeStyle = isBerserk ? 'rgba(244,63,94,0.22)' : 'rgba(248,113,113,0.16)';
     ctx.lineWidth = 1;
     for (let y = 10; y < H; y += 10) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
 
-    // Flowing crimson hero cape shoulders behind armor
-    ctx.fillStyle = isBerserk ? '#991b1b' : '#b91c1c';
+    // Flowing hero cape shoulders behind armor
+    ctx.fillStyle = capeCol;
     ctx.beginPath();
     ctx.moveTo(2, H); ctx.quadraticCurveTo(10, 48, 22, 48);
     ctx.lineTo(50, 48); ctx.quadraticCurveTo(62, 48, 70, H);
     ctx.closePath();
     ctx.fill();
 
-    // Armored navy-steel hero chest & shoulder pauldrons
-    ctx.fillStyle = '#0f172a';
+    // Armored hero chest & shoulder pauldrons
+    ctx.fillStyle = suitCol;
     ctx.beginPath();
     ctx.moveTo(10, H); ctx.quadraticCurveTo(18, 52, 27, 50);
     ctx.lineTo(45, 50); ctx.quadraticCurveTo(54, 52, 62, H);
     ctx.closePath();
     ctx.fill();
-    // Brushed gold collar clasps & diamond chest crest
-    ctx.fillStyle = '#eab308';
+    // Brushed collar clasps & diamond chest crest
+    ctx.fillStyle = emblemCol;
     ctx.beginPath(); ctx.arc(23, 55, 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(49, 55, 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath();
@@ -1353,13 +1366,13 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
     ctx.quadraticCurveTo(36, 15, 24, 22);
     ctx.closePath();
     ctx.fill();
-    // Cyan/gold hero hair rim light
+    // Hero hair rim light
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.arc(36, 22, 15.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
 
     // Iconic Winged Superhero Domino Mask!
-    ctx.fillStyle = isBerserk ? '#7f1d1d' : '#0f172a';
+    ctx.fillStyle = maskCol;
     ctx.beginPath();
     ctx.moveTo(18, 24);
     ctx.lineTo(31, 26); ctx.lineTo(36, 29); ctx.lineTo(41, 26);
@@ -1376,7 +1389,7 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
     // Glowing Determined Superhero Mask Eyes!
     const lx = lookOffset * 0.45;
     ctx.save();
-    ctx.fillStyle = isBerserk ? '#ff3b30' : '#e0f2fe';
+    ctx.fillStyle = visorCol;
     ctx.shadowColor = accent;
     ctx.shadowBlur = 7;
     // Left angled hero lens
