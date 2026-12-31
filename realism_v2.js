@@ -928,6 +928,78 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
       { y: 0.348, rx: 0.001, rz: 0.001, oz: -0.008 }
     ], 16, 1, 1);
 
+    // Sculpted natural textured Afro / Coils crown (leaves face & domino mask 100% clear!)
+    const hairAfro = buildLoftGeo([
+      { y: 0.13, rx: 0.118, rz: 0.122, oz: -0.036, shapeFn: (t, c, s) => (s > 0.20 ? 0.42 : 1.04 + 0.03 * Math.cos(7 * t)) },
+      { y: 0.20, rx: 0.142, rz: 0.145, oz: -0.022, shapeFn: (t, c, s) => (s > 0.45 ? 0.62 : 1.05 + 0.035 * Math.cos(7 * t)) },
+      { y: 0.26, rx: 0.150, rz: 0.152, oz: -0.014, shapeFn: (t, c, s) => (s > 0.78 ? 0.88 : 1.05 + 0.035 * Math.cos(7 * t)) },
+      { y: 0.33, rx: 0.142, rz: 0.144, oz: -0.012, shapeFn: (t) => 1.03 + 0.03 * Math.cos(7 * t) },
+      { y: 0.385, rx: 0.104, rz: 0.106, oz: -0.012 },
+      { y: 0.410, rx: 0.001, rz: 0.001, oz: -0.012 }
+    ], 20, 1, 1);
+
+    // Shoulder-draping Long Flowing Hair (parted above brow, cascades cleanly behind ears & shoulders!)
+    const hairFlowing = buildLoftGeo([
+      { y: -0.06, rx: 0.126, rz: 0.128, oz: -0.056, shapeFn: (t, c, s) => s > 0.08 ? 0.36 : 1.08 },
+      { y: 0.04, rx: 0.124, rz: 0.128, oz: -0.046, shapeFn: (t, c, s) => s > 0.14 ? 0.40 : 1.08 },
+      { y: 0.14, rx: 0.116, rz: 0.124, oz: -0.028, shapeFn: (t, c, s) => s > 0.34 ? 0.60 : 1.06 },
+      { y: 0.24, rx: 0.110, rz: 0.122, oz: -0.012, shapeFn: (t, c, s) => s > 0.68 ? 0.92 : 1.05 },
+      { y: 0.305, rx: 0.098, rz: 0.112, oz: -0.008 },
+      { y: 0.354, rx: 0.001, rz: 0.001, oz: -0.008 }
+    ], 18, 1, 1);
+
+    // Sleek Pulled-Back Crown + High Puff / Top-Bun (clearly visible from front AND profile!)
+    const ponyBand = new THREE.CylinderGeometry(0.034, 0.036, 0.024, 10);
+    ponyBand.rotateX(0.32);
+    ponyBand.translate(0, 0.345, -0.055);
+    const ponyPuff = new THREE.SphereGeometry(0.076, 12, 10);
+    ponyPuff.scale(1.08, 1.05, 1.12);
+    ponyPuff.translate(0, 0.392, -0.078);
+    const hairPonytail = mergeSimpleGeos([hairShort.clone(), ponyBand, ponyPuff]);
+
+    // Sculpted Crown + Symmetric Shoulder-Length Braided Locs (frames both sides & back, 100% clear of eyes/mask!)
+    const locParts = [hairShort.clone()];
+    const locYaws = [-1.26, -0.96, -0.64, -0.32, 0.0, 0.32, 0.64, 0.96, 1.26]; // offset around back (-Z = PI)
+    locYaws.forEach((off, li) => {
+      const yaw = Math.PI + off;
+      const cx = Math.sin(yaw), sz = Math.cos(yaw); // symmetric -X..+X, sz <= 0.30 (temples & back!)
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(cx * 0.094, 0.255, sz * 0.104 - 0.010),
+        new THREE.Vector3(cx * 0.114, 0.165, sz * 0.116 - 0.018),
+        new THREE.Vector3(cx * 0.120, 0.070, sz * 0.120 - 0.025),
+        new THREE.Vector3(cx * 0.112, -0.015 + (li % 2) * 0.016, sz * 0.114 - 0.030)
+      ]);
+      locParts.push(new THREE.TubeGeometry(curve, 7, 0.0175, 6, false));
+    });
+    const hairLocs = mergeSimpleGeos(locParts);
+
+    // Dynamic Windswept Superhero Spikes / Crest
+    const spikeParts = [hairShort.clone()];
+    [
+      [0.0, 0.345, -0.005, 0.036, 0.115, -0.45, 0.0],
+      [-0.042, 0.332, -0.012, 0.030, 0.100, -0.48, 0.26],
+      [0.042, 0.332, -0.012, 0.030, 0.100, -0.48, -0.26],
+      [-0.072, 0.305, -0.022, 0.025, 0.085, -0.52, 0.48],
+      [0.072, 0.305, -0.022, 0.025, 0.085, -0.52, -0.48]
+    ].forEach(([sx, sy, sz, sr, sh, rx, rz]) => {
+      const sp = new THREE.ConeGeometry(sr, sh, 7);
+      sp.rotateX(rx);
+      sp.rotateZ(rz);
+      sp.translate(sx, sy, sz);
+      spikeParts.push(sp);
+    });
+    const hairSpiky = mergeSimpleGeos(spikeParts);
+
+    // Draped Hijab / Headwrap for Toronto Citizens (frames face cleanly without covering eyes/nose/chin)
+    const hairHeadwrap = buildLoftGeo([
+      { y: -0.03, rx: 0.118, rz: 0.122, oz: -0.016 },
+      { y: 0.06, rx: 0.112, rz: 0.118, oz: -0.022, shapeFn: (t, c, s) => s > 0.35 ? 0.52 : 1.06 },
+      { y: 0.16, rx: 0.110, rz: 0.122, oz: -0.016, shapeFn: (t, c, s) => s > 0.48 ? 0.65 : 1.06 },
+      { y: 0.245, rx: 0.110, rz: 0.122, oz: -0.008, shapeFn: (t, c, s) => s > 0.72 ? 0.94 : 1.05 },
+      { y: 0.312, rx: 0.096, rz: 0.110, oz: -0.008 },
+      { y: 0.352, rx: 0.001, rz: 0.001, oz: -0.008 }
+    ], 18, 1, 1);
+
     // Sculpted anatomical torso (waist -> ribcage -> broad chest -> collar)
     const humanTorso = buildLoftGeo([
       { y: -0.02, rx: 0.001, rz: 0.001 },
@@ -1090,6 +1162,7 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
     _charGeos = {
       humanHead, robotHead, robotVisor, alienCrest,
       hairShort, hairBeanie, hairLong,
+      hairAfro, hairFlowing, hairPonytail, hairLocs, hairSpiky, hairHeadwrap,
       humanTorso, robotTorso, robotCore,
       hips, belt, buckle,
       thigh, calf, boot: bootUpper,
@@ -1336,40 +1409,95 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
     ctx.closePath();
     ctx.fill();
 
-    // Neck & strong heroic jawline
-    ctx.fillStyle = '#b9825a';
+    // Neck & strong heroic jawline (dynamically shaded from custom skinTone & morphed by faceShape!)
+    const baseSkinHex = (skin && skin.skinTone) || '#c78c62';
+    const parseRgb = (hex) => {
+      const h = String(hex || '#c78c62').replace('#', '');
+      const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16) || 0xc78c62;
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const toCss = (r, g, b) => `rgb(${Math.max(0, Math.min(255, Math.round(r)))},${Math.max(0, Math.min(255, Math.round(g)))},${Math.max(0, Math.min(255, Math.round(b)))})`;
+    const [sr, sg, sb] = parseRgb(baseSkinHex);
+    const skinHi = toCss(sr + (255 - sr) * 0.24, sg + (245 - sg) * 0.20, sb + (235 - sb) * 0.16);
+    const skinMid = toCss(sr, sg, sb);
+    const skinLo = toCss(sr * 0.60, sg * 0.56, sb * 0.54);
+    const hairCol = (skin && skin.hairColor) || '#18181b';
+    const hairStyle = (skin && skin.hairStyle) || 'short';
+    const faceShape = (skin && skin.faceShape) || 'oval';
+
+    // Back-layer hair silhouettes drawn behind face/shoulders (long, afro, locs, bob, ponytail)
+    ctx.fillStyle = hairCol;
+    if (hairStyle === 'afro') {
+      ctx.beginPath(); ctx.arc(36, 23, 19.5, 0, Math.PI * 2); ctx.fill();
+    } else if (hairStyle === 'long') {
+      ctx.beginPath();
+      ctx.moveTo(16, 24); ctx.quadraticCurveTo(15, 9, 36, 9); ctx.quadraticCurveTo(57, 9, 56, 24);
+      ctx.lineTo(58, 54); ctx.lineTo(14, 54); ctx.closePath(); ctx.fill();
+    } else if (hairStyle === 'locs') {
+      for (const lxOff of [-16, -12.5, 12.5, 16]) {
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(36 + lxOff - 2.2, 22, 4.4, 29, 2.2) : ctx.rect(36 + lxOff - 2.2, 22, 4.4, 29);
+        ctx.fill();
+      }
+    } else if (hairStyle === 'bob') {
+      ctx.beginPath();
+      ctx.moveTo(17, 25); ctx.quadraticCurveTo(17, 10, 36, 10); ctx.quadraticCurveTo(55, 10, 55, 25);
+      ctx.quadraticCurveTo(55, 43, 47, 45); ctx.lineTo(25, 45); ctx.quadraticCurveTo(17, 43, 17, 25);
+      ctx.closePath(); ctx.fill();
+    } else if (hairStyle === 'ponytail') {
+      ctx.beginPath(); ctx.arc(36, 9.5, 7.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = skinLo;
     ctx.fillRect(30, 43, 12, 11);
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.fillRect(30, 43, 12, 4.5);
 
-    const faceG = ctx.createRadialGradient(32, 27, 4, 36, 31, 21);
-    faceG.addColorStop(0, '#eab990');
-    faceG.addColorStop(0.7, '#c78c62');
-    faceG.addColorStop(1, '#7c4d32');
+    const wScale = faceShape === 'broad' ? 1.10 : (faceShape === 'angular' ? 0.93 : (faceShape === 'soft' ? 0.97 : 1.0));
+    const jawY = faceShape === 'angular' ? 49.2 : (faceShape === 'compact' ? 46.8 : 48.0);
+    const cheekW = 14.0 * wScale;
+    const jawW = (faceShape === 'broad' ? 11.5 : (faceShape === 'angular' ? 7.8 : (faceShape === 'soft' ? 10.2 : 9.0)));
+
+    const faceG = ctx.createRadialGradient(32, 27, 4, 36, 31, 22);
+    faceG.addColorStop(0, skinHi);
+    faceG.addColorStop(0.68, skinMid);
+    faceG.addColorStop(1, skinLo);
     ctx.fillStyle = faceG;
     ctx.beginPath();
-    ctx.moveTo(22, 23);
-    ctx.lineTo(50, 23);
-    ctx.lineTo(49, 37);
-    ctx.quadraticCurveTo(45, 47, 36, 48);
-    ctx.quadraticCurveTo(27, 47, 23, 37);
+    ctx.moveTo(36 - cheekW, 22);
+    ctx.lineTo(36 + cheekW, 22);
+    ctx.lineTo(36 + cheekW * 0.95, 36);
+    ctx.quadraticCurveTo(36 + jawW, jawY - 1, 36, jawY);
+    ctx.quadraticCurveTo(36 - jawW, jawY - 1, 36 - cheekW * 0.95, 36);
     ctx.closePath();
     ctx.fill();
 
-    // Sculpted dark hero hair swept back dynamically
-    ctx.fillStyle = '#18181b';
-    ctx.beginPath();
-    ctx.moveTo(19, 27);
-    ctx.quadraticCurveTo(18, 10, 36, 9);
-    ctx.quadraticCurveTo(54, 10, 53, 27);
-    ctx.lineTo(48, 22);
-    ctx.quadraticCurveTo(36, 15, 24, 22);
-    ctx.closePath();
-    ctx.fill();
-    // Hero hair rim light
+    // Front-layer hair crown (skipped cleanly for 'bald' / 'shaved'!)
+    if (hairStyle !== 'bald' && hairStyle !== 'shaved') {
+      ctx.fillStyle = hairCol;
+      ctx.beginPath();
+      if (hairStyle === 'spiky') {
+        ctx.moveTo(19, 25);
+        ctx.lineTo(18, 14); ctx.lineTo(25, 16);
+        ctx.lineTo(28, 7); ctx.lineTo(34, 14);
+        ctx.lineTo(38, 5.5); ctx.lineTo(43, 14);
+        ctx.lineTo(49, 8.5); ctx.lineTo(50, 17);
+        ctx.lineTo(55, 15); ctx.lineTo(53, 25);
+        ctx.lineTo(48, 21); ctx.quadraticCurveTo(36, 15, 24, 21);
+      } else {
+        ctx.moveTo(19, 26);
+        ctx.quadraticCurveTo(18, 10, 36, 9.5);
+        ctx.quadraticCurveTo(54, 10, 53, 26);
+        ctx.lineTo(48, 21.5);
+        ctx.quadraticCurveTo(36, 15.5, 24, 21.5);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Hero crown rim light
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.arc(36, 22, 15.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(36, 22, hairStyle === 'afro' ? 19.2 : 15.2, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
 
     // Iconic Winged Superhero Domino Mask!
     ctx.fillStyle = maskCol;

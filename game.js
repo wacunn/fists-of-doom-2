@@ -2368,76 +2368,22 @@ function nearestPlayerDist(x, z) {
 
 // 1. INNOCENT TORONTONIAN CIVILIANS (Friendly - Do NOT hit!)
 const CIVILIAN_ARCHETYPES = [
-  {
-    name: 'MARK (BAY ST TRADER)',
-    kind: 'civilian',
-    title: 'INNOCENT CITIZEN',
-    hp: 60,
-    speed: 2.6,
-    damage: 0,
-    scale: 0.98,
-    skinColor: 0xe5ad82,
-    hairColor: 0x27272a,
-    vestColor: 0x3b82f6, // blue collared shirt
-    pantsColor: 0x1e293b, // slacks
-    wrapColor: 0xe5ad82,  // bare hands
-    bootColor: 0x0f172a,
-    hairStyle: 'shaved',
-    tagClass: 'civ'
-  },
-  {
-    name: 'SARAH (QUEEN WEST ARTIST)',
-    kind: 'civilian',
-    title: 'INNOCENT CITIZEN',
-    hp: 55,
-    speed: 2.8,
-    damage: 0,
-    scale: 0.95,
-    skinColor: 0xd4976a,
-    hairColor: 0x78350f,
-    vestColor: 0x10b981, // emerald cardigan
-    pantsColor: 0x374151,
-    wrapColor: 0xd4976a,  // bare hands
-    bootColor: 0x1f2937,
-    hairStyle: 'topknot',
-    bandanaColor: 0x059669,
-    tagClass: 'civ'
-  },
-  {
-    name: 'DEVON (CITYPLACE JOGGER)',
-    kind: 'civilian',
-    title: 'INNOCENT CITIZEN',
-    hp: 70,
-    speed: 3.2,
-    damage: 0,
-    scale: 1.0,
-    skinColor: 0xba7a48,
-    hairColor: 0x18181b,
-    vestColor: 0xf59e0b, // bright amber runner hoodie
-    pantsColor: 0x18181b,
-    wrapColor: 0xba7a48,  // bare hands
-    bootColor: 0xf8fafc, // white runners
-    hairStyle: 'bandana',
-    bandanaColor: 0x38bdf8,
-    tagClass: 'civ'
-  },
-  {
-    name: 'CHLOE (KENSINGTON LOCAL)',
-    kind: 'civilian',
-    title: 'INNOCENT CITIZEN',
-    hp: 55,
-    speed: 2.7,
-    damage: 0,
-    scale: 0.96,
-    skinColor: 0xf6d8ae,
-    hairColor: 0xb45309,
-    vestColor: 0xec4899, // pink vintage jacket
-    pantsColor: 0x2563eb, // blue jeans
-    wrapColor: 0xf6d8ae,  // bare hands
-    bootColor: 0x312e81,
-    hairStyle: 'shaved',
-    tagClass: 'civ'
-  }
+  { name: 'AMARA (KENSINGTON CREATOR)',  kind: 'civilian', title: 'TORONTO CITIZEN', hp: 60, speed: 2.7, damage: 0, scale: 0.96, skinColor: 0x4a2a19, hairColor: 0x141418, vestColor: 0xf59e0b, pantsColor: 0x1e293b, wrapColor: 0x4a2a19, bootColor: 0x111827, hairStyle: 'afro',     faceShape: 'soft',    tagClass: 'civ' },
+  { name: 'WEI (SPADINA ARCHITECT)',     kind: 'civilian', title: 'TORONTO CITIZEN', hp: 60, speed: 2.7, damage: 0, scale: 0.98, skinColor: 0xeac09a, hairColor: 0x111827, vestColor: 0x0284c7, pantsColor: 0x1e293b, wrapColor: 0xeac09a, bootColor: 0x0f172a, hairStyle: 'short',    faceShape: 'angular', tagClass: 'civ' },
+  { name: 'PRIYA (BAY ST ANALYST)',      kind: 'civilian', title: 'TORONTO CITIZEN', hp: 58, speed: 2.8, damage: 0, scale: 0.94, skinColor: 0x9c623c, hairColor: 0x181312, vestColor: 0x0d9488, pantsColor: 0x1f2937, wrapColor: 0x9c623c, bootColor: 0x111827, hairStyle: 'long',     faceShape: 'oval',    tagClass: 'civ' },
+  { name: 'MARCUS (EGLINTON MUSICIAN)',  kind: 'civilian', title: 'TORONTO CITIZEN', hp: 68, speed: 2.9, damage: 0, scale: 1.03, skinColor: 0x3b2114, hairColor: 0x0f0f12, vestColor: 0xdc2626, pantsColor: 0x18181b, wrapColor: 0x3b2114, bootColor: 0xf8fafc, hairStyle: 'locs',     faceShape: 'broad',   tagClass: 'civ' },
+  { name: 'FATIMA (DANFORTH BAKER)',     kind: 'civilian', title: 'TORONTO CITIZEN', hp: 58, speed: 2.6, damage: 0, scale: 0.95, skinColor: 0xc88d60, hairColor: 0x1e293b, vestColor: 0x7c3aed, pantsColor: 0x1e293b, wrapColor: 0xc88d60, bootColor: 0x1f2937, hairStyle: 'headwrap', bandanaColor: 0x6d28d9, faceShape: 'soft', tagClass: 'civ' },
+  { name: 'LIAM (OSSINGTON BARISTA)',    kind: 'civilian', title: 'TORONTO CITIZEN', hp: 60, speed: 2.8, damage: 0, scale: 0.99, skinColor: 0xf5d5b8, hairColor: 0x9a3412, vestColor: 0x16a34a, pantsColor: 0x334155, wrapColor: 0xf5d5b8, bootColor: 0x292524, hairStyle: 'spiky',    faceShape: 'oval',    tagClass: 'civ' },
+  { name: 'SOFIA (HARBOURFRONT RUNNER)', kind: 'civilian', title: 'TORONTO CITIZEN', hp: 65, speed: 3.2, damage: 0, scale: 0.95, skinColor: 0xd49a6c, hairColor: 0x3b2314, vestColor: 0xec4899, pantsColor: 0x18181b, wrapColor: 0xd49a6c, bootColor: 0xf8fafc, hairStyle: 'ponytail', faceShape: 'compact', tagClass: 'civ' },
+  { name: 'TARIQ (ST. LAWRENCE CHEF)',   kind: 'civilian', title: 'TORONTO CITIZEN', hp: 66, speed: 2.7, damage: 0, scale: 1.02, skinColor: 0xb0754b, hairColor: 0x1c1917, vestColor: 0x2563eb, pantsColor: 0x0f172a, wrapColor: 0xb0754b, bootColor: 0x1e293b, hairStyle: 'bald',     faceShape: 'broad',   tagClass: 'civ' },
+  { name: 'MIN-JI (BLOOR DESIGNER)',     kind: 'civilian', title: 'TORONTO CITIZEN', hp: 56, speed: 2.8, damage: 0, scale: 0.94, skinColor: 0xf3cfb3, hairColor: 0x18181b, vestColor: 0x6366f1, pantsColor: 0x1e293b, wrapColor: 0xf3cfb3, bootColor: 0x0f172a, hairStyle: 'bob',      faceShape: 'soft',    tagClass: 'civ' },
+  { name: 'KOFI (CITYPLACE ENGINEER)',   kind: 'civilian', title: 'TORONTO CITIZEN', hp: 68, speed: 3.0, damage: 0, scale: 1.02, skinColor: 0x5c341f, hairColor: 0x111115, vestColor: 0x0891b2, pantsColor: 0x1e293b, wrapColor: 0x5c341f, bootColor: 0x111827, hairStyle: 'short',    faceShape: 'angular', tagClass: 'civ' },
+  { name: 'ELENA (RONCESVALLES WRITER)', kind: 'civilian', title: 'TORONTO CITIZEN', hp: 56, speed: 2.6, damage: 0, scale: 0.96, skinColor: 0xf8dec8, hairColor: 0xd97706, vestColor: 0xe11d48, pantsColor: 0x1e3a8a, wrapColor: 0xf8dec8, bootColor: 0x1f2937, hairStyle: 'long',     faceShape: 'oval',    tagClass: 'civ' },
+  { name: 'ARJUN (UNION COMMUTER)',      kind: 'civilian', title: 'TORONTO CITIZEN', hp: 62, speed: 2.9, damage: 0, scale: 1.00, skinColor: 0x84502e, hairColor: 0x141418, vestColor: 0x475569, pantsColor: 0x0f172a, wrapColor: 0x84502e, bootColor: 0x1c1917, hairStyle: 'bandana',  bandanaColor: 0x0284c7, faceShape: 'oval', tagClass: 'civ' },
+  { name: 'NIA (QUEEN WEST STYLIST)',    kind: 'civilian', title: 'TORONTO CITIZEN', hp: 58, speed: 2.8, damage: 0, scale: 0.96, skinColor: 0x6b3e24, hairColor: 0x2a1810, vestColor: 0x10b981, pantsColor: 0x18181b, wrapColor: 0x6b3e24, bootColor: 0xfef08a, hairStyle: 'ponytail', faceShape: 'angular', tagClass: 'civ' },
+  { name: 'MATEO (DISTILLERY FILMMAKER)',kind: 'civilian', title: 'TORONTO CITIZEN', hp: 64, speed: 2.8, damage: 0, scale: 1.00, skinColor: 0xc58a5c, hairColor: 0x231710, vestColor: 0xd97706, pantsColor: 0x1e293b, wrapColor: 0xc58a5c, bootColor: 0x292524, hairStyle: 'bob',      faceShape: 'broad',   tagClass: 'civ' },
+  { name: 'TALIA (ANNEX STUDENT)',       kind: 'civilian', title: 'TORONTO CITIZEN', hp: 56, speed: 2.9, damage: 0, scale: 0.93, skinColor: 0xdfb088, hairColor: 0x451a03, vestColor: 0x8b5cf6, pantsColor: 0x1e293b, wrapColor: 0xdfb088, bootColor: 0xf8fafc, hairStyle: 'locs',     faceShape: 'compact', tagClass: 'civ' },
+  { name: 'DEVON (YORKVILLE CYCLIST)',   kind: 'civilian', title: 'TORONTO CITIZEN', hp: 70, speed: 3.2, damage: 0, scale: 1.01, skinColor: 0x774628, hairColor: 0x18181b, vestColor: 0xeab308, pantsColor: 0x18181b, wrapColor: 0x774628, bootColor: 0xf8fafc, hairStyle: 'afro',     faceShape: 'oval',    tagClass: 'civ' }
 ];
 
 // 2. ROGUE HUMANOID COMBAT ROBOTS (Hostile - Horizontal single-eye visor)
@@ -2600,16 +2546,16 @@ const SNATCHER_ARCHETYPES = [
 
 // 10 Iconic Flying Superheroes ("Toronto Defenders") — Distinct Capes, Masks, Glowing Emblems & Flight Powers!
 const HERO_ARCHETYPES = [
-  { name: 'CAPTAIN 6IX',       kind: 'hero', title: 'TORONTO SUPERHERO', hp: 360, speed: 7.2, damage: 18, scale: 1.12, skinColor: 0xd9a07b, hairColor: 0x1e293b, vestColor: 0x0284c7, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0xdc2626, capeColor: 0xdc2626, maskColor: 0x0f172a, emblemColor: 0xfacc15, jetColor: 0x38bdf8, hairStyle: 'spiky' },
-  { name: 'SPADINA STRIKER',   kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.5, damage: 17, scale: 1.08, skinColor: 0xf1c27d, hairColor: 0x111827, vestColor: 0xb91c1c, pantsColor: 0x111827, wrapColor: 0xfacc15, bootColor: 0xfacc15, capeColor: 0xf59e0b, maskColor: 0x7f1d1d, emblemColor: 0xfef08a, jetColor: 0xfbbf24, hairStyle: 'spiky' },
-  { name: 'BLOOR BLITZ',       kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.8, damage: 17, scale: 1.07, skinColor: 0x8d5524, hairColor: 0x09090b, vestColor: 0x1d4ed8, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x38bdf8, capeColor: 0x06b6d4, maskColor: 0x0c4a6e, emblemColor: 0x7dd3fc, jetColor: 0x22d3ee, hairStyle: 'shaved' },
-  { name: 'QUEEN W VANGUARD',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 350, speed: 7.3, damage: 18, scale: 1.09, skinColor: 0xf5d0b5, hairColor: 0x7c2d12, vestColor: 0x7c3aed, pantsColor: 0x1e1b4b, wrapColor: 0xfacc15, bootColor: 0xf59e0b, capeColor: 0xfacc15, maskColor: 0x3b0764, emblemColor: 0x38bdf8, jetColor: 0xc084fc, hairStyle: 'topknot' },
-  { name: 'HARBOUR GUARD',     kind: 'hero', title: 'TORONTO SUPERHERO', hp: 380, speed: 7.1, damage: 19, scale: 1.14, skinColor: 0xc68642, hairColor: 0x1f2937, vestColor: 0x047857, pantsColor: 0x064e3b, wrapColor: 0xfbbf24, bootColor: 0xf59e0b, capeColor: 0x10b981, maskColor: 0x022c22, emblemColor: 0xfde047, jetColor: 0x34d399, hairStyle: 'shaved' },
-  { name: 'YONGE FURY',        kind: 'hero', title: 'TORONTO SUPERHERO', hp: 350, speed: 7.5, damage: 18, scale: 1.09, skinColor: 0xe0ac69, hairColor: 0x0f172a, vestColor: 0x0e7490, pantsColor: 0x0f172a, wrapColor: 0xef4444, bootColor: 0xef4444, capeColor: 0xef4444, maskColor: 0x111827, emblemColor: 0x38bdf8, jetColor: 0x38bdf8, hairStyle: 'spiky' },
-  { name: 'DANFORTH TITAN',    kind: 'hero', title: 'TORONTO SUPERHERO', hp: 400, speed: 7.0, damage: 20, scale: 1.15, skinColor: 0xf3cfb6, hairColor: 0x3b2f2f, vestColor: 0x1e3a8a, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0xd97706, capeColor: 0xeab308, maskColor: 0x172554, emblemColor: 0xfef08a, jetColor: 0xfacc15, hairStyle: 'shaved' },
-  { name: 'ANNEX PHANTOM',     kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.7, damage: 17, scale: 1.08, skinColor: 0x6b4423, hairColor: 0x09090b, vestColor: 0x0f172a, pantsColor: 0x020617, wrapColor: 0x2dd4bf, bootColor: 0x0d9488, capeColor: 0x14b8a6, maskColor: 0x020617, emblemColor: 0x5eead4, jetColor: 0x2dd4bf, hairStyle: 'spiky' },
-  { name: 'KENSINGTON SPARK',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.6, damage: 17, scale: 1.07, skinColor: 0xf5cac3, hairColor: 0xb45309, vestColor: 0xea580c, pantsColor: 0x1e293b, wrapColor: 0x38bdf8, bootColor: 0x0284c7, capeColor: 0x0ea5e9, maskColor: 0x7c2d12, emblemColor: 0xfef08a, jetColor: 0x38bdf8, hairStyle: 'topknot' },
-  { name: 'HIGH PARK WARDEN',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 370, speed: 7.2, damage: 19, scale: 1.12, skinColor: 0xa5694f, hairColor: 0x1c1917, vestColor: 0x0369a1, pantsColor: 0x0f172a, wrapColor: 0x22d3ee, bootColor: 0xfacc15, capeColor: 0xf43f5e, maskColor: 0x0c4a6e, emblemColor: 0x38bdf8, jetColor: 0x22d3ee, hairStyle: 'shaved' }
+  { name: 'CAPTAIN 6IX',       kind: 'hero', title: 'TORONTO SUPERHERO', hp: 360, speed: 7.2, damage: 18, scale: 1.11, skinColor: 0xc68a5e, hairColor: 0x1e293b, vestColor: 0x0284c7, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0xdc2626, capeColor: 0xdc2626, maskColor: 0x0f172a, emblemColor: 0xfacc15, jetColor: 0x38bdf8, hairStyle: 'spiky',    faceShape: 'oval' },
+  { name: 'SPADINA STRIKER',   kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.5, damage: 17, scale: 1.06, skinColor: 0xebc19d, hairColor: 0x111827, vestColor: 0xb91c1c, pantsColor: 0x111827, wrapColor: 0xfacc15, bootColor: 0xfacc15, capeColor: 0xf59e0b, maskColor: 0x7f1d1d, emblemColor: 0xfef08a, jetColor: 0xfbbf24, hairStyle: 'ponytail', faceShape: 'angular' },
+  { name: 'BLOOR BLITZ',       kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.8, damage: 17, scale: 1.09, skinColor: 0x462717, hairColor: 0x0f0f14, vestColor: 0x1d4ed8, pantsColor: 0x0f172a, wrapColor: 0x38bdf8, bootColor: 0x38bdf8, capeColor: 0x06b6d4, maskColor: 0x0c4a6e, emblemColor: 0x7dd3fc, jetColor: 0x22d3ee, hairStyle: 'locs',     faceShape: 'broad' },
+  { name: 'QUEEN W VANGUARD',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 350, speed: 7.3, damage: 18, scale: 1.06, skinColor: 0xf5d0b5, hairColor: 0x9a3412, vestColor: 0x7c3aed, pantsColor: 0x1e1b4b, wrapColor: 0xfacc15, bootColor: 0xf59e0b, capeColor: 0xfacc15, maskColor: 0x3b0764, emblemColor: 0x38bdf8, jetColor: 0xc084fc, hairStyle: 'long',     faceShape: 'soft' },
+  { name: 'HARBOUR GUARD',     kind: 'hero', title: 'TORONTO SUPERHERO', hp: 380, speed: 7.1, damage: 19, scale: 1.13, skinColor: 0x8f5733, hairColor: 0x18181b, vestColor: 0x047857, pantsColor: 0x064e3b, wrapColor: 0xfbbf24, bootColor: 0xf59e0b, capeColor: 0x10b981, maskColor: 0x022c22, emblemColor: 0xfde047, jetColor: 0x34d399, hairStyle: 'bald',     faceShape: 'broad' },
+  { name: 'YONGE FURY',        kind: 'hero', title: 'TORONTO SUPERHERO', hp: 350, speed: 7.5, damage: 18, scale: 1.07, skinColor: 0x5c341f, hairColor: 0x111115, vestColor: 0x0e7490, pantsColor: 0x0f172a, wrapColor: 0xef4444, bootColor: 0xef4444, capeColor: 0xef4444, maskColor: 0x111827, emblemColor: 0x38bdf8, jetColor: 0x38bdf8, hairStyle: 'afro',     faceShape: 'soft' },
+  { name: 'DANFORTH TITAN',    kind: 'hero', title: 'TORONTO SUPERHERO', hp: 400, speed: 7.0, damage: 20, scale: 1.14, skinColor: 0xd9a279, hairColor: 0x2c1b12, vestColor: 0x1e3a8a, pantsColor: 0x0f172a, wrapColor: 0xfacc15, bootColor: 0xd97706, capeColor: 0xeab308, maskColor: 0x172554, emblemColor: 0xfef08a, jetColor: 0xfacc15, hairStyle: 'short',    faceShape: 'broad' },
+  { name: 'ANNEX PHANTOM',     kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.7, damage: 17, scale: 1.06, skinColor: 0x3b2013, hairColor: 0x141418, vestColor: 0x0f172a, pantsColor: 0x020617, wrapColor: 0x2dd4bf, bootColor: 0x0d9488, capeColor: 0x14b8a6, maskColor: 0x020617, emblemColor: 0x5eead4, jetColor: 0x2dd4bf, hairStyle: 'ponytail', faceShape: 'angular' },
+  { name: 'KENSINGTON SPARK',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 340, speed: 7.6, damage: 17, scale: 1.05, skinColor: 0xa66b43, hairColor: 0x1c1410, vestColor: 0xea580c, pantsColor: 0x1e293b, wrapColor: 0x38bdf8, bootColor: 0x0284c7, capeColor: 0x0ea5e9, maskColor: 0x7c2d12, emblemColor: 0xfef08a, jetColor: 0x38bdf8, hairStyle: 'bob',      faceShape: 'compact' },
+  { name: 'HIGH PARK WARDEN',  kind: 'hero', title: 'TORONTO SUPERHERO', hp: 370, speed: 7.2, damage: 19, scale: 1.10, skinColor: 0xf2cab0, hairColor: 0xd97706, vestColor: 0x0369a1, pantsColor: 0x0f172a, wrapColor: 0x22d3ee, bootColor: 0xfacc15, capeColor: 0xf43f5e, maskColor: 0x0c4a6e, emblemColor: 0x38bdf8, jetColor: 0x22d3ee, hairStyle: 'long',     faceShape: 'oval' }
 ];
 
 // Alias for legacy references
@@ -2725,7 +2671,7 @@ function getNpcArchMats(kind, archIndex, arch) {
       envMapIntensity: 1.35
     })
     : new THREE.MeshStandardMaterial({
-      color: arch.skinColor,
+      color: new THREE.Color(arch.skinColor).convertSRGBToLinear(),
       map: pbr ? pbr.skinDiff : null,
       normalMap: pbr ? pbr.skinNorm : null,
       normalScale: new THREE.Vector2(0.32, 0.32),
@@ -2782,7 +2728,7 @@ function getNpcArchMats(kind, archIndex, arch) {
   });
 
   const hairMat = new THREE.MeshStandardMaterial({
-    color: arch.hairColor,
+    color: new THREE.Color(arch.hairColor).convertSRGBToLinear(),
     normalMap: pbr ? pbr.fabricNorm : null,
     normalScale: new THREE.Vector2(0.45, 0.45),
     roughness: 0.86,
@@ -2790,7 +2736,7 @@ function getNpcArchMats(kind, archIndex, arch) {
   });
 
   const visorMat = isBot ? new THREE.MeshBasicMaterial({ color: arch.visorColor || 0x38bdf8, toneMapped: false }) : null;
-  const bandanaMat = (arch.hairStyle === 'bandana' && arch.bandanaColor)
+  const bandanaMat = ((arch.hairStyle === 'bandana' || arch.hairStyle === 'headwrap') && arch.bandanaColor)
     ? new THREE.MeshStandardMaterial({
       color: arch.bandanaColor,
       map: pbr ? pbr.fabricDiff : null,
@@ -3332,11 +3278,34 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
   let hairMeshRef = null;
   if (!isBot) {
     if (isSculpted) {
-      if (arch.hairStyle === 'bandana' && archMats.bandanaMat) {
+      const hs = arch.hairStyle || 'short';
+      if (hs === 'bald') {
+        hairMeshRef = null;
+      } else if (hs === 'bandana' && archMats.bandanaMat) {
         hairMeshRef = new THREE.Mesh(geos.hairBeanie, archMats.bandanaMat);
         bandanaMeshes.push(hairMeshRef);
         headPivot.add(hairMeshRef);
-      } else if (arch.hairStyle === 'topknot') {
+      } else if (hs === 'headwrap' && geos.hairHeadwrap) {
+        const hwMat = archMats.bandanaMat || hairMat;
+        hairMeshRef = new THREE.Mesh(geos.hairHeadwrap, hwMat);
+        if (archMats.bandanaMat) bandanaMeshes.push(hairMeshRef);
+        headPivot.add(hairMeshRef);
+      } else if (hs === 'afro' && geos.hairAfro) {
+        hairMeshRef = new THREE.Mesh(geos.hairAfro, hairMat);
+        headPivot.add(hairMeshRef);
+      } else if (hs === 'locs' && geos.hairLocs) {
+        hairMeshRef = new THREE.Mesh(geos.hairLocs, hairMat);
+        headPivot.add(hairMeshRef);
+      } else if (hs === 'long' && geos.hairFlowing) {
+        hairMeshRef = new THREE.Mesh(geos.hairFlowing, hairMat);
+        headPivot.add(hairMeshRef);
+      } else if (hs === 'ponytail' && geos.hairPonytail) {
+        hairMeshRef = new THREE.Mesh(geos.hairPonytail, hairMat);
+        headPivot.add(hairMeshRef);
+      } else if (hs === 'spiky' && geos.hairSpiky) {
+        hairMeshRef = new THREE.Mesh(geos.hairSpiky, hairMat);
+        headPivot.add(hairMeshRef);
+      } else if (hs === 'bob' || hs === 'topknot') {
         hairMeshRef = new THREE.Mesh(geos.hairLong, hairMat);
         headPivot.add(hairMeshRef);
       } else {
@@ -3432,6 +3401,7 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
   // --- ICONIC SUPERHERO GEAR: Flowing 3-Segment Cape, Domino Mask, Glowing Eyes, Chest Emblem, Pauldrons & Boot Flight Jets! ---
   let heroCape = null;
   let heroFlightJets = null;
+  let heroMaskGroupRef = null;
   if (isHero) {
     const hg = getHeroGeos();
     const capeMat = archMats.capeMat;
@@ -3449,6 +3419,7 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
     const maskY = isSculpted ? 0.176 : 0.185;
     const maskZ = isSculpted ? 0.114 : 0.140;
     const maskGroup = new THREE.Group();
+    heroMaskGroupRef = maskGroup;
     maskGroup.position.set(0, maskY, maskZ);
     const band = new THREE.Mesh(hg.maskBand, maskMat);
     maskGroup.add(band);
@@ -3673,11 +3644,40 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
     fighterEnemyObj = obj;
   }
 
+  const FACE_SHAPE_SCALES = {
+    oval:    { hx: 1.00, hy: 1.00, hz: 1.00, tx: 1.00 },
+    soft:    { hx: 0.96, hy: 0.95, hz: 0.97, tx: 0.94 },
+    angular: { hx: 0.93, hy: 1.05, hz: 1.02, tx: 0.97 },
+    broad:   { hx: 1.08, hy: 0.98, hz: 1.04, tx: 1.06 },
+    compact: { hx: 1.02, hy: 0.93, hz: 0.98, tx: 0.95 }
+  };
+  function applyFaceShape(shapeName) {
+    if (isBot) return;
+    const fs = FACE_SHAPE_SCALES[shapeName] || FACE_SHAPE_SCALES.oval;
+    if (head) head.scale.set(fs.hx, fs.hy, fs.hz);
+    if (heroMaskGroupRef) {
+      heroMaskGroupRef.scale.set(fs.hx, fs.hy, fs.hz);
+      heroMaskGroupRef.position.z = (isSculpted ? 0.114 : 0.140) * fs.hz;
+      heroMaskGroupRef.position.y = (isSculpted ? 0.176 : 0.185) * fs.hy;
+    }
+    if (hairMeshRef) hairMeshRef.scale.set(fs.hx, fs.hy, fs.hz);
+    if (chest) chest.scale.set(fs.tx, 1.0, 1.0);
+  }
+  if (!isBot && arch.faceShape) {
+    applyFaceShape(arch.faceShape);
+  }
+
   const dstScene = (opts && opts.targetScene !== undefined) ? opts.targetScene : scene;
   if (dstScene) dstScene.add(root);
 
   const rig = {
     root,
+    headMesh: head,
+    neckMesh: neck,
+    hairMesh: hairMeshRef,
+    heroMaskGroup: heroMaskGroupRef,
+    charGeos: geos,
+    applyFaceShape,
     pelvisGroup,
     leftLegPivot,
     leftCalfPivot,

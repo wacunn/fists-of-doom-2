@@ -92,8 +92,14 @@
     }
   };
 
-  // Current active skin state
-  let skinState = Object.assign({}, PRESETS.crimson6ix, { textures: {} });
+  // Current active skin state (includes label-free face tone, face shape, hair style & hair color!)
+  const DEFAULT_APPEARANCE = {
+    skinTone: '#c68a5e',
+    faceShape: 'oval',
+    hairStyle: 'spiky',
+    hairColor: '#141418'
+  };
+  let skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, { textures: {} });
   let preferFreeMouse = false;
 
   try {
@@ -106,7 +112,7 @@
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
-        skinState = Object.assign({}, PRESETS.crimson6ix, parsed, {
+        skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, parsed, {
           textures: (parsed.textures && typeof parsed.textures === 'object') ? parsed.textures : {}
         });
       }
@@ -327,6 +333,17 @@
     partSurfaces[p] = createPartSurface(p, skinState[p] || '#dc2626');
   });
   const visorMat = new THREE.MeshBasicMaterial({ color: skinState.visor || '#38bdf8' });
+  const studioSkinMat = new THREE.MeshStandardMaterial({
+    color: skinState.skinTone || '#c68a5e',
+    roughness: 0.62,
+    metalness: 0.02
+  });
+  const studioHairMat = new THREE.MeshStandardMaterial({
+    color: skinState.hairColor || '#141418',
+    roughness: 0.84,
+    metalness: 0.03
+  });
+  const hairVariantMeshes = {};
 
   // Compute clean 1-to-1 paintable UVs on any procedural BufferGeometry!
   function preparePaintableGeometry(origGeo, planarMode, vMinOut, vMaxOut) {
@@ -427,6 +444,52 @@
     return null;
   }
 
+  function setLinearHex(threeColor, hex) {
+    threeColor.set(hex);
+    if (typeof threeColor.convertSRGBToLinear === 'function') {
+      threeColor.convertSRGBToLinear();
+    }
+  }
+
+  function syncAppearanceOntoRig() {
+    setLinearHex(studioSkinMat.color, skinState.skinTone || '#c68a5e');
+    setLinearHex(studioHairMat.color, skinState.hairColor || '#141418');
+    const style = skinState.hairStyle || 'spiky';
+    Object.keys(hairVariantMeshes).forEach((k) => {
+      hairVariantMeshes[k].visible = (k === style);
+    });
+    if (heroRig && typeof heroRig.applyFaceShape === 'function') {
+      heroRig.applyFaceShape(skinState.faceShape || 'oval');
+      // Match hair variant scale to current face shape!
+      const hm = heroRig.headMesh;
+      if (hm) {
+        Object.keys(hairVariantMeshes).forEach((k) => {
+          hairVariantMeshes[k].scale.copy(hm.scale);
+        });
+      }
+    }
+    syncAppearanceUI();
+  }
+
+  function syncAppearanceUI() {
+    const tone = (skinState.skinTone || '#c68a5e').toLowerCase();
+    document.querySelectorAll('.dr-tone-dot[data-skin-tone]').forEach((b) => {
+      b.classList.toggle('active', (b.dataset.skinTone || '').toLowerCase() === tone);
+    });
+    const hcol = (skinState.hairColor || '#141418').toLowerCase();
+    document.querySelectorAll('.dr-tone-dot[data-hair-color]').forEach((b) => {
+      b.classList.toggle('active', (b.dataset.hairColor || '').toLowerCase() === hcol);
+    });
+    const fshape = skinState.faceShape || 'oval';
+    document.querySelectorAll('.dr-mini-chip[data-face-shape]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.faceShape === fshape);
+    });
+    const hstyle = skinState.hairStyle || 'spiky';
+    document.querySelectorAll('.dr-mini-chip[data-hair-style]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.hairStyle === hstyle);
+    });
+  }
+
   function ensureHeroRigBuilt() {
     if (heroRig || typeof window.createHeroStudioRig !== 'function') return !!heroRig;
     heroRig = window.createHeroStudioRig();
@@ -434,6 +497,47 @@
 
     heroRig.root.position.set(0, 0, 0);
     heroRig.root.scale.set(1, 1, 1);
+
+    // Attach PBR skin detail maps onto our studioSkinMat so every skin tone has realistic micro-texture!
+    if (heroRig.headMesh && heroRig.headMesh.material) {
+      const origSkin = heroRig.headMesh.material;
+      if (origSkin.map) studioSkinMat.map = origSkin.map;
+      if (origSkin.normalMap) {
+        studioSkinMat.normalMap = origSkin.normalMap;
+        studioSkinMat.normalScale = origSkin.normalScale ? origSkin.normalScale.clone() : new THREE.Vector2(0.32, 0.32);
+      }
+      studioSkinMat.needsUpdate = true;
+    }
+    if (heroRig.headMesh) heroRig.headMesh.material = studioSkinMat;
+    if (heroRig.neckMesh) heroRig.neckMesh.material = studioSkinMat;
+
+    // Replace default single hair mesh with all 7 sculpted 3D hairstyle variants (plus 'bald' = all hidden)!
+    if (heroRig.hairMesh && heroRig.hairMesh.parent) {
+      if (heroRig.hairMesh.material && heroRig.hairMesh.material.normalMap) {
+        studioHairMat.normalMap = heroRig.hairMesh.material.normalMap;
+        studioHairMat.needsUpdate = true;
+      }
+      heroRig.hairMesh.visible = false;
+    }
+    const cg = heroRig.charGeos || (window.FOD2_PBR && window.FOD2_PBR.getCharacterGeos ? window.FOD2_PBR.getCharacterGeos() : null);
+    if (cg && heroRig.headPivot) {
+      const hairSpecs = {
+        afro: cg.hairAfro,
+        locs: cg.hairLocs,
+        long: cg.hairFlowing,
+        ponytail: cg.hairPonytail,
+        bob: cg.hairLong,
+        spiky: cg.hairSpiky,
+        short: cg.hairShort
+      };
+      Object.keys(hairSpecs).forEach((key) => {
+        if (!hairSpecs[key]) return;
+        const m = new THREE.Mesh(hairSpecs[key], studioHairMat);
+        m.visible = false;
+        heroRig.headPivot.add(m);
+        hairVariantMeshes[key] = m;
+      });
+    }
 
     heroRig.root.traverse((child) => {
       if (!child.isMesh) return;
@@ -467,6 +571,7 @@
 
     studioScene.add(heroRig.root);
     loadSavedTexturesOntoRig();
+    syncAppearanceOntoRig();
     syncSkinToInGamePlayer();
     return true;
   }
@@ -636,7 +741,16 @@
   const MAX_UNDO = 18;
 
   function pushUndoSnapshot() {
-    const snap = { visor: skinState.visor, title: skinState.title, pixels: {}, colors: {} };
+    const snap = {
+      visor: skinState.visor,
+      title: skinState.title,
+      skinTone: skinState.skinTone,
+      faceShape: skinState.faceShape,
+      hairStyle: skinState.hairStyle,
+      hairColor: skinState.hairColor,
+      pixels: {},
+      colors: {}
+    };
     PAINT_PARTS.forEach((p) => {
       const s = partSurfaces[p];
       snap.colors[p] = skinState[p];
@@ -651,6 +765,10 @@
     const snap = undoStack.pop();
     skinState.visor = snap.visor;
     skinState.title = snap.title;
+    skinState.skinTone = snap.skinTone || skinState.skinTone;
+    skinState.faceShape = snap.faceShape || skinState.faceShape;
+    skinState.hairStyle = snap.hairStyle || skinState.hairStyle;
+    skinState.hairColor = snap.hairColor || skinState.hairColor;
     visorMat.color.set(snap.visor);
     PAINT_PARTS.forEach((p) => {
       skinState[p] = snap.colors[p];
@@ -661,6 +779,7 @@
       }
     });
     if (skinTitleEl) skinTitleEl.textContent = skinState.title;
+    syncAppearanceOntoRig();
     syncSkinToInGamePlayer();
   }
 
@@ -903,6 +1022,47 @@
     btn.addEventListener('click', () => {
       ensureHeroRigBuilt();
       applyPreset(btn.dataset.preset);
+    });
+  });
+
+  // Label-Free Face Tone, Face Shape, Hair Style & Hair Color Pickers!
+  Array.from(document.querySelectorAll('.dr-tone-dot[data-skin-tone]')).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ensureHeroRigBuilt();
+      pushUndoSnapshot();
+      skinState.skinTone = btn.dataset.skinTone;
+      syncAppearanceOntoRig();
+      syncSkinToInGamePlayer();
+    });
+  });
+
+  Array.from(document.querySelectorAll('.dr-mini-chip[data-face-shape]')).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ensureHeroRigBuilt();
+      pushUndoSnapshot();
+      skinState.faceShape = btn.dataset.faceShape;
+      syncAppearanceOntoRig();
+      syncSkinToInGamePlayer();
+    });
+  });
+
+  Array.from(document.querySelectorAll('.dr-mini-chip[data-hair-style]')).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ensureHeroRigBuilt();
+      pushUndoSnapshot();
+      skinState.hairStyle = btn.dataset.hairStyle;
+      syncAppearanceOntoRig();
+      syncSkinToInGamePlayer();
+    });
+  });
+
+  Array.from(document.querySelectorAll('.dr-tone-dot[data-hair-color]')).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ensureHeroRigBuilt();
+      pushUndoSnapshot();
+      skinState.hairColor = btn.dataset.hairColor;
+      syncAppearanceOntoRig();
+      syncSkinToInGamePlayer();
     });
   });
 

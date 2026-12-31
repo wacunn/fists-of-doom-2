@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.7.1 — Label-Free Hero Identity Customization (Face Tone, Face Shape & 3D Hairstyles) + Multicultural Toronto Citizens & Superheroes
+- **Label-Free Face Tone, Face Shape & 3D Hair Customization in Dressing Room (`index.html`, `styles.css`, `hero_studio.js`, `realism_v2.js`):**
+  - Added pure visual appearance controls with **zero race or gender labels** anywhere in the UI so players can create any character they imagine:
+    - **10 Face Tone swatches** spanning the full human skin spectrum (with proper Three.js `sRGB → Linear` color conversion so deep espresso, mahogany, bronze, olive, amber, and ivory tones render rich, warm, and true-to-swatch).
+    - **5 Face Shapes** (`● Soft`, `⬭ Classic`, `◆ Sculpt`, `■ Broad`, `▼ Taper`) scaling facial, mask, hair, and torso proportions smoothly.
+    - **8 Sculpted 3D Hairstyles** (`Afro`, symmetric shoulder-length `Locs`, `Long` flowing hair, `High Bun` puff, `Wavy Bob`, `Spiky` sweep, `Crop`, and `Shaved`) + **8 Hair Color swatches**.
+  - Trying on different **Suit Presets** preserves your chosen Face Tone, Face Shape, Hair Style, and Hair Color, and **Undo (`↩ UNDO`)** tracks appearance changes alongside 3D paint strokes.
+  - **Live HUD Superhero Portrait Sync (`realism_v2.js`):** `drawTacticalPortrait` dynamically shades your custom skin tone, morphs jaw/cheek proportions to your chosen face shape, and renders your chosen hairstyle & hair color on the live in-game HUD portrait.
+- **Multicultural Toronto Citizens & 10 Diverse Superheroes (`game.js`, `realism_v2.js`):**
+  - Expanded `CIVILIAN_ARCHETYPES` from 4 light-skinned templates to **16 diverse Torontonians** across 16 distinct skin tones, all 5 face shapes, and 10 3D hairstyles/headwear (including `afro`, `locs`, `long`, `ponytail`, `bob`, `spiky`, `short`, `bald`, winter `bandana` toque, and draped `headwrap`).
+  - Diversified all **10 Toronto Defender Superheroes** (`HERO_ARCHETYPES`) across the full human skin-tone spectrum, 8 sculpted hairstyles, and 5 face shapes.
+
 ## 3.7.0 — AAA Crimson Steam Main Menu, Gemini-Style Left Drawer & Interactive 3D Hero Dressing Room Paint Studio
 - **Streamlined AAA Steam Home Screen (`index.html`, `styles.css`, `static/steam_hero_bg.jpg`):**
   - Replaced the cluttered multi-card start modal with a full-viewport crimson-sunset Toronto Steam title screen featuring custom CN Tower / streetcar / alien-dropship key art with subtle Ken Burns motion, single-line **`FISTS OF DOOM 2`** display lockup, quick-status summary pills, and a high-impact bottom **`▶ PLAY`** dock (`▶ PLAY` / `▶ RESUME` / `↻ RESPAWN`, `🖱️ MOUSE` vs. `💻 TRACKPAD` pill, and **`✕ EXIT`**).
