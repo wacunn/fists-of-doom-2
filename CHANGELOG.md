@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.8.0 — Choose Your Superpower on the Home Screen (Titan Strength, Sky Flight & Flash Speed + Energy System)
+- **Home Screen Superpower Selector & Live 3D Hero Pedestal Previews (`index.html`, `styles.css`, `hero_studio.js`):**
+  - Added a 3-card **⚡ CHOOSE YOUR SUPERPOWER** selector directly on the Steam Home Screen (`💥 TITAN STRENGTH`, `🦅 SKY FLIGHT`, `⚡ FLASH SPEED`), persisted to `localStorage` (`fod2_superpower_v1`) while keeping both `✕ EXIT` buttons and `🎨 DRESSING ROOM` cleanly visible at `1280×720`.
+  - Selecting each power updates the live 3D Hero Pedestal stance & FX: **Titan Strength** brawler stance with crimson ring, **Sky Flight** levitating hover with ignited twin cyan plasma boot thrusters, and **Flash Speed** sprinter stance with golden speed ring.
+- **Three Distinct, Balanced Superpowers & Dynamic Energy HUD (`game.js`, `city.js`, `styles.css`):**
+  - **💥 Titan Strength:** Heavy `1.30×` melee punch damage & `1.35×` knockback, and the **only** superpower that builds Rage and triggers **🍁 Canadian Berserk: Hockey Stick Rage** (`3×` slapshot damage).
+  - **🦅 Sky Flight:** Press **`SHIFT`** (or **double-tap `SPACE`**) to take off and soar up to `165m` across 3D Downtown Toronto (`W/A/S/D` + mouse pitch to steer, `SPACE` climb, `C` descend, `ATTACK` mid-flight for a supersonic **Meteor Dive-Slam**, plus full 3D skyscraper roof clearance and **rooftop landing/perching**). Uses Flight Energy while airborne and glides safely down to recharge on streets or rooftops (`0.85×` melee damage, no Hockey Stick Berserk).
+  - **⚡ Flash Speed:** Hold **`SHIFT`** to blitz through Toronto at **`2.85×` super-speed** with `1.85×` rapid-fire punch & kick cadence, `1.28×` leap boost, golden lightning sparks, and speed-warp FOV. Drains Speed Energy while active and rapidly recharges when `SHIFT` is released (`0.85×` per-hit damage, no Hockey Stick Berserk).
+
 ## 3.7.1 — Label-Free Hero Identity Customization (Face Tone, Face Shape & 3D Hairstyles) + Multicultural Toronto Citizens & Superheroes
 - **Label-Free Face Tone, Face Shape & 3D Hair Customization in Dressing Room (`index.html`, `styles.css`, `hero_studio.js`, `realism_v2.js`):**
   - Added pure visual appearance controls with **zero race or gender labels** anywhere in the UI so players can create any character they imagine:

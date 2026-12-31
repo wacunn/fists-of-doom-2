@@ -15,6 +15,7 @@
 
   const STORAGE_KEY = 'fod2_custom_hero_skin_v1';
   const MODE_STORAGE_KEY = 'fod2_prefer_free_mouse_v1';
+  const POWER_STORAGE_KEY = 'fod2_superpower_v1';
   const PAINT_PARTS = ['suit', 'cape', 'mask', 'emblem', 'gauntlets', 'pants', 'boots'];
 
   const PRESETS = {
@@ -101,10 +102,15 @@
   };
   let skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, { textures: {} });
   let preferFreeMouse = false;
+  let activeSuperpower = 'strength';
 
   try {
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
     if (savedMode !== null) preferFreeMouse = (savedMode === '1');
+    const savedPower = localStorage.getItem(POWER_STORAGE_KEY);
+    if (savedPower === 'strength' || savedPower === 'flight' || savedPower === 'speed') {
+      activeSuperpower = savedPower;
+    }
   } catch (_) {}
 
   try {
@@ -227,6 +233,30 @@
       if (targetBtn) targetBtn.click();
     });
   }
+
+  // Superpower Selector Cards (Titan Strength vs Sky Flight vs Flash Speed!)
+  const POWER_HINTS = {
+    strength: 'HEAVY PUNCHES + 🍁 CANADIAN HOCKEY STICK BERSERK RAGE',
+    flight: 'PRESS SHIFT OR DOUBLE-TAP SPACE TO FLY • USES FLIGHT ENERGY',
+    speed: 'HOLD SHIFT FOR SUPER-SPEED BLITZ & RAPID PUNCHES • USES SPEED ENERGY'
+  };
+  const powerCards = Array.from(document.querySelectorAll('.steam-power-card[data-superpower]'));
+  const powerHintEl = document.getElementById('steam-power-active-hint');
+
+  function applySelectedSuperpower(pwr) {
+    const valid = (pwr === 'flight' || pwr === 'speed') ? pwr : 'strength';
+    activeSuperpower = valid;
+    try { localStorage.setItem(POWER_STORAGE_KEY, valid); } catch (_) {}
+    powerCards.forEach((c) => c.classList.toggle('active', c.dataset.superpower === valid));
+    if (powerHintEl) powerHintEl.textContent = POWER_HINTS[valid];
+    if (typeof window.setPlayerSuperpower === 'function') {
+      window.setPlayerSuperpower(valid);
+    }
+  }
+  powerCards.forEach((card) => {
+    card.addEventListener('click', () => applySelectedSuperpower(card.dataset.superpower));
+  });
+  setTimeout(() => applySelectedSuperpower(activeSuperpower), 50);
 
   // Keep quick-status chips synced with active Difficulty, Graphics Tier & Update badge
   function syncStatusChips() {
@@ -395,8 +425,9 @@
   function classifyHeroMesh(mesh, rig) {
     if (!mesh || !mesh.isMesh) return null;
     if (mesh === rig.shadowMesh) return 'hide';
+    // Never classify plasma boot/palm thruster cones as paintable suit meshes!
+    if (rig.heroFlightJets && rig.heroFlightJets.some((j) => isDescendantOf(mesh, j))) return null;
     const mat = mesh.material;
-    // Hide hidden plasma thruster cones in studio
     if (!mesh.visible || (mesh.parent && !mesh.parent.visible)) return null;
 
     // 1. Cape group
@@ -1085,32 +1116,72 @@
     if (!ensureHeroRigBuilt()) return;
 
     const t = nowMs * 0.001;
-    // Proud superhero breathing & billowing cape pose!
+    // Proud superhero pose reactive to selected Superpower on the Home Pedestal!
     if (!isStudioOpen && !pedSpinDragging) {
-      heroTurnYaw = -0.30 + Math.sin(t * 0.55) * 0.34;
+      heroTurnYaw = -0.28 + Math.sin(t * 0.55) * 0.34;
     }
     heroRig.root.rotation.y = heroTurnYaw;
 
+    // Color pedestal ring & rim light + animate power preview!
+    const pwrMode = isStudioOpen ? 'strength' : activeSuperpower;
+    if (pwrMode === 'flight') {
+      glowRing.material.color.setHex(0x38bdf8);
+      rimLight.color.setHex(0x38bdf8);
+      heroRig.root.position.y = 0.16 + Math.sin(t * 2.8) * 0.045; // Levitating hover!
+    } else if (pwrMode === 'speed') {
+      glowRing.material.color.setHex(0xfacc15);
+      rimLight.color.setHex(0xfacc15);
+      heroRig.root.position.y = Math.abs(Math.sin(t * 9.0)) * 0.015;
+    } else {
+      glowRing.material.color.setHex(0xef4444);
+      rimLight.color.setHex(0xff2a36);
+      heroRig.root.position.y = 0;
+    }
+
+    if (heroRig.heroFlightJets) {
+      const showJets = (pwrMode === 'flight');
+      const pulse = 0.85 + Math.sin(t * 22.0) * 0.18;
+      heroRig.heroFlightJets.forEach((j, ji) => {
+        if (!j) return;
+        j.visible = showJets && (ji < 2); // Ignite twin plasma boot thrusters when Sky Flight is selected!
+        if (j.visible) j.scale.set(1, pulse, 1);
+      });
+    }
+
     if (heroRig.torsoPivot) {
       heroRig.torsoPivot.position.y = 0.96 + Math.sin(t * 2.1) * 0.014;
+      heroRig.torsoPivot.rotation.x = (pwrMode === 'speed') ? 0.16 : 0;
     }
     if (heroRig.leftArmPivot && heroRig.rightArmPivot) {
-      // Wide-shouldered superhero power stance (fists clear at sides so chest crest & gauntlets both shine!)
-      heroRig.leftArmPivot.rotation.set(-0.14 + Math.sin(t * 1.8) * 0.025, -0.08, -0.22);
-      heroRig.rightArmPivot.rotation.set(-0.14 - Math.sin(t * 1.8) * 0.025, 0.08, 0.22);
+      if (pwrMode === 'speed') {
+        const sp = Math.sin(t * 11.0) * 0.35;
+        heroRig.leftArmPivot.rotation.set(-0.45 + sp, -0.06, -0.18);
+        heroRig.rightArmPivot.rotation.set(-0.45 - sp, 0.06, 0.18);
+      } else {
+        // Wide-shouldered superhero power stance (fists clear at sides so chest crest & gauntlets both shine!)
+        heroRig.leftArmPivot.rotation.set(-0.14 + Math.sin(t * 1.8) * 0.025, -0.08, -0.22);
+        heroRig.rightArmPivot.rotation.set(-0.14 - Math.sin(t * 1.8) * 0.025, 0.08, 0.22);
+      }
     }
     if (heroRig.leftForearmPivot && heroRig.rightForearmPivot) {
-      heroRig.leftForearmPivot.rotation.set(-0.36, 0, 0);
-      heroRig.rightForearmPivot.rotation.set(-0.36, 0, 0);
+      const bend = (pwrMode === 'speed') ? -0.82 : -0.36;
+      heroRig.leftForearmPivot.rotation.set(bend, 0, 0);
+      heroRig.rightForearmPivot.rotation.set(bend, 0, 0);
     }
     if (heroRig.leftLegPivot && heroRig.rightLegPivot) {
-      heroRig.leftLegPivot.rotation.set(0.04, 0, -0.05);
-      heroRig.rightLegPivot.rotation.set(-0.04, 0, 0.05);
+      if (pwrMode === 'flight') {
+        heroRig.leftLegPivot.rotation.set(0.10, 0, -0.04);
+        heroRig.rightLegPivot.rotation.set(-0.08, 0, 0.04);
+      } else {
+        heroRig.leftLegPivot.rotation.set(0.04, 0, -0.05);
+        heroRig.rightLegPivot.rotation.set(-0.04, 0, 0.05);
+      }
     }
     if (heroRig.heroCape) {
-      heroRig.heroCape.upper.rotation.x = 0.16 + Math.sin(t * 2.4) * 0.05;
-      heroRig.heroCape.mid.rotation.x = 0.10 + Math.sin(t * 2.4 - 0.8) * 0.07;
-      heroRig.heroCape.tail.rotation.x = 0.08 + Math.sin(t * 2.4 - 1.5) * 0.09;
+      const billow = (pwrMode === 'flight' || pwrMode === 'speed') ? 1.65 : 1.0;
+      heroRig.heroCape.upper.rotation.x = (0.16 + Math.sin(t * 2.8) * 0.05) * billow;
+      heroRig.heroCape.mid.rotation.x = (0.10 + Math.sin(t * 2.8 - 0.8) * 0.07) * billow;
+      heroRig.heroCape.tail.rotation.x = (0.08 + Math.sin(t * 2.8 - 1.5) * 0.09) * billow;
     }
 
     const targetCanvas = isStudioOpen ? studioCanvas : pedestalCanvas;

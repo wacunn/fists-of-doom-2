@@ -1198,6 +1198,13 @@ const state = {
     [ATTACKS.KICK.id]: true,
     [ATTACKS.SLAM.id]: true
   },
+  superpower: 'strength', // 'strength' | 'flight' | 'speed'
+  powerEnergy: 100,
+  powerExhausted: false,
+  isPlayerFlying: false,
+  isFlashSpeeding: false,
+  lastSpaceTapMs: 0,
+  _speedSparkAcc: 0,
   rage: 0,
   isBerserk: false,
   berserkTimer: 0,
@@ -4736,7 +4743,9 @@ function completeMission() {
     state.score += pts;
     state.health = Math.min(state.maxHealth || 100, state.health + (wasBoss ? 65 : 40));
     state.armor = Math.min(state.maxArmor || 100, state.armor + (wasBoss ? 65 : 40));
-    state.rage = Math.min(100, state.rage + (wasBoss ? 55 : 35));
+    if ((state.superpower || 'strength') === 'strength') {
+      state.rage = Math.min(100, state.rage + (wasBoss ? 55 : 35));
+    }
     updateHUDHealth();
     updateRageBar();
     const hudScore = document.getElementById('hud-score');
@@ -8637,10 +8646,18 @@ function requestSafePointerLock(el) {
   try {
     const res = el.requestPointerLock({ unadjustedMovement: true });
     if (res && typeof res.catch === 'function') {
-      res.catch(() => { try { el.requestPointerLock(); } catch (_) { } });
+      res.catch(() => {
+        try {
+          const r2 = el.requestPointerLock();
+          if (r2 && typeof r2.catch === 'function') r2.catch(() => {});
+        } catch (_) { }
+      });
     }
   } catch (_) {
-    try { el.requestPointerLock(); } catch (_) { }
+    try {
+      const r2 = el.requestPointerLock();
+      if (r2 && typeof r2.catch === 'function') r2.catch(() => {});
+    } catch (_) { }
   }
 }
 
@@ -9058,8 +9075,24 @@ window.addEventListener('keydown', (e) => {
     }
   }
 
-  // Cheat code: [Shift] + 1 (or '!') triggers Canadian Berserker Mode with full timeout
-  if (e.key === '!' || (e.shiftKey && (e.code === 'Digit1' || e.key === '1'))) {
+  // SKY FLIGHT TAKEOFF / LANDING CONTROLS: Press [SHIFT] or Double-Tap [SPACE] to fly!
+  if (state.inGame && !state.isPaused && !state.isDead && (state.superpower === 'flight') &&
+      !state.inElevator && !state.onFerry && !state.onPlane && !state.onStreetcar && !state.onSubway && !state.onTaxi && !state.telescopeActive) {
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+      togglePlayerFlight(!state.isPlayerFlying);
+    } else if (e.code === 'Space' && !e.repeat) {
+      const nowTap = performance.now();
+      if (nowTap - (state.lastSpaceTapMs || 0) < 380) {
+        state.lastSpaceTapMs = 0;
+        togglePlayerFlight(!state.isPlayerFlying);
+      } else {
+        state.lastSpaceTapMs = nowTap;
+      }
+    }
+  }
+
+  // Cheat code: [Shift] + 1 (or '!') triggers Canadian Berserker Mode (Titan Strength only!)
+  if ((e.key === '!' || (e.shiftKey && (e.code === 'Digit1' || e.key === '1'))) && (state.superpower || 'strength') === 'strength') {
     e.preventDefault();
     state.rage = 100;
     updateRageBar();
@@ -9338,15 +9371,20 @@ function triggerAttack() {
     return;
   }
 
-  // Airborne + Meteor Slam Unlocked -> METEOR JUMP SLAM!
-  if (!player.isGrounded && state.unlocked[ATTACKS.SLAM.id]) {
+  // Airborne (or Sky-Flying!) + Meteor Slam Unlocked -> SUPERSONIC METEOR DIVE-SLAM!
+  if ((!player.isGrounded || state.isPlayerFlying) && state.unlocked[ATTACKS.SLAM.id]) {
+    if (state.isPlayerFlying) {
+      state.isPlayerFlying = false;
+      syncPowerFxOverlay();
+    }
     executeMeteorSlam();
     return;
   }
 
   const atk = state.activeAttack;
-  state.attackTimer = atk.cooldown;
-  state.attackDuration = atk.cooldown;
+  const cdMult = state.isFlashSpeeding ? 0.54 : 1.0; // 1.85x rapid-fire punches in Flash Speed!
+  state.attackTimer = atk.cooldown * cdMult;
+  state.attackDuration = atk.cooldown * cdMult;
   state.isAttacking = true;
   state.attackProgress = 0;
   state.currentAnimType = atk.type;
@@ -9359,7 +9397,7 @@ function triggerAttack() {
 
   // Land the hit on the frame the fist reaches full extension (pause & hitStop aware)
   state.pendingMeleeAttack = atk;
-  state.pendingMeleeTimer = atk.cooldown * (IMPACT_FRACTION[atk.type] || 0.35);
+  state.pendingMeleeTimer = state.attackDuration * (IMPACT_FRACTION[atk.type] || 0.35);
 }
 
 function triggerQuickKick() {
@@ -9386,8 +9424,9 @@ function triggerQuickKick() {
   }
 
   const atk = ATTACKS.KICK;
-  state.attackTimer = atk.cooldown;
-  state.attackDuration = atk.cooldown;
+  const kMult = state.isFlashSpeeding ? 0.58 : 1.0;
+  state.attackTimer = atk.cooldown * kMult;
+  state.attackDuration = atk.cooldown * kMult;
   state.isAttacking = true;
   state.attackProgress = 0;
   state.currentAnimType = 'kick';
@@ -9398,7 +9437,7 @@ function triggerQuickKick() {
   }
 
   state.pendingMeleeAttack = atk;
-  state.pendingMeleeTimer = atk.cooldown * IMPACT_FRACTION.kick;
+  state.pendingMeleeTimer = state.attackDuration * IMPACT_FRACTION.kick;
 }
 
 function executeMeteorSlam() {
@@ -9484,7 +9523,7 @@ function checkMeleeHits(atk) {
     const cPos = crate.mesh.position;
     const dist = cPos.distanceTo(camera.position);
     if (dist <= atk.range) {
-      if (city && player.pos.y < 50 && !city.hasLineOfSight(camera.position.x, camera.position.z, cPos.x, cPos.z)) {
+      if (city && !isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z) && player.pos.y < 35 && !city.hasLineOfSight(camera.position.x, camera.position.z, cPos.x, cPos.z)) {
         continue; // Building wall blocks melee strike
       }
       _meleeDir.subVectors(cPos, camera.position);
@@ -9495,20 +9534,24 @@ function checkMeleeHits(atk) {
       const dotH = dH > 0.01 ? (dx * _meleeFwd.x + dz * _meleeFwd.z) / dH : 1.0;
       const isFacing = dot3D > 0.45 || (dotH > 0.58 && Math.abs(cPos.y - camera.position.y) < 2.5);
       if (isFacing) {
-        damageCrate(crate, state.isBerserk ? atk.damage * 3 : atk.damage);
+        const pwrMult = state.isBerserk ? 3.0 : ((state.superpower || 'strength') === 'strength' ? 1.30 : 0.85);
+        damageCrate(crate, Math.round(atk.damage * pwrMult));
         hitSomething = true;
       }
     }
   }
 
   // Check Enemies (never hit friendly NPC Hero Allies!)
+  const isTitanPower = ((state.superpower || 'strength') === 'strength');
+  const meleeDmgMult = state.isBerserk ? 3.0 : (isTitanPower ? 1.30 : 0.85);
+  const meleeKbMult = state.isBerserk ? 2.2 : (isTitanPower ? 1.35 : 0.90);
   for (let i = 0; i < enemies.length; i++) {
     const enemy = enemies[i];
     if (enemy.isDead || enemy.isKnockedOut || enemy.kind === 'hero') continue;
     const pos = enemy.rig ? enemy.rig.root.position : enemy.sprite.position;
     const dist = pos.distanceTo(camera.position);
     if (dist <= atk.range) {
-      if (city && player.pos.y < 50 && !city.hasLineOfSight(camera.position.x, camera.position.z, pos.x, pos.z)) {
+      if (city && !isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z) && player.pos.y < 35 && !city.hasLineOfSight(camera.position.x, camera.position.z, pos.x, pos.z)) {
         continue; // Building wall blocks melee strike
       }
       _meleeDir.subVectors(pos, camera.position);
@@ -9519,8 +9562,8 @@ function checkMeleeHits(atk) {
       const dotH = dH > 0.01 ? (dx * _meleeFwd.x + dz * _meleeFwd.z) / dH : 1.0;
       const isFacing = dot3D > 0.45 || (dotH > 0.55 && Math.abs(pos.y - camera.position.y) < 2.5);
       if (isFacing) {
-        const dmg = state.isBerserk ? atk.damage * 3 : atk.damage;
-        const kb = state.isBerserk ? atk.knockback * 2.2 : atk.knockback;
+        const dmg = Math.round(atk.damage * meleeDmgMult);
+        const kb = atk.knockback * meleeKbMult;
         hitEnemy(enemy, dmg, kb, atk.type);
         hitSomething = true;
       }
@@ -9833,9 +9876,11 @@ function applyScoreEvent(ev) {
     state.score += snatcher ? (ev.glory ? 600 : 400) : (ev.glory ? 500 : 250);
     document.getElementById('hud-kills').innerText = state.kills;
     if (scoreEl) scoreEl.innerText = state.score;
-    state.rage = Math.min(100, state.rage + (snatcher ? 30 : 25));
-    updateRageBar();
-    if (state.rage >= 100 && !state.isBerserk) activateBerserkMode();
+    if ((state.superpower || 'strength') === 'strength') {
+      state.rage = Math.min(100, state.rage + (snatcher ? 30 : 25));
+      updateRageBar();
+      if (state.rage >= 100 && !state.isBerserk) activateBerserkMode();
+    }
     setFaceExpression('grin', snatcher ? 1.5 : 1.4);
     audio.playImpact('heavy');
   }
@@ -10115,7 +10160,71 @@ window.applyScoreEvent = applyScoreEvent;
 window.netBecomeGuest = netBecomeGuest;
 window.netBecomeHost = netBecomeHost;
 
+function isOnCnObservationDeck(x, y, z) {
+  if (state.onObservationDeck) return true;
+  if (y <= 315 || !city || !city.landmarks || !city.landmarks.cnTower) return false;
+  return Math.hypot(x - city.landmarks.cnTower[0], z - city.landmarks.cnTower[1]) < 32;
+}
+
+function syncPowerFxOverlay() {
+  const fx = document.getElementById('power-fx-overlay');
+  if (!fx) return;
+  fx.classList.toggle('flight-active', !!state.isPlayerFlying);
+  fx.classList.toggle('speed-active', !!state.isFlashSpeeding);
+}
+
+function togglePlayerFlight(enable) {
+  if ((state.superpower || 'strength') !== 'flight') {
+    state.isPlayerFlying = false;
+    syncPowerFxOverlay();
+    return;
+  }
+  if (enable) {
+    if (state.powerExhausted || state.powerEnergy < 16) {
+      showAnnouncement('⚡ FLIGHT ENERGY RECHARGING — WAIT A SECOND!', 1200);
+      return;
+    }
+    if (!state.isPlayerFlying) {
+      state.isPlayerFlying = true;
+      player.isGrounded = false;
+      player.velocity.y = Math.max(player.velocity.y, 10.5);
+      player.pos.y += 0.25;
+      if (audio && audio.playHeroTakeoff) audio.playHeroTakeoff(0);
+      showAnnouncement('🦅 SKY FLIGHT ENGAGED! [W/A/S/D] FLY • [SPACE] UP • [C] DOWN • [SHIFT] LAND', 2200);
+    }
+  } else if (state.isPlayerFlying) {
+    state.isPlayerFlying = false;
+    player.velocity.y = Math.min(player.velocity.y, 0);
+  }
+  syncPowerFxOverlay();
+  updateRageBar();
+}
+
+function setPlayerSuperpower(pwr) {
+  const next = (pwr === 'flight' || pwr === 'speed') ? pwr : 'strength';
+  state.superpower = next;
+  state.isPlayerFlying = false;
+  state.isFlashSpeeding = false;
+  state.powerEnergy = 100;
+  state.powerExhausted = false;
+  if (next !== 'strength') {
+    state.rage = 0;
+    if (state.isBerserk) {
+      state.isBerserk = false;
+      state.berserkTimer = 0;
+      if (audio && audio.stopOCanada) audio.stopOCanada();
+      if (audio && audio.startMusic && state.inGame) audio.startMusic();
+      const bOverlay = document.getElementById('berserk-overlay');
+      if (bOverlay) bOverlay.style.opacity = '0';
+    }
+  }
+  syncPowerFxOverlay();
+  updateRageBar();
+}
+window.setPlayerSuperpower = setPlayerSuperpower;
+
 function activateBerserkMode() {
+  if ((state.superpower || 'strength') !== 'strength') return;
   state.isBerserk = true;
   state.berserkTimer = 16.0;
   showAnnouncement("🍁 CANADIAN BERSERK RAGE! HOCKEY STICK READY! 🍁");
@@ -10127,7 +10236,32 @@ function activateBerserkMode() {
 }
 
 function updateRageBar() {
-  document.getElementById('rage-bar-fill').style.width = `${state.rage}%`;
+  const cont = document.getElementById('rage-meter-container');
+  const lbl = document.getElementById('rage-bar-label');
+  const fill = document.getElementById('rage-bar-fill');
+  const pwr = state.superpower || 'strength';
+  if (cont) {
+    if (cont.dataset.power !== pwr) cont.dataset.power = pwr;
+    cont.classList.toggle('exhausted', pwr !== 'strength' && !!state.powerExhausted);
+  }
+  if (pwr === 'flight') {
+    if (lbl) {
+      lbl.innerText = state.powerExhausted
+        ? '🦅 RECHARGING…'
+        : (state.isPlayerFlying ? '🦅 FLYING [SHIFT: LAND]' : '🦅 FLIGHT [SHIFT / 2×SPACE]');
+    }
+    if (fill) fill.style.width = `${Math.max(0, Math.min(100, state.powerEnergy))}%`;
+  } else if (pwr === 'speed') {
+    if (lbl) {
+      lbl.innerText = state.powerExhausted
+        ? '⚡ RECHARGING…'
+        : (state.isFlashSpeeding ? '⚡ FLASH SPEED!' : '⚡ SPEED [HOLD SHIFT]');
+    }
+    if (fill) fill.style.width = `${Math.max(0, Math.min(100, state.powerEnergy))}%`;
+  } else {
+    if (lbl) lbl.innerText = state.isBerserk ? '🍁 HOCKEY BERSERK!' : '🍁 BERSERK RAGE';
+    if (fill) fill.style.width = `${Math.max(0, Math.min(100, state.rage))}%`;
+  }
 }
 
 // ============================================================================
@@ -10351,9 +10485,10 @@ function updateArmsRig(dt) {
   const brassOn = state.activeAttack === ATTACKS.HOOK;
   rightArm.userData.brass.visible = brassOn;
   leftArm.userData.brass.visible = brassOn;
-  const ventHex = state.isBerserk ? 0xff3b30 : 0x38bdf8;
-  if (rightArm.userData.energyVentMat) rightArm.userData.energyVentMat.color.setHex(ventHex);
-  if (leftArm.userData.energyVentMat) leftArm.userData.energyVentMat.color.setHex(ventHex);
+  const skinVisor = (window.FOD_CUSTOM_SKIN && window.FOD_CUSTOM_SKIN.visor) || '#38bdf8';
+  const ventCol = state.isBerserk ? '#ff3b30' : (state.isFlashSpeeding ? '#facc15' : (state.isPlayerFlying ? '#38bdf8' : skinVisor));
+  if (rightArm.userData.energyVentMat) rightArm.userData.energyVentMat.color.set(ventCol);
+  if (leftArm.userData.energyVentMat) leftArm.userData.energyVentMat.color.set(ventCol);
 
   const prog = state.isAttacking ? clamp01(state.attackProgress) : 0;
   const anim = state.currentAnimType;
@@ -10397,10 +10532,16 @@ function updateArmsRig(dt) {
   // Idle guard: hands up, slight sprint pump (zero alloc)
   const R = copyPose(_armR, GUARD);
   const L = mirrorInto(_armL, GUARD);
-  if (sprinting && player.bobTimer > 0.05) {
-    const pump = Math.sin(player.bobTimer * 0.5) * 0.07;
-    R.y -= 0.05; R.z += pump; R.rx -= 0.2;
-    L.y -= 0.05; L.z -= pump; L.rx -= 0.2;
+  if (state.isPlayerFlying && !state.isAttacking) {
+    // Aerodynamic Superman twin-fist flight posture!
+    const soar = Math.sin(vm.time * 3.2) * 0.012;
+    R.x = 0.14; R.y = -0.17 + soar; R.z = -0.22; R.rx = 0.42; R.ry = 0.08; R.rz = -0.14;
+    L.x = -0.14; L.y = -0.17 + soar; L.z = -0.22; L.rx = 0.42; L.ry = -0.08; L.rz = 0.14;
+  } else if (sprinting && player.bobTimer > 0.05) {
+    const amp = state.isFlashSpeeding ? 0.125 : 0.07;
+    const pump = Math.sin(player.bobTimer * 0.5) * amp;
+    R.y -= 0.05; R.z += pump; R.rx -= (state.isFlashSpeeding ? 0.30 : 0.20);
+    L.y -= 0.05; L.z -= pump; L.rx -= (state.isFlashSpeeding ? 0.30 : 0.20);
   }
 
   if (state.isAttacking) {
@@ -10592,8 +10733,10 @@ function updateNeighborhood() {
     name = "TORONTO HARBOUR FERRY";
   } else if (state.onTaxi && taxiController.toDest) {
     name = "BECK TAXI → " + taxiController.toDest.name.toUpperCase();
-  } else if (p.y > 50) {
+  } else if (isOnCnObservationDeck(p.x, p.y, p.z)) {
     name = p.y > 345.5 ? "CN TOWER • 348m 360° LOOKOUT" : "CN TOWER • 342m GLASS FLOOR";
+  } else if (state.isPlayerFlying) {
+    name = `TORONTO SKYLINE • FLIGHT (${Math.max(1, Math.round(p.y - EYE_HEIGHT))}m)`;
   } else if (p.z > 950 || (city.isInsideCentreIsland && city.isInsideCentreIsland(p.x, p.z))) {
     if (p.z > 1370) name = "CENTRE ISLAND BEACH & LAKE ONTARIO";
     else if (p.x > 215 && p.z > 1130 && p.z < 1330) {
@@ -10866,8 +11009,11 @@ function animate(now) {
     if (hc.towerDistEl) {
       const towerDist = Math.round(Math.hypot(player.pos.x - city.landmarks.cnTower[0], player.pos.z - city.landmarks.cnTower[1]));
       let nextTowerText, nextTowerCol;
-      if (player.pos.y > 50) {
+      if (isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z)) {
         nextTowerText = player.pos.y > 345.5 ? '348m LOOKOUT' : '342m GLASS FLR';
+        nextTowerCol = '#38bdf8';
+      } else if (state.isPlayerFlying) {
+        nextTowerText = `ALT ${Math.max(1, Math.round(player.pos.y - EYE_HEIGHT))}m`;
         nextTowerCol = '#38bdf8';
       } else if (city.isInsidePeaceZone(player.pos.x, player.pos.z)) {
         nextTowerText = 'INSIDE';
@@ -10971,8 +11117,10 @@ function animate(now) {
   }
   if (!state.telescopeActive) {
     const boostFov = (state.isBerserk ? 6 : 0)
-      + (state.peamealBoostTimer > 0 ? 4 : 0);
-    const targetFov = Math.min(92, BASE_FOV + boostFov) - state.camPunch * 2.5;
+      + (state.peamealBoostTimer > 0 ? 4 : 0)
+      + (state.isPlayerFlying ? 8 : 0)
+      + (state.isFlashSpeeding ? 12 : 0);
+    const targetFov = Math.min(94, BASE_FOV + boostFov) - state.camPunch * 2.5;
     if (Math.abs(camera.fov - targetFov) > 0.01) {
       camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-dt * 10));
       projChanged = true;
@@ -11037,11 +11185,12 @@ function updatePlayer(dt) {
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
 
-  // Inertial camera roll when strafing
+  // Inertial camera roll when strafing (deeper aerodynamic jet-banking while flying!)
+  const bankAmt = state.isPlayerFlying ? 0.068 : (state.isFlashSpeeding ? 0.042 : 0.025);
   let rollTarget = 0;
-  if (keys['KeyA']) rollTarget = 0.025;
-  if (keys['KeyD']) rollTarget = -0.025;
-  camera.rotation.z += (rollTarget - camera.rotation.z) * 0.1;
+  if (keys['KeyA']) rollTarget = bankAmt;
+  if (keys['KeyD']) rollTarget = -bankAmt;
+  camera.rotation.z += (rollTarget - camera.rotation.z) * 0.12;
 
   // Movement input: Support W/S/A/D and Arrow keys by e.code (zero alloc)
   const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
@@ -11089,18 +11238,91 @@ function updatePlayer(dt) {
     state.peamealBoostTimer = Math.max(0, state.peamealBoostTimer - dt);
   }
 
-  // Always-run across Toronto (holding W/A/S/D always runs smoothly at full speed!)
-  const peamealMult = (state.peamealBoostTimer > 0) ? 1.40 : (state.isBerserk ? 1.15 : 1.0);
-  const curSpeed = player.speed * peamealMult;
+  // ---------------- SUPERPOWER ENERGY, SKY FLIGHT & FLASH SPEED ----------------
+  const curPower = state.superpower || 'strength';
+  const shiftHeld = !!(keys['ShiftLeft'] || keys['ShiftRight']);
 
-  // Jump
-  if (keys['Space'] && player.isGrounded) {
-    player.velocity.y = player.jumpStrength;
-    player.isGrounded = false;
+  // FLASH SPEED: Hold SHIFT to sprint at 2.85x blistering speed until Energy runs out!
+  if (curPower === 'speed') {
+    const wantFlash = shiftHeld && !state.powerExhausted && state.powerEnergy > 0;
+    if (wantFlash !== state.isFlashSpeeding) {
+      state.isFlashSpeeding = wantFlash;
+      syncPowerFxOverlay();
+    }
+    if (state.isFlashSpeeding) {
+      state.powerEnergy = Math.max(0, state.powerEnergy - (isMoving ? 22.0 : 9.0) * dt);
+      if (isMoving) {
+        state._speedSparkAcc = (state._speedSparkAcc || 0) + dt;
+        if (state._speedSparkAcc >= 0.085) {
+          state._speedSparkAcc = 0;
+          spawnDebris(player.pos.x, player.pos.y - EYE_HEIGHT + 0.18, player.pos.z, 0xfacc15, 2, 4);
+        }
+      }
+      if (state.powerEnergy <= 0) {
+        state.powerEnergy = 0;
+        state.powerExhausted = true;
+        state.isFlashSpeeding = false;
+        syncPowerFxOverlay();
+        showAnnouncement('⚡ SPEED ENERGY DEPLETED — RECHARGING!', 1300);
+      }
+      updateRageBar();
+    } else if (state.powerEnergy < 100) {
+      state.powerEnergy = Math.min(100, state.powerEnergy + 27.0 * dt);
+      if (state.powerExhausted && state.powerEnergy >= 22) state.powerExhausted = false;
+      updateRageBar();
+    }
+  } else if (state.isFlashSpeeding) {
+    state.isFlashSpeeding = false;
+    syncPowerFxOverlay();
   }
 
-  // Gravity
-  player.velocity.y -= 24.0 * dt;
+  // SKY FLIGHT: Full 3D Superhero Flight across Downtown Toronto (drains Energy while airborne!)
+  if (curPower === 'flight') {
+    if (state.isPlayerFlying) {
+      const climbInput = (keys['Space'] ? 1 : 0) - ((keys['KeyC'] || keys['ControlLeft']) ? 1 : 0);
+      const activeThrust = isMoving || climbInput !== 0;
+      state.powerEnergy = Math.max(0, state.powerEnergy - (activeThrust ? 14.0 : 7.5) * dt);
+      if (state.powerEnergy <= 0) {
+        state.powerEnergy = 0;
+        state.powerExhausted = true;
+        state.isPlayerFlying = false;
+        syncPowerFxOverlay();
+        showAnnouncement('🦅 FLIGHT ENERGY DEPLETED — GLIDING DOWN TO RECHARGE!', 1600);
+      }
+      updateRageBar();
+    } else if (state.powerEnergy < 100) {
+      const regenRate = player.isGrounded ? 24.0 : 7.0;
+      state.powerEnergy = Math.min(100, state.powerEnergy + regenRate * dt);
+      if (state.powerExhausted && state.powerEnergy >= 22) state.powerExhausted = false;
+      updateRageBar();
+    }
+  }
+
+  // Always-run across Toronto (boosted to 2.85x in Flash Speed, 2.15x 3D airspeed in Sky Flight!)
+  const peamealMult = (state.peamealBoostTimer > 0) ? 1.40 : (state.isBerserk ? 1.15 : 1.0);
+  const speedPowerMult = state.isFlashSpeeding ? 2.85 : (state.isPlayerFlying ? 2.15 : 1.0);
+  const curSpeed = player.speed * peamealMult * speedPowerMult;
+
+  if (state.isPlayerFlying) {
+    // 3D Superhero Flight: pitch steers climb/dive when pressing W/S, plus Space to ascend & C to descend!
+    const fwdInput = ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+    const climbKey = ((keys['Space']) ? 1 : 0) - ((keys['KeyC'] || keys['ControlLeft']) ? 1 : 0);
+    const pitchLift = fwdInput * Math.sin(player.pitch) * curSpeed;
+    const targetVy = pitchLift + climbKey * 11.5;
+    player.velocity.y += (targetVy - player.velocity.y) * Math.min(1, dt * 8.5);
+    player.isGrounded = false;
+  } else {
+    // Jump (1.28x athletic leap while Flash Speed is active!)
+    if (keys['Space'] && player.isGrounded) {
+      player.velocity.y = player.jumpStrength * (state.isFlashSpeeding ? 1.28 : 1.0);
+      player.isGrounded = false;
+    }
+    // Gravity (aerodynamic terminal velocity cushion when gliding down from Sky Flight!)
+    player.velocity.y -= 24.0 * dt;
+    if (curPower === 'flight' && !state.pendingSlamImpact && player.velocity.y < -13.5) {
+      player.velocity.y = -13.5;
+    }
+  }
 
   player.velocity.x = moveDir.x * curSpeed;
   player.velocity.z = moveDir.z * curSpeed;
@@ -11117,28 +11339,38 @@ function updatePlayer(dt) {
   }
 
   // Seamless walk-in boarding when stepping across the platform edge into the open TTC subway train!
-  if (checkAutoBoardSubway()) {
+  if (!state.isPlayerFlying && checkAutoBoardSubway()) {
     return;
   }
 
-  // Vertical position clamping for Ground or Observation Deck (2 floors + stairs)
+  // Vertical position clamping for Ground, Sky Flight Ceiling (165m), or CN Tower Observation Deck
   let floorY = 0;
-  if (islands && islands.isInsideIslands(player.pos.x, player.pos.z)) {
+  if (isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z)) {
+    floorY = getDeckFloorY(player.pos.x, player.pos.z, player.pos.y);
+  } else if (islands && islands.isInsideIslands(player.pos.x, player.pos.z)) {
     floorY = islands.floorAt(player.pos.x, player.pos.z, player.pos.y);
   } else if (city && city.floorAt) {
     floorY = city.floorAt(player.pos.x, player.pos.z, player.pos.y);
-  } else if (player.pos.y > 50) {
-    floorY = getDeckFloorY(player.pos.x, player.pos.z, player.pos.y);
   }
   const minPlayerY = floorY + 1.7;
 
   player.pos.y += player.velocity.y * dt;
-  const onSubwayStair = !!(city && city.subway && city.subway.getStairInfo && city.subway.getStairInfo(player.pos.x, player.pos.z));
+  if (state.isPlayerFlying && !isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z) && player.pos.y > 165.0) {
+    player.pos.y = 165.0;
+    if (player.velocity.y > 0) player.velocity.y = 0;
+  }
+  const onSubwayStair = !state.isPlayerFlying && !!(city && city.subway && city.subway.getStairInfo && city.subway.getStairInfo(player.pos.x, player.pos.z));
   if (player.pos.y <= minPlayerY) {
     player.pos.y = minPlayerY;
     player.velocity.y = 0;
     player.isGrounded = true;
-  } else if (player.isGrounded && (player.pos.y - minPlayerY < 0.65 || onSubwayStair) && !keys['Space']) {
+    if (state.isPlayerFlying && !keys['Space'] && player.pitch < -0.12) {
+      // Touching down onto the street while pitching downward lands cleanly!
+      state.isPlayerFlying = false;
+      syncPowerFxOverlay();
+      updateRageBar();
+    }
+  } else if (!state.isPlayerFlying && player.isGrounded && (player.pos.y - minPlayerY < 0.65 || onSubwayStair) && !keys['Space']) {
     player.pos.y = minPlayerY;
     player.velocity.y = 0;
   }
@@ -11178,7 +11410,7 @@ function updatePlayer(dt) {
   }
 
   if (isMoving && player.isGrounded) {
-    player.bobTimer += dt * 14;
+    player.bobTimer += dt * (state.isFlashSpeeding ? 28 : 14);
   } else {
     player.bobTimer *= 0.8;
   }
@@ -11217,7 +11449,7 @@ function updatePlayer(dt) {
 
 function canMoveTo(x, z) {
   const pY = player.pos.y;
-  if (pY > 50) {
+  if (isOnCnObservationDeck(x, pY, z)) {
     if (!city || !city.landmarks || !city.landmarks.cnTower) return true;
     const cx = city.landmarks.cnTower[0];
     const cz = city.landmarks.cnTower[1];
@@ -11252,7 +11484,8 @@ function canMoveTo(x, z) {
   }
 
   if (city) {
-    if (!city.canMoveTo(x, z, 0.78, pY)) return false;
+    const feetAlt = Math.max(0, pY - EYE_HEIGHT);
+    if (!city.canMoveTo(x, z, 0.78, feetAlt)) return false;
   } else {
     if (Math.abs(x) > 38 || Math.abs(z) > 38) return false;
 
@@ -11284,7 +11517,7 @@ function canMoveTo(x, z) {
     const ePos = e.rig ? e.rig.root.position : (e.sprite ? e.sprite.position : null);
     if (!ePos) continue;
 
-    if (pY > 50) continue;
+    if (isOnCnObservationDeck(x, pY, z)) continue;
     if (Math.abs(playerFeetY - ePos.y) > 2.2) continue;
     const minFighterDist = (e.kind === 'civilian') ? 0.98 : 1.35;
     const dx = x - ePos.x;
@@ -12273,8 +12506,9 @@ function updateEnemies(dt) {
       minDist = distToPlayer;
     }
 
-    const isDifferentFloor = (enemy.isDeckEnemy && Math.abs(tpos.y - ePos.y) > 2.5) ||
-      (!enemy.isDeckEnemy && tpos.y > 50);
+    const tgtOnDeck = isOnCnObservationDeck(tpos.x, tpos.y, tpos.z);
+    const isDifferentFloor = (enemy.isDeckEnemy && (!tgtOnDeck || Math.abs(tpos.y - ePos.y) > 2.5)) ||
+      (!enemy.isDeckEnemy && (tgtOnDeck || (tpos.y - ePos.y) > 32));
 
     ensureNpcPersona(enemy, idx);
 
@@ -14179,13 +14413,16 @@ function updateCombatTimers(dt) {
     createMeteorShockwave(player.pos.x, player.pos.z, player.pos.y - EYE_HEIGHT);
     spawnDebris(player.pos.x, player.pos.y - EYE_HEIGHT + 0.5, player.pos.z, 0xffaa00, 40, 11);
 
+    const slamPwrMult = state.isBerserk ? 2.5 : ((state.superpower || 'strength') === 'strength' ? 1.30 : 0.90);
     for (let i = 0; i < enemies.length; i++) {
       const enemy = enemies[i];
-      if (enemy.isDead) continue;
-      const dist = enemy.sprite.position.distanceTo(player.pos);
+      if (enemy.isDead || enemy.isKnockedOut || enemy.kind === 'hero') continue;
+      const ePos = enemy.rig ? enemy.rig.root.position : (enemy.sprite ? enemy.sprite.position : null);
+      if (!ePos) continue;
+      const dist = ePos.distanceTo(player.pos);
       if (dist <= atk.range) {
-        const dmg = state.isBerserk ? atk.damage * 2.5 : atk.damage;
-        hitEnemy(enemy, dmg, atk.knockback * 1.6, 'slam');
+        const dmg = Math.round(atk.damage * slamPwrMult);
+        hitEnemy(enemy, dmg, atk.knockback * 1.6 * ((state.superpower || 'strength') === 'strength' ? 1.25 : 0.95), 'slam');
       }
     }
 
@@ -14488,6 +14725,12 @@ function resetGame() {
   state.armor = 50;
   state.isDead = false;
   state.isUnderground = false;
+  state.isPlayerFlying = false;
+  state.isFlashSpeeding = false;
+  state.powerEnergy = 100;
+  state.powerExhausted = false;
+  syncPowerFxOverlay();
+  updateRageBar();
   state.pendingMeleeAttack = null;
   state.pendingMeleeTimer = 0;
   state.pendingSlamImpact = null;

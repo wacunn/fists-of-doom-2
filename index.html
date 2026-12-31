@@ -7,7 +7,7 @@
   <title>FISTS OF DOOM 2.0: TORONTO — DEFENDER OF THE 6IX</title>
   <link rel="manifest" href="static/manifest.json">
   <link rel="icon" type="image/png" href="static/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=35">
+  <link rel="stylesheet" href="styles.css?v=36">
   <!-- Three.js + Postprocessing + Tween.js for ultra-smooth dynamic combat -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- Bloom post-processing (same three.js r128 version, loaded as plain scripts) -->
@@ -280,6 +280,7 @@
 
     <!-- Screen Flash FX -->
     <div id="damage-flash"></div>
+    <div id="power-fx-overlay" aria-hidden="true"></div>
     <div id="berserk-overlay">
       <div class="berserk-canadian-header">
         <span class="berserk-maple">🍁</span> CANADIAN BERSERK: HOCKEY STICK RAGE <span class="berserk-maple">🍁</span>
@@ -292,8 +293,8 @@
     <div id="combat-banner">
       <div id="combo-title">COMBO</div>
       <div id="combo-count">x0</div>
-      <div id="rage-meter-container">
-        <div class="rage-label">BERSERK RAGE</div>
+      <div id="rage-meter-container" data-power="strength">
+        <div class="rage-label" id="rage-bar-label">🍁 BERSERK RAGE</div>
         <div class="rage-bar-bg">
           <div id="rage-bar-fill"></div>
         </div>
@@ -409,7 +410,8 @@
             <span class="rail-icon">🛡️</span>
             <span class="rail-tip">DIFFICULTY</span>
           </button>
-          <button type="button" class="rail-tab-btn" data-drawer-tab="multiplayer" title="Co-op Squad &amp; Multiplayer">
+          <button type="button" class="rail-tab-btn" data-drawer-tab="multiplayer"
+            title="Co-op Squad &amp; Multiplayer">
             <span class="rail-icon">🌐</span>
             <span class="rail-tip">SQUAD</span>
           </button>
@@ -421,7 +423,8 @@
             <span class="rail-icon">🕹️</span>
             <span class="rail-tip">CONTROLS</span>
           </button>
-          <button type="button" class="rail-tab-btn" data-drawer-tab="updates" id="rail-updates-btn" title="Version &amp; Game Updates">
+          <button type="button" class="rail-tab-btn" data-drawer-tab="updates" id="rail-updates-btn"
+            title="Version &amp; Game Updates">
             <span class="rail-icon">↻</span>
             <span class="rail-tip">UPDATES</span>
             <span class="rail-update-dot hidden" id="rail-update-dot"></span>
@@ -486,7 +489,8 @@
                     <input type="text" id="mp-server-input" placeholder="wss://broker.emqx.io:8084/mqtt">
                   </div>
                   <div class="mp-btn-group">
-                    <button id="mp-mode-btn" class="mp-mode-toggle-btn" type="button" title="Toggle Co-op vs PvP">🤝 SQUAD
+                    <button id="mp-mode-btn" class="mp-mode-toggle-btn" type="button" title="Toggle Co-op vs PvP">🤝
+                      SQUAD
                       CO-OP (NO FRIENDLY FIRE)</button>
                     <button id="mp-connect-btn" class="mp-btn" type="button">CONNECT / RECONNECT</button>
                   </div>
@@ -530,10 +534,12 @@
                   <h3>🕹️ HERO CONTROLS</h3>
                   <ul>
                     <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; Hero Run &amp; Strafe</li>
-                    <li><kbd>MOUSE</kbd> or <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> &mdash; Look &amp; Turn</li>
+                    <li><kbd>MOUSE</kbd> or <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> &mdash; Look &amp; Turn
+                    </li>
                     <li><kbd>LEFT CLICK</kbd> or <kbd>F</kbd> &mdash; Primary Punch</li>
                     <li><kbd>RIGHT CLICK</kbd> &mdash; Mighty Boot Kick</li>
                     <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> &mdash; Jab / Hook / Kick / Slam</li>
+                    <li><kbd>SHIFT</kbd> &mdash; <b>🦅 Sky Flight Takeoff / ⚡ Flash Speed</b></li>
                     <li><kbd>SPACE</kbd> + <kbd>ATTACK</kbd> &mdash; <b>💥 METEOR JUMP SLAM</b></li>
                     <li><kbd>E</kbd> &mdash; <b>🚕 Hail Beck Cab / Streetcar / Elevator</b></li>
                     <li><kbd>Y</kbd> Rally &bull; <kbd>T</kbd> Flare &bull; <kbd>V</kbd> AI Copilot</li>
@@ -545,15 +551,18 @@
                   <div class="crate-items-list">
                     <div class="crate-item">
                       <span class="item-badge green">🟢 Torontonians</span>
-                      <span class="item-desc">Rescue citizens from robots &amp; aliens! <b>DO NOT HIT</b> innocents!</span>
+                      <span class="item-desc">Rescue citizens from robots &amp; aliens! <b>DO NOT HIT</b>
+                        innocents!</span>
                     </div>
                     <div class="crate-item">
                       <span class="item-badge cyan">🔵 10 Flying Hero Allies</span>
-                      <span class="item-desc">Caped Defenders fight beside you &amp; swap 1-for-1 with Co-op friends!</span>
+                      <span class="item-desc">Caped Defenders fight beside you &amp; swap 1-for-1 with Co-op
+                        friends!</span>
                     </div>
                     <div class="crate-item">
                       <span class="item-badge red">🔴 Rogue Robots &amp; Bosses</span>
-                      <span class="item-desc">Shatter Robot Shield Braces with Heavy Hooks <kbd>2</kbd> or Kicks <kbd>3</kbd>!</span>
+                      <span class="item-desc">Shatter Robot Shield Braces with Heavy Hooks <kbd>2</kbd> or Kicks
+                        <kbd>3</kbd>!</span>
                     </div>
                     <div class="crate-item">
                       <span class="item-badge purple">🟣 Alien Dropships</span>
@@ -569,7 +578,7 @@
               <div id="local-update-bar" class="local-update-bar">
                 <div class="upd-bar-main">
                   <div class="upd-bar-left">
-                    <span id="local-ver-badge" class="upd-ver-badge">v3.7.0</span>
+                    <span id="local-ver-badge" class="upd-ver-badge">v3.8.0</span>
                     <span id="local-update-msg" class="upd-msg">Game ready</span>
                   </div>
                   <div class="upd-bar-actions">
@@ -590,17 +599,58 @@
             <div class="brand-header steam-brand-header">
               <div class="steam-eyebrow-row">
                 <span class="brand-badge">TORONTO OPEN-WORLD SUPERHERO BRAWLER</span>
-                <span class="steam-edition-pill">v3.7 EDITION</span>
+                <span class="steam-edition-pill">v3.8 EDITION</span>
               </div>
               <h1 id="menu-title" class="hero-title steam-main-title">FISTS OF DOOM 2</h1>
-              <p id="menu-subtitle" class="hero-desc steam-main-subtitle">DEFEND THE 6IX &bull; FLYING HERO SQUAD &bull; STOP THE ROBOT &amp; ALIEN INVASION</p>
+              <p id="menu-subtitle" class="hero-desc steam-main-subtitle">DEFEND THE 6IX &bull; FLYING HERO SQUAD &bull;
+                STOP THE ROBOT &amp; ALIEN INVASION</p>
 
               <!-- Quick-Glance Clickable Status Chips (open matching left drawer tab!) -->
               <div class="steam-quick-chips">
-                <button type="button" class="steam-chip" data-open-drawer="difficulty" id="chip-difficulty">🛡️ MEDIUM CRISIS</button>
-                <button type="button" class="steam-chip" data-open-drawer="multiplayer" id="chip-squad">🤝 SOLO / CO-OP</button>
-                <button type="button" class="steam-chip" data-open-drawer="graphics" id="chip-graphics">⚡ GRAPHICS</button>
+                <button type="button" class="steam-chip" data-open-drawer="difficulty" id="chip-difficulty">🛡️ MEDIUM
+                  CRISIS</button>
+                <button type="button" class="steam-chip" data-open-drawer="multiplayer" id="chip-squad">🤝 SOLO /
+                  CO-OP</button>
+                <button type="button" class="steam-chip" data-open-drawer="graphics" id="chip-graphics">⚡
+                  GRAPHICS</button>
                 <button type="button" class="steam-chip" data-open-drawer="controls">🕹️ CONTROLS</button>
+              </div>
+            </div>
+
+            <!-- Choose Your Superpower Selector (Direct on Home Screen!) -->
+            <div class="steam-power-selector" role="radiogroup" aria-label="Choose Your Superpower">
+              <div class="steam-power-header">
+                <span class="steam-power-heading">⚡ CHOOSE YOUR SUPERPOWER</span>
+                <span class="steam-power-hint" id="steam-power-active-hint">SUPER PUNCHES + 🍁 HOCKEY STICK BERSERK
+                  RAGE</span>
+              </div>
+              <div class="steam-power-cards">
+                <button type="button" class="steam-power-card active" data-superpower="strength">
+                  <div class="spc-top">
+                    <span class="spc-icon">💥</span>
+                    <span class="spc-tag tag-strength">HOCKEY BERSERK</span>
+                  </div>
+                  <div class="spc-name">TITAN STRENGTH</div>
+                  <div class="spc-desc">Heavy punches + 3× Hockey Stick Rage</div>
+                </button>
+
+                <button type="button" class="steam-power-card" data-superpower="flight">
+                  <div class="spc-top">
+                    <span class="spc-icon">🦅</span>
+                    <span class="spc-tag tag-flight">SHIFT / 2×SPACE</span>
+                  </div>
+                  <div class="spc-name">SKY FLIGHT</div>
+                  <div class="spc-desc">Take off &amp; soar over Toronto (uses Energy)</div>
+                </button>
+
+                <button type="button" class="steam-power-card" data-superpower="speed">
+                  <div class="spc-top">
+                    <span class="spc-icon">⚡</span>
+                    <span class="spc-tag tag-speed">HOLD SHIFT</span>
+                  </div>
+                  <div class="spc-name">FLASH SPEED</div>
+                  <div class="spc-desc">Blistering sprint &amp; rapid punches (uses Energy)</div>
+                </button>
               </div>
             </div>
 
@@ -610,7 +660,8 @@
               <div class="arcade-lock-desc">Your Fists of Doom game bank is currently at <b>0:00</b>. Do active solid
                 writing in Gemini Tutor to unlock your next session!</div>
               <a id="arcade-open-tutor-link" href="http://localhost:8787" class="action-btn primary-btn"
-                style="display:inline-block;text-align:center;text-decoration:none;margin-top:10px">OPEN GEMINI TUTOR →</a>
+                style="display:inline-block;text-align:center;text-decoration:none;margin-top:10px">OPEN GEMINI TUTOR
+                →</a>
             </div>
 
             <!-- Streamlined Bottom PLAY Dock (Big PLAY Button + Mouse/Trackpad Selector + EXIT Button!) -->
@@ -622,15 +673,18 @@
                 </button>
 
                 <div class="steam-look-mode-pill" role="group" aria-label="Control Mode">
-                  <button type="button" id="mode-pill-mouse" class="look-pill-btn active" title="Standard PC Mouse Look (locks cursor, ESC releases)">
+                  <button type="button" id="mode-pill-mouse" class="look-pill-btn active"
+                    title="Standard PC Mouse Look (locks cursor, ESC releases)">
                     🖱️ MOUSE
                   </button>
-                  <button type="button" id="mode-pill-free" class="look-pill-btn" title="Laptop Trackpad / Pen Mode (never locks cursor, arrows or drag to look)">
+                  <button type="button" id="mode-pill-free" class="look-pill-btn"
+                    title="Laptop Trackpad / Pen Mode (never locks cursor, arrows or drag to look)">
                     💻 TRACKPAD
                   </button>
                 </div>
 
-                <button id="quit-game-btn" class="steam-dock-exit-btn" type="button" title="Exit Game &amp; Close Window">
+                <button id="quit-game-btn" class="steam-dock-exit-btn" type="button"
+                  title="Exit Game &amp; Close Window">
                   ✕ EXIT
                 </button>
               </div>
@@ -667,7 +721,8 @@
       <!-- ================================================================== -->
       <!-- FULL-SCREEN INTERACTIVE 3D HERO PAINTING STUDIO ("DRESSING ROOM")  -->
       <!-- ================================================================== -->
-      <div class="dressing-room-studio hidden" id="dressing-room-studio" role="dialog" aria-label="Hero Dressing Room Paint Studio">
+      <div class="dressing-room-studio hidden" id="dressing-room-studio" role="dialog"
+        aria-label="Hero Dressing Room Paint Studio">
         <!-- Studio Top Bar -->
         <header class="dr-topbar">
           <button type="button" id="dr-back-btn" class="dr-nav-btn">← BACK TO HOME</button>
@@ -677,7 +732,8 @@
           </div>
           <div class="dr-top-actions">
             <button type="button" id="dr-undo-btn" class="dr-tool-pill" title="Undo last paint stroke">↩ UNDO</button>
-            <button type="button" id="dr-reset-btn" class="dr-tool-pill" title="Reset current suit preset">🧼 CLEAR PAINT</button>
+            <button type="button" id="dr-reset-btn" class="dr-tool-pill" title="Reset current suit preset">🧼 CLEAR
+              PAINT</button>
             <button type="button" id="dr-save-btn" class="dr-save-cta">✓ SAVE &amp; EQUIP</button>
           </div>
         </header>
@@ -699,7 +755,8 @@
             </div>
 
             <div class="dr-stamp-row hidden" id="dr-stamp-row">
-              <button type="button" class="dr-stamp-btn active" data-dr-stamp="maple" title="Canadian Maple Leaf">🍁</button>
+              <button type="button" class="dr-stamp-btn active" data-dr-stamp="maple"
+                title="Canadian Maple Leaf">🍁</button>
               <button type="button" class="dr-stamp-btn" data-dr-stamp="bolt" title="Lightning Bolt">⚡</button>
               <button type="button" class="dr-stamp-btn" data-dr-stamp="star" title="Hero Star">★</button>
               <button type="button" class="dr-stamp-btn" data-dr-stamp="flame" title="Fire Crest">🔥</button>
@@ -708,18 +765,30 @@
 
             <div class="dr-section-label">2. PICK PAINT COLOR</div>
             <div class="dr-swatches" id="dr-swatches">
-              <button type="button" class="dr-swatch active" data-color="#dc2626" style="--sw:#dc2626" title="Crimson Red"></button>
-              <button type="button" class="dr-swatch" data-color="#38bdf8" style="--sw:#38bdf8" title="Electric Cyan"></button>
-              <button type="button" class="dr-swatch" data-color="#facc15" style="--sw:#facc15" title="Hero Gold"></button>
-              <button type="button" class="dr-swatch" data-color="#0f172a" style="--sw:#0f172a" title="Stealth Midnight"></button>
-              <button type="button" class="dr-swatch" data-color="#f8fafc" style="--sw:#f8fafc" title="Arctic White"></button>
-              <button type="button" class="dr-swatch" data-color="#2563eb" style="--sw:#2563eb" title="Cobalt Blue"></button>
-              <button type="button" class="dr-swatch" data-color="#9333ea" style="--sw:#9333ea" title="Cosmic Purple"></button>
-              <button type="button" class="dr-swatch" data-color="#22c55e" style="--sw:#22c55e" title="Emerald Surge"></button>
-              <button type="button" class="dr-swatch" data-color="#f97316" style="--sw:#f97316" title="Solar Orange"></button>
-              <button type="button" class="dr-swatch" data-color="#ec4899" style="--sw:#ec4899" title="Hyper Magenta"></button>
-              <button type="button" class="dr-swatch" data-color="#94a3b8" style="--sw:#94a3b8" title="Titanium Silver"></button>
-              <button type="button" class="dr-swatch" data-color="#14b8a6" style="--sw:#14b8a6" title="Cyber Teal"></button>
+              <button type="button" class="dr-swatch active" data-color="#dc2626" style="--sw:#dc2626"
+                title="Crimson Red"></button>
+              <button type="button" class="dr-swatch" data-color="#38bdf8" style="--sw:#38bdf8"
+                title="Electric Cyan"></button>
+              <button type="button" class="dr-swatch" data-color="#facc15" style="--sw:#facc15"
+                title="Hero Gold"></button>
+              <button type="button" class="dr-swatch" data-color="#0f172a" style="--sw:#0f172a"
+                title="Stealth Midnight"></button>
+              <button type="button" class="dr-swatch" data-color="#f8fafc" style="--sw:#f8fafc"
+                title="Arctic White"></button>
+              <button type="button" class="dr-swatch" data-color="#2563eb" style="--sw:#2563eb"
+                title="Cobalt Blue"></button>
+              <button type="button" class="dr-swatch" data-color="#9333ea" style="--sw:#9333ea"
+                title="Cosmic Purple"></button>
+              <button type="button" class="dr-swatch" data-color="#22c55e" style="--sw:#22c55e"
+                title="Emerald Surge"></button>
+              <button type="button" class="dr-swatch" data-color="#f97316" style="--sw:#f97316"
+                title="Solar Orange"></button>
+              <button type="button" class="dr-swatch" data-color="#ec4899" style="--sw:#ec4899"
+                title="Hyper Magenta"></button>
+              <button type="button" class="dr-swatch" data-color="#94a3b8" style="--sw:#94a3b8"
+                title="Titanium Silver"></button>
+              <button type="button" class="dr-swatch" data-color="#14b8a6" style="--sw:#14b8a6"
+                title="Cyber Teal"></button>
             </div>
             <label class="dr-custom-color-row">
               <span>CUSTOM COLOR WHEEL</span>
@@ -749,23 +818,34 @@
               <button type="button" class="dr-spin-btn" id="dr-view-back">CAPE (BACK)</button>
               <button type="button" class="dr-spin-btn" id="dr-turn-right">TURN RIGHT ▶</button>
             </div>
-            <div class="dr-paint-tip">💡 Drag right on your Hero to paint! Right-drag (or tap Turn buttons) to spin &amp; paint your cape!</div>
+            <div class="dr-paint-tip">💡 Drag right on your Hero to paint! Right-drag (or tap Turn buttons) to spin
+              &amp; paint your cape!</div>
           </div>
 
           <!-- Right Face, Hair & Quick Suit Fill Palette (Zero Race/Gender Labels — Pure Creative Freedom!) -->
           <aside class="dr-panel dr-right-parts">
             <div class="dr-section-label">4. FACE TONE</div>
             <div class="dr-tone-row" id="dr-skin-tones" role="group" aria-label="Face Tone">
-              <button type="button" class="dr-tone-dot" data-skin-tone="#3b2114" style="--tn:#3b2114" aria-label="Tone 1"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#522e1c" style="--tn:#522e1c" aria-label="Tone 2"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#6e4026" style="--tn:#6e4026" aria-label="Tone 3"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#8e5735" style="--tn:#8e5735" aria-label="Tone 4"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#ad7248" style="--tn:#ad7248" aria-label="Tone 5"></button>
-              <button type="button" class="dr-tone-dot active" data-skin-tone="#c68a5e" style="--tn:#c68a5e" aria-label="Tone 6"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#d9a176" style="--tn:#d9a176" aria-label="Tone 7"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#e8ba92" style="--tn:#e8ba92" aria-label="Tone 8"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#f3cfb3" style="--tn:#f3cfb3" aria-label="Tone 9"></button>
-              <button type="button" class="dr-tone-dot" data-skin-tone="#fae0cc" style="--tn:#fae0cc" aria-label="Tone 10"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#3b2114" style="--tn:#3b2114"
+                aria-label="Tone 1"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#522e1c" style="--tn:#522e1c"
+                aria-label="Tone 2"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#6e4026" style="--tn:#6e4026"
+                aria-label="Tone 3"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#8e5735" style="--tn:#8e5735"
+                aria-label="Tone 4"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#ad7248" style="--tn:#ad7248"
+                aria-label="Tone 5"></button>
+              <button type="button" class="dr-tone-dot active" data-skin-tone="#c68a5e" style="--tn:#c68a5e"
+                aria-label="Tone 6"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#d9a176" style="--tn:#d9a176"
+                aria-label="Tone 7"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#e8ba92" style="--tn:#e8ba92"
+                aria-label="Tone 8"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#f3cfb3" style="--tn:#f3cfb3"
+                aria-label="Tone 9"></button>
+              <button type="button" class="dr-tone-dot" data-skin-tone="#fae0cc" style="--tn:#fae0cc"
+                aria-label="Tone 10"></button>
             </div>
 
             <div class="dr-section-label">5. FACE SHAPE</div>
@@ -789,14 +869,22 @@
               <button type="button" class="dr-mini-chip" data-hair-style="bald">Shaved</button>
             </div>
             <div class="dr-tone-row dr-hair-tones" id="dr-hair-colors" role="group" aria-label="Hair Color">
-              <button type="button" class="dr-tone-dot active" data-hair-color="#141418" style="--tn:#141418" aria-label="Jet"></button>
-              <button type="button" class="dr-tone-dot" data-hair-color="#2c1a10" style="--tn:#2c1a10" aria-label="Espresso"></button>
-              <button type="button" class="dr-tone-dot" data-hair-color="#5c3317" style="--tn:#5c3317" aria-label="Chestnut"></button>
-              <button type="button" class="dr-tone-dot" data-hair-color="#9a3412" style="--tn:#9a3412" aria-label="Auburn"></button>
-              <button type="button" class="dr-tone-dot" data-hair-color="#d97706" style="--tn:#d97706" aria-label="Copper"></button>
-              <button type="button" class="dr-tone-dot" data-hair-color="#eab308" style="--tn:#eab308" aria-label="Blonde"></button>
-              <button type="button" class="dr-tone-dot" data-hair-color="#e2e8f0" style="--tn:#e2e8f0" aria-label="Silver"></button>
-              <button type="button" class="dr-tone-dot" data-hair-color="#06b6d4" style="--tn:#06b6d4" aria-label="Cyan"></button>
+              <button type="button" class="dr-tone-dot active" data-hair-color="#141418" style="--tn:#141418"
+                aria-label="Jet"></button>
+              <button type="button" class="dr-tone-dot" data-hair-color="#2c1a10" style="--tn:#2c1a10"
+                aria-label="Espresso"></button>
+              <button type="button" class="dr-tone-dot" data-hair-color="#5c3317" style="--tn:#5c3317"
+                aria-label="Chestnut"></button>
+              <button type="button" class="dr-tone-dot" data-hair-color="#9a3412" style="--tn:#9a3412"
+                aria-label="Auburn"></button>
+              <button type="button" class="dr-tone-dot" data-hair-color="#d97706" style="--tn:#d97706"
+                aria-label="Copper"></button>
+              <button type="button" class="dr-tone-dot" data-hair-color="#eab308" style="--tn:#eab308"
+                aria-label="Blonde"></button>
+              <button type="button" class="dr-tone-dot" data-hair-color="#e2e8f0" style="--tn:#e2e8f0"
+                aria-label="Silver"></button>
+              <button type="button" class="dr-tone-dot" data-hair-color="#06b6d4" style="--tn:#06b6d4"
+                aria-label="Cyan"></button>
             </div>
 
             <div class="dr-section-label">7. QUICK FILL SUIT PART</div>
@@ -818,7 +906,7 @@
 
   <script src="realism_v2.js?v=35"></script>
   <script src="toronto_map.js?v=14"></script>
-  <script src="city.js?v=36"></script>
+  <script src="city.js?v=37"></script>
   <script src="islands.js?v=29"></script>
   <script src="traffic.js?v=29"></script>
   <script src="multiplayer.js?v=16"></script>
@@ -826,8 +914,8 @@
   <script src="ai_copilot.js?v=15"></script>
   <script src="static/vendor/yuka.min.js?v=1"></script>
   <script src="npc_locomotion.js?v=2"></script>
-  <script src="game.js?v=41"></script>
-  <script src="hero_studio.js?v=4"></script>
+  <script src="game.js?v=42"></script>
+  <script src="hero_studio.js?v=5"></script>
 </body>
 
 </html>

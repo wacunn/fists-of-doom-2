@@ -1560,6 +1560,26 @@
       return [x, cz + (off < 0 ? -1 : 1) * (TRENCH_HALF_W + (margin || 1.0))];
     }
 
+    function isInCnTowerPod(x, z, y) {
+      return (y !== undefined && y > 315 && towerPolar(x, z).r <= 32);
+    }
+
+    function roofHeightAt(x, z, maxRoofY) {
+      const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
+      if (!list) return 0.0;
+      let best = 0.0;
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        if (s.type === 'circle' || !s.pts) continue;
+        const sh = (s.h !== undefined) ? s.h : 28.0;
+        if (sh <= 2.5 || sh > maxRoofY) continue;
+        const bb = s.bb;
+        if (x < bb[0] || x > bb[2] || z < bb[1] || z > bb[3]) continue;
+        if (pointInPoly(x, z, s.pts) && sh > best) best = sh;
+      }
+      return best;
+    }
+
     function floorAt(x, z, y) {
       if (typeof window !== 'undefined' && window.islands && window.islands.isInsideIslands && window.islands.isInsideIslands(x, z)) {
         return window.islands.floorAt(x, z, y);
@@ -1577,7 +1597,7 @@
       if (y !== undefined && y < -6.0) {
         return -14.0;
       }
-      if (y !== undefined && y > 50) {
+      if (isInCnTowerPod(x, z, y)) {
         const feetY = (y > 300 && (y - 340) % 6 > 1.0 && y % 1 > 0.4) ? (y - 1.7) : y;
         if (elevatorCab) {
           const dCab = Math.hypot(x - elevatorCab.position.x, z - elevatorCab.position.z);
@@ -1620,6 +1640,13 @@
         if (Math.abs(feetY - 354.0) < 3.2 || feetY >= 351.0) return 354.0;
         if (Math.abs(feetY - 348.0) < 3.2 || (feetY >= 345.0 && feetY < 351.0)) return 348.0;
         return 342.0;
+      }
+
+      // Skyscraper & Building Rooftop Support for Sky Flight Landing / Perching!
+      if (y !== undefined && y > 4.0) {
+        const feetAlt = y - 1.7;
+        const roofY = roofHeightAt(x, z, feetAlt + 1.8);
+        if (roofY > 2.5) return roofY;
       }
 
       // Ground Level & Sunken Rail Trench:
@@ -1709,7 +1736,7 @@
       if (typeof window !== 'undefined' && window.islands && window.islands.isInsideIslands && window.islands.isInsideIslands(x, z)) {
         return window.islands.canMoveTo(x, z, r, y);
       }
-      if (y !== undefined && y > 50) {
+      if (isInCnTowerPod(x, z, y)) {
         // Up in the pod: only the core and the outer glass/rail matter
         const d = towerPolar(x, z).r;
         if (y > 356) {
@@ -1744,7 +1771,7 @@
       // They must use the overpass bridges. (If explicitly falling/jumping into trench, y drops <= -2).
       const entityY = (y !== undefined) ? y : 0.0;
       if (entityY > -2.0) {
-        if (isInsideTrench(x, z) && !isOnBridge(x, z)) {
+        if (entityY <= 3.5 && isInsideTrench(x, z) && !isOnBridge(x, z)) {
           return false;
         }
         if (isHarbourWater(x, z, r)) {
@@ -1760,6 +1787,18 @@
             const s = list[i];
             if (s._q === q) continue;
             s._q = q;
+            if (entityY > 2.5) {
+              let solidTop = s.h;
+              if (solidTop === undefined) {
+                if (s.type === 'circle') {
+                  const dCn = Math.hypot(s.x - LM.cnTower[0], s.z - LM.cnTower[1]);
+                  solidTop = dCn < 3.0 ? 553.0 : (dCn < 16.0 ? 130.0 : (s.r <= 1.2 ? 7.5 : 18.0));
+                } else {
+                  solidTop = 28.0;
+                }
+              }
+              if (entityY >= solidTop - 0.15) continue;
+            }
             const bb = s.bb;
             if (x + r < bb[0] || x - r > bb[2] || z + r < bb[1] || z - r > bb[3]) continue;
             if (s.type === 'circle') {
@@ -21058,7 +21097,7 @@
     const startYaw = initialSpawn.yaw;
 
     function isInsidePeaceZone(x, z, y) {
-      if (y !== undefined && y > 50) return false; // Sky Showdown combat zone on CN Tower observation deck!
+      if (isInCnTowerPod(x, z, y)) return false; // Sky Showdown combat zone on CN Tower observation deck!
       const dx = x - peaceCenter[0];
       const dz = z - peaceCenter[1];
       return (dx * dx + dz * dz) <= (PEACE_RADIUS * PEACE_RADIUS);
@@ -23659,27 +23698,28 @@
       if (y !== undefined && y < -5) {
         return { place: 'TTC Line 1 Subway', heading, text: `TTC Line 1 Subway - ${heading}` };
       }
-      if (y !== undefined && y > 50) {
+      if (isInCnTowerPod(x, z, y)) {
         const deck = y > 345.5 ? 'CN Tower 348m Lookout' : 'CN Tower Glass Floor';
         return { place: deck, heading, text: `${deck} - ${heading}` };
       }
+      const skyTag = (y !== undefined && y > 18) ? ` (${Math.round(y)}m Sky)` : '';
       const { directStreet, directTrail, closestStreet } = getRoadAt(x, z, 75.0);
       if (directStreet) {
-        return { place: directStreet, heading, text: `${directStreet} - ${heading}` };
+        return { place: directStreet, heading, text: `${directStreet}${skyTag} - ${heading}` };
       }
       const park = getParkAt(x, z);
       if (park) {
-        return { place: park, heading, text: `${park} - ${heading}` };
+        return { place: park, heading, text: `${park}${skyTag} - ${heading}` };
       }
       if (directTrail) {
-        return { place: directTrail, heading, text: `${directTrail} - ${heading}` };
+        return { place: directTrail, heading, text: `${directTrail}${skyTag} - ${heading}` };
       }
       if (closestStreet) {
         const nearName = closestStreet.dEdge <= 18.0 ? closestStreet.name : `By ${closestStreet.name}`;
-        return { place: nearName, heading, text: `${nearName} - ${heading}` };
+        return { place: nearName, heading, text: `${nearName}${skyTag} - ${heading}` };
       }
       const district = getDistrictLabel(x, z);
-      return { place: district, heading, text: `${district} - ${heading}` };
+      return { place: district, heading, text: `${district}${skyTag} - ${heading}` };
     }
 
     // Flush atlas-batched signage meshes cleanly before returning

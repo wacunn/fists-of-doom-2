@@ -3174,7 +3174,174 @@ body.telescope-mode #crosshair-wrapper {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 14px;
+}
+
+/* Home Screen 3-Card Superpower Selector */
+.steam-power-selector {
+  margin-top: 14px;
+  background: rgba(14, 7, 12, 0.76);
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  border-radius: 14px;
+  padding: 11px 13px 12px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.steam-power-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  flex-wrap: wrap;
+}
+
+.steam-power-heading {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: #fde047;
+}
+
+.steam-power-hint {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #cbd5e1;
+}
+
+.steam-power-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.steam-power-card {
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(148, 163, 184, 0.24);
+  background: rgba(24, 16, 26, 0.82);
+  color: #e2e8f0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.steam-power-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(248, 250, 252, 0.55);
+}
+
+.steam-power-card[data-superpower="strength"].active {
+  background: linear-gradient(180deg, rgba(185, 28, 28, 0.48), rgba(69, 10, 16, 0.88));
+  border-color: #f87171;
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
+}
+
+.steam-power-card[data-superpower="flight"].active {
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.48), rgba(12, 34, 64, 0.88));
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.48);
+}
+
+.steam-power-card[data-superpower="speed"].active {
+  background: linear-gradient(180deg, rgba(202, 138, 4, 0.48), rgba(66, 32, 6, 0.88));
+  border-color: #facc15;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.48);
+}
+
+.spc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.spc-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.spc-tag {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tag-strength { background: rgba(239, 68, 68, 0.25); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.45); }
+.tag-flight   { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+.tag-speed    { background: rgba(250, 204, 21, 0.22); color: #fef08a; border: 1px solid rgba(250, 204, 21, 0.45); }
+
+.spc-name {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+.spc-desc {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: #cbd5e1;
+}
+
+/* Dynamic Superpower HUD Energy / Rage Meter & Screen Edge FX */
+#rage-meter-container[data-power="flight"] .rage-bar-bg {
+  border-color: rgba(56, 189, 248, 0.55);
+  width: 158px;
+}
+
+#rage-meter-container[data-power="flight"] #rage-bar-fill {
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #bae6fd);
+  box-shadow: 0 0 12px #38bdf8;
+}
+
+#rage-meter-container[data-power="speed"] .rage-bar-bg {
+  border-color: rgba(250, 204, 21, 0.55);
+  width: 158px;
+}
+
+#rage-meter-container[data-power="speed"] #rage-bar-fill {
+  background: linear-gradient(90deg, #d97706, #facc15, #fef08a);
+  box-shadow: 0 0 12px #facc15;
+}
+
+#rage-meter-container.exhausted #rage-bar-fill {
+  background: linear-gradient(90deg, #64748b, #94a3b8) !important;
+  box-shadow: none !important;
+}
+
+#power-fx-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+#power-fx-overlay.flight-active {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 50%, transparent 62%, rgba(56, 189, 248, 0.24) 100%);
+  box-shadow: inset 0 0 65px rgba(14, 165, 233, 0.36);
+}
+
+#power-fx-overlay.speed-active {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(250, 204, 21, 0.28) 100%);
+  box-shadow: inset 0 0 75px rgba(245, 158, 11, 0.42);
 }
 
 .steam-chip {
