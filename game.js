@@ -9104,6 +9104,12 @@ window.addEventListener('keydown', (e) => {
   // Secret Cheat Code: [Shift] + I teleports directly to the Mainland Ferry Dock (or toggles to Centre Island)
   if (e.shiftKey && (e.code === 'KeyI' || e.key === 'I' || e.key === 'i')) {
     e.preventDefault();
+    if (state.isPlayerFlying || state.isFlashSpeeding) {
+      state.isPlayerFlying = false;
+      state.isFlashSpeeding = false;
+      syncPowerFxOverlay();
+      updateRageBar();
+    }
     if (state.telescopeActive) exitTelescope();
     if (elevatorPanel.open) closeElevatorPanel();
     if (state.onFerry) state.onFerry = false;
@@ -9162,6 +9168,12 @@ window.addEventListener('keydown', (e) => {
   // Secret Cheat Code: [Shift] + T teleports directly to the street entrance of a randomly selected TTC Subway Station!
   if (e.shiftKey && (e.code === 'KeyT' || e.key === 'T' || e.key === 't')) {
     e.preventDefault();
+    if (state.isPlayerFlying || state.isFlashSpeeding) {
+      state.isPlayerFlying = false;
+      state.isFlashSpeeding = false;
+      syncPowerFxOverlay();
+      updateRageBar();
+    }
     teleportToRandomSubwayEntrance();
     return;
   }
@@ -9265,7 +9277,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.code.startsWith('Digit') && !e.shiftKey) {
+  if (e.code.startsWith('Digit') && (!e.shiftKey || (state.superpower || 'strength') !== 'strength' || e.code !== 'Digit1')) {
     const n = parseInt(e.code.slice(5), 10);
     if (n >= 1 && n <= 4) selectAttackSlot(n);
   }
@@ -9460,8 +9472,9 @@ function executeMeteorSlam() {
   state.attackProgress = 0;
   state.currentAnimType = 'slam';
 
-  // Rocket downward with immense slam velocity
-  player.velocity.y = -22.0;
+  // Rocket downward with immense slam velocity (faster supersonic dive from high Sky Flight!)
+  player.isGrounded = false;
+  player.velocity.y = Math.min(player.velocity.y, player.pos.y > 18 ? -36.0 : -22.0);
   audio.playPunch(2.4, true);
   if (window.multiplayer && window.multiplayer.broadcastAttack) {
     window.multiplayer.broadcastAttack('slam');
@@ -11220,11 +11233,17 @@ function updatePlayer(dt) {
     }
   }
 
-  if (!state.onSubway) {
+  if (!state.onSubway && !state.isPlayerFlying) {
     checkAutoBoardSubway();
   }
 
   if (state.inElevator || state.onFerry || state.onPlane || state.onStreetcar || state.onSubway || state.onTaxi) {
+    if (state.isPlayerFlying || state.isFlashSpeeding) {
+      state.isPlayerFlying = false;
+      state.isFlashSpeeding = false;
+      syncPowerFxOverlay();
+      updateRageBar();
+    }
     if (state.onPlane) {
       camera.rotation.z += (porterFlightController.roll * 0.45 - camera.rotation.z) * 0.15;
     }
@@ -14419,8 +14438,13 @@ function updateCombatTimers(dt) {
       if (enemy.isDead || enemy.isKnockedOut || enemy.kind === 'hero') continue;
       const ePos = enemy.rig ? enemy.rig.root.position : (enemy.sprite ? enemy.sprite.position : null);
       if (!ePos) continue;
-      const dist = ePos.distanceTo(player.pos);
-      if (dist <= atk.range) {
+      const distH = Math.hypot(ePos.x - player.pos.x, ePos.z - player.pos.z);
+      const distV = Math.abs(ePos.y - (player.pos.y - EYE_HEIGHT));
+      if (distH <= atk.range && distV <= 3.8) {
+        if (enemy.kind === 'civilian') {
+          shoveCivilianAside(enemy, player.pos);
+          continue;
+        }
         const dmg = Math.round(atk.damage * slamPwrMult);
         hitEnemy(enemy, dmg, atk.knockback * 1.6 * ((state.superpower || 'strength') === 'strength' ? 1.25 : 0.95), 'slam');
       }

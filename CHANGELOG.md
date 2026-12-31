@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.8.1 — Superpower Edge-Case Polish (Mid-Flight Dive-Slam Civilian Protection, Flash-Speed Weapon Hotkeys & Island Canopy Flight)
+- **Supersonic Aerial Dive-Slam & Civilian Protection (`game.js`):**
+  - Fixed a same-frame `isGrounded` race in `executeMeteorSlam()` so mid-flight **Meteor Dive-Slams** never detonate early in mid-air, boosted high-altitude dive speed (`-36 m/s` above `18m`), switched shockwave detection to true horizontal impact radius (`8.5m`), and protected innocent Toronto civilians within the landing shockwave (harmlessly nudging bystanders aside while dealing full `234–338` shockwave damage to enemies).
+- **Weapon Switching `1–4` While Holding `SHIFT` in Flash Speed (`game.js`):**
+  - Allowed `1 / 2 / 3 / 4` attack slot hotkeys (`Jab / Hook / Kick / Slam`) while `SHIFT` is held down during **Flash Speed** sprinting (preserving `Shift + 1` Canadian Berserk cheat exclusively for **Titan Strength**).
+- **Clean Vehicle / Teleport Flight Disengage & Centre Island Canopy Flight (`game.js`, `islands.js`):**
+  - Automatically disengages active Sky Flight / Flash Speed when boarding any vehicle (TTC Subway, Streetcar, Beck Taxi, Ferry, Porter Plane, CN Tower Elevator) or teleporting (`Shift+I` / `Shift+T`), prevents flying over subway stations from auto-boarding underground platforms, and lets **Sky Flight** soar cleanly above Toronto Islands tree canopies (`>9m`) and pavilions (`>16m`).
+
 ## 3.8.0 — Choose Your Superpower on the Home Screen (Titan Strength, Sky Flight & Flash Speed + Energy System)
 - **Home Screen Superpower Selector & Live 3D Hero Pedestal Previews (`index.html`, `styles.css`, `hero_studio.js`):**
   - Added a 3-card **⚡ CHOOSE YOUR SUPERPOWER** selector directly on the Steam Home Screen (`💥 TITAN STRENGTH`, `🦅 SKY FLIGHT`, `⚡ FLASH SPEED`), persisted to `localStorage` (`fod2_superpower_v1`) while keeping both `✕ EXIT` buttons and `🎨 DRESSING ROOM` cleanly visible at `1280×720`.

@@ -6113,15 +6113,16 @@
 
     function canMoveTo(x, z, radius, y) {
       const r = radius || 0.4;
-      if (y !== undefined && y > 18.0) {
+      const altY = (y !== undefined) ? y : 0.0;
+      if (altY > 18.0 && altY <= 29.5) {
         const dLh = Math.hypot(x - (-480), z - Z(320));
         if (dLh <= 4.0) return dLh >= 2.2 && dLh <= 3.85;
       }
       if (getIslandBridgeAt(x, z)) return true;
-      if (pierAt(x, z)) return !blocked(x, z, r);
-      if (blocked(x, z, r)) return false;
-      if (trunkBlocked(x, z, r)) return false;
-      return fastLandField(x, z) > 0.9; // Shoreline and open water block walking
+      if (pierAt(x, z)) return altY > 16.0 || !blocked(x, z, r);
+      if (altY <= 16.0 && blocked(x, z, r)) return false;
+      if (altY <= 9.0 && trunkBlocked(x, z, r)) return false;
+      return fastLandField(x, z) > 0.9; // Keep over island land footprint so gliding down always lands on dry turf
     }
 
     function floorAt(x, z, y) {
