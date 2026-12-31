@@ -11445,6 +11445,7 @@ function steerMoveGround(ePos, desiredAng, spd, dt, opts) {
 
 // Release any bench/POI reservation & restore standing rig heights cleanly!
 function releaseNpcPoi(npc) {
+  if (npc && window.NPCLocomotion) window.NPCLocomotion.breakWalkingPair(npc);
   const prevPoi = npc ? npc.bdiTargetPoi : null;
   if (prevPoi && prevPoi.occupiedBy === npc) {
     prevPoi.occupiedBy = null;
@@ -11494,11 +11495,20 @@ function assignSidewalkRouteTo(npc, fromX, fromZ, toX, toZ) {
   npc.bdiRouteIdx = 0;
   npc.bdiPrevWpX = fromX;
   npc.bdiPrevWpZ = fromZ;
+  if (window.NPCLocomotion) window.NPCLocomotion.markRouteDirty(npc);
 }
 
-// Multi-corner sidewalk route follower with personal lateral lane offset & polite crosswalk traffic check!
-// Returns { arrived: boolean, waitingCrosswalk: boolean, movedAng: number|null }
-function stepAlongSidewalkRoute(npc, ePos, spd, dt, idx, nowMs, allowRoad) {
+// Multi-corner sidewalk route follower powered by Yuka.js wide-corridor splines, Reynolds Wander, predictive TTC & human micro-life!
+function stepAlongSidewalkRoute(npc, ePos, spd, dt, idx, nowMs, allowRoad, extraOpts) {
+  if (window.NPCLocomotion) {
+    const res = window.NPCLocomotion.stepCorridorRoute(npc, ePos, spd, dt, idx, nowMs, {
+      allowRoad: !!allowRoad,
+      isPanic: !!(extraOpts && extraOpts.isPanic),
+      humanLife: !!(extraOpts && extraOpts.humanLife)
+    });
+    if (res.arrived) npc.bdiRouteIdx = npc.bdiRoute ? npc.bdiRoute.length : 0;
+    return res;
+  }
   if (!npc.bdiRoute || npc.bdiRouteIdx >= npc.bdiRoute.length) {
     return { arrived: true, waitingCrosswalk: false, movedAng: null };
   }
@@ -11948,6 +11958,7 @@ function updateEnemies(dt) {
             releaseNpcPoi(e);
             e.bdiGoal = null;
             e.rig.root.position.set(rx, (city && city.floorAt) ? city.floorAt(rx, rz, 0) : 0, rz);
+            if (window.NPCLocomotion) window.NPCLocomotion.resetNpcMotion(e, e.rig.root.position);
             e._lastFloorX = undefined;
             spawnedThisTick++;
           }
@@ -12020,6 +12031,29 @@ function updateEnemies(dt) {
   }
 
   _sepNearEnemies.length = 0;
+  for (let pi = 0; pi < enemies.length; pi++) {
+    const pe = enemies[pi];
+    if (!pe || pe.isDead || pe.isKnockedOut || pe.isRemoteMirror || !pe.rig || !pe.rig.root) continue;
+    const pep = pe.rig.root.position;
+    if (Math.abs(pep.x - player.pos.x) <= 95 && Math.abs(pep.z - player.pos.z) <= 95) {
+      _sepNearEnemies.push(pe);
+      if (window.NPCLocomotion) window.NPCLocomotion.ensureVehicle(pe, pep, pi);
+    }
+  }
+  if (window.NPCLocomotion) {
+    window.NPCLocomotion.beginFrame({
+      city,
+      traffic: (typeof traffic !== 'undefined' ? traffic : null),
+      islands: (typeof islands !== 'undefined' ? islands : null),
+      player,
+      state,
+      netTargets: _netTargets,
+      nearEnemies: _sepNearEnemies,
+      eyeHeight: EYE_HEIGHT,
+      nowMs,
+      dt
+    });
+  }
   const fallbackTarget = _netTargets[0];
 
   for (let idx = 0; idx < enemies.length; idx++) {
@@ -12107,9 +12141,7 @@ function updateEnemies(dt) {
       continue;
     }
 
-    if (Math.abs(ePos.x - player.pos.x) <= 95 && Math.abs(ePos.z - player.pos.z) <= 95) {
-      _sepNearEnemies.push(enemy);
-    }
+    // (_sepNearEnemies pre-populated before loop for symmetric Yuka TTC & dyad awareness)
 
     // Apply knockback velocity
     if (Math.abs(enemy.vx) > 0.001 || Math.abs(enemy.vz) > 0.001) {
@@ -12459,6 +12491,20 @@ function updateEnemies(dt) {
               flyCurvedArcToward(guardX, guardZ, 17.5, 11.5);
               continue;
             }
+          } else if (gd > 2.2 && window.NPCLocomotion) {
+            // Craig Reynolds' Bodyguard InterposeBehavior on foot!
+            enemy.bdiAction = 'BODYGUARD_INTERPOSE';
+            const ir = window.NPCLocomotion.steerTacticalTarget(enemy, ePos, guardX, guardZ, heroMoveSpeed * 1.12, dt, idx, {
+              mode: 'interpose', entityA: foe, entityB: endangeredCiv
+            });
+            enemy.rig.root.rotation.y = ir.moved ? ir.yaw : toFoeAng;
+            moveNorm = 0.9;
+            updateHeroFlightPose(false, 0, false, 0);
+            enemy.walkPhase += dt * Math.max(2.0, ir.speed) * 3.6;
+            const ls = Math.sin(enemy.walkPhase) * 0.6;
+            enemy.rig.leftLegPivot.rotation.x = ls;
+            enemy.rig.rightLegPivot.rotation.x = -ls;
+            continue;
           }
         } else {
           enemy.bdiGoal = (meleeRank >= 2 || enemy.hp < enemy.maxHp * 0.30) ? 'AERIAL_OVERWATCH' : 'COORDINATED_COMBAT';
@@ -12892,7 +12938,9 @@ function updateEnemies(dt) {
           enemy.rig.root.rotation.y = st.movedAng;
           moveNorm = 0.65;
           if (fb < 0.15) {
-            enemy.walkPhase += dt * spd * 3.4;
+            if (window.NPCLocomotion) window.NPCLocomotion.updateNaturalGaze(enemy, ePos, st.movedAng, dt, idx, nowMs);
+            enemy.rig.torsoPivot.rotation.z = Math.max(-0.09, Math.min(0.09, -(st.yawRate || 0) * 0.045));
+            enemy.walkPhase += dt * Math.max(0.6, st.speed || spd) * 3.5;
             const ls = Math.sin(enemy.walkPhase) * 0.52;
             enemy.rig.leftLegPivot.rotation.x = ls;
             enemy.rig.rightLegPivot.rotation.x = -ls;
@@ -13096,7 +13144,7 @@ function updateEnemies(dt) {
         }
 
         const fleeSpd = (enemy.isEmergencyCitizen ? Math.max(3.9, enemy.speed * 1.48) : (enemy.speed * 1.45)) * (0.92 + (enemy.bdiPace || 1.0) * 0.14);
-        const st = stepAlongSidewalkRoute(enemy, ePos, fleeSpd, dt, idx, nowMs, threatDist < 12.0);
+        const st = stepAlongSidewalkRoute(enemy, ePos, fleeSpd, dt, idx, nowMs, threatDist < 12.0, { isPanic: true });
         if (st.movedAng !== null) {
           enemy.rig.root.rotation.y = st.movedAng;
         } else {
@@ -13331,11 +13379,12 @@ function updateEnemies(dt) {
         enemy.bdiRouteStuck = 0;
       }
 
-      // STEP ALONG SIDEWALK ROUTE WITH PERSONAL PACE & LANE OFFSET
-      const walkSpd = enemy.speed * 0.58 * (enemy.bdiPace || 1.0);
-      const st = stepAlongSidewalkRoute(enemy, ePos, walkSpd, dt, idx, nowMs, false);
+      // STEP ALONG YUKA WIDE CORRIDOR WITH REYNOLDS WANDER, PREDICTIVE TTC, WALKING PAIRS & HUMAN MICRO-LIFE!
+      const walkSpd = enemy.speed * 0.62 * (enemy.bdiPace || 1.0);
+      const st = stepAlongSidewalkRoute(enemy, ePos, walkSpd, dt, idx, nowMs, false, { humanLife: true });
       if (st.arrived) {
         enemy.bdiRouteStuck = 0;
+        enemy.rig.torsoPivot.rotation.z = 0;
         const pk = enemy.bdiTargetPoi ? enemy.bdiTargetPoi.kind : null;
         if (enemy.bdiTargetPoi && enemy.bdiTargetPoi.yaw !== undefined) {
           enemy.rig.root.rotation.y = enemy.bdiTargetPoi.yaw;
@@ -13356,36 +13405,80 @@ function updateEnemies(dt) {
           enemy.bdiGoal = null;
           enemy.bdiAction = null;
         }
+      } else if (st.microAction === 'SPECTATE_FIGHT') {
+        enemy.bdiAction = 'SPECTATE_FIGHT';
+        enemy.rig.torsoPivot.rotation.z = 0;
+        if (st.movedAng !== null) enemy.rig.root.rotation.y = st.movedAng;
+        enemy.rig.leftLegPivot.rotation.x = 0.05;
+        enemy.rig.rightLegPivot.rotation.x = -0.05;
+        enemy.rig.headPivot.rotation.x = -0.14;
+        // Half film the superhero fight on their phones, half point excitedly!
+        if (idx % 2 === 0) {
+          enemy.rig.leftArmPivot.rotation.set(-1.38, 0.28, 0.10);
+          enemy.rig.leftForearmPivot.rotation.set(-0.55, 0, 0);
+          enemy.rig.rightArmPivot.rotation.set(-1.38, -0.28, -0.10);
+          enemy.rig.rightForearmPivot.rotation.set(-0.55, 0, 0);
+        } else {
+          enemy.rig.rightArmPivot.rotation.set(-1.45 + Math.sin(nowMs * 0.008 + idx) * 0.15, 0, -0.15);
+          enemy.rig.rightForearmPivot.rotation.set(-0.2, 0, 0);
+          enemy.rig.leftArmPivot.rotation.set(-0.25, 0, 0.12);
+        }
+      } else if (st.microAction === 'PAUSE_CHECK_PHONE') {
+        enemy.bdiAction = 'PAUSE_CHECK_PHONE';
+        enemy.rig.torsoPivot.rotation.z = 0;
+        if (st.movedAng !== null) enemy.rig.root.rotation.y = st.movedAng;
+        const coastSpd = st.speed || 0;
+        enemy.walkPhase += dt * coastSpd * 4.2;
+        const coastSwing = Math.sin(enemy.walkPhase) * Math.min(0.28, coastSpd * 0.22);
+        enemy.rig.leftLegPivot.rotation.x = coastSwing;
+        enemy.rig.rightLegPivot.rotation.x = -coastSwing;
+        enemy.rig.headPivot.rotation.set(0.32, -0.12, 0);
+        enemy.rig.rightArmPivot.rotation.set(-1.02, -0.24, -0.10);
+        enemy.rig.rightForearmPivot.rotation.set(-0.98, 0, 0);
+        enemy.rig.leftArmPivot.rotation.set(-0.14, 0, 0.08);
       } else if (st.waitingCrosswalk) {
         enemy.bdiAction = 'WAIT_CROSSWALK';
-        enemy.rig.headPivot.rotation.y = Math.sin(nowMs * 0.0042 + idx) * 0.52;
+        enemy.rig.torsoPivot.rotation.z = 0;
+        enemy.rig.headPivot.rotation.y = Math.sin(nowMs * 0.0042 + idx) * 0.58;
         enemy.rig.leftLegPivot.rotation.x *= 0.82;
         enemy.rig.rightLegPivot.rotation.x *= 0.82;
         enemy.rig.leftArmPivot.rotation.set(0, 0, 0.08);
         enemy.rig.rightArmPivot.rotation.set(0, 0, -0.08);
       } else if (st.movedAng !== null) {
-        enemy.bdiAction = 'WALK_ROUTE';
+        enemy.bdiAction = (st.microAction === 'WALK_PAIR' || st.microAction === 'WALK_PAIR_LEADER')
+          ? 'WALK_PAIR'
+          : (st.microAction === 'SLOW_BROWSE' ? 'SLOW_BROWSE' : 'WALK_ROUTE');
         enemy.bdiRouteStuck = 0;
-        enemy.rig.headPivot.rotation.y = 0;
         enemy.rig.root.rotation.y = st.movedAng;
-        enemy.walkPhase += dt * walkSpd * 4.4;
-        const legSwing = Math.sin(enemy.walkPhase) * 0.46;
+        const realSpd = Math.max(0.25, st.speed || walkSpd);
+        enemy.walkPhase += dt * realSpd * 4.3;
+        const strideAmp = Math.min(0.50, Math.max(0.10, realSpd * 0.23));
+        const legSwing = Math.sin(enemy.walkPhase) * strideAmp;
         enemy.rig.leftLegPivot.rotation.x = legSwing;
-        enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.42);
+        enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.45);
         enemy.rig.rightLegPivot.rotation.x = -legSwing;
-        enemy.rig.rightCalfPivot.rotation.x = Math.max(0, legSwing * 0.42);
-        enemy.rig.leftArmPivot.rotation.set(-legSwing * 0.42, 0, 0.08);
-        enemy.rig.rightArmPivot.rotation.set(legSwing * 0.42, 0, -0.08);
+        enemy.rig.rightCalfPivot.rotation.x = Math.max(0, legSwing * 0.45);
+        enemy.rig.leftArmPivot.rotation.set(-legSwing * 0.44, 0, 0.08);
+        // Side-by-side walking companions gesture conversationally with one hand while strolling!
+        if (enemy.bdiAction === 'WALK_PAIR' && Math.sin(nowMs * 0.002 + idx) > 0.15) {
+          const gest = Math.sin(nowMs * 0.008 + idx) * 0.22;
+          enemy.rig.rightArmPivot.rotation.set(-0.78 + gest, -0.15, -0.12);
+          enemy.rig.rightForearmPivot.rotation.set(-0.55 + gest * 0.4, 0, 0);
+        } else {
+          enemy.rig.rightArmPivot.rotation.set(legSwing * 0.44, 0, -0.08);
+          enemy.rig.rightForearmPivot.rotation.set(-0.2, 0, 0);
+        }
         enemy.rig.leftForearmPivot.rotation.set(-0.2, 0, 0);
-        enemy.rig.rightForearmPivot.rotation.set(-0.2, 0, 0);
-        enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.02;
+        enemy.rig.torsoPivot.position.y = 0.98 + Math.abs(Math.sin(enemy.walkPhase * 2)) * 0.022;
+        // Subtle natural human lean into curved turns!
+        enemy.rig.torsoPivot.rotation.z = Math.max(-0.10, Math.min(0.10, -(st.yawRate || 0) * 0.055));
       } else {
         enemy.bdiAction = 'WALK_ROUTE';
+        enemy.rig.torsoPivot.rotation.z = 0;
         enemy.bdiRouteStuck = (enemy.bdiRouteStuck || 0) + dt;
-        if (enemy.bdiRouteStuck > 0.9) {
+        if (enemy.bdiRouteStuck > 1.1) {
           enemy.bdiRouteStuck = 0;
-          if (enemy.bdiRoute && enemy.bdiRouteIdx < enemy.bdiRoute.length - 1) enemy.bdiRouteIdx++;
-          else enemy.bdiGoal = null;
+          enemy.bdiGoal = null;
         }
       }
       continue;
@@ -13685,14 +13778,37 @@ function updateEnemies(dt) {
           enemy.bdiAction = 'ENGAGE_CLOSE';
         }
 
-        const movedAng = steerMoveGround(ePos, moveAng, spd, dt, {
-          radius: 0.46, lookahead: 1.5, forbidPeace: true, self: enemy
-        });
+        let movedAng = null;
+        let actualMoveSpd = spd;
+        if (window.NPCLocomotion) {
+          const usePursuit = (cType === 'player' && enemy.bdiAction === 'ENGAGE_CLOSE' && packSlot === 0 && cDist > 3.2);
+          const aimDist = (packSlot > 0 && slotValid && cDist < 10.0 && !wantKeepRange && enemy.enemyState !== 'reposition')
+            ? Math.max(0.5, slotDist)
+            : Math.min(6.0, Math.max(1.8, cDist));
+          const aimX = (packSlot > 0 && slotValid && cDist < 10.0 && !wantKeepRange && enemy.enemyState !== 'reposition')
+            ? slotX : (ePos.x + Math.sin(moveAng) * aimDist);
+          const aimZ = (packSlot > 0 && slotValid && cDist < 10.0 && !wantKeepRange && enemy.enemyState !== 'reposition')
+            ? slotZ : (ePos.z + Math.cos(moveAng) * aimDist);
+          const tr = window.NPCLocomotion.steerTacticalTarget(enemy, ePos, aimX, aimZ, spd, dt, idx, {
+            mode: usePursuit ? 'pursuit_player' : 'arrive',
+            forbidPeace: true,
+            weave: isAlien,
+            fast: true,
+            radius: 0.46
+          });
+          movedAng = tr.moved ? tr.yaw : null;
+          actualMoveSpd = Math.max(0.5, tr.speed || spd);
+          enemy.rig.torsoPivot.rotation.z = Math.max(-0.12, Math.min(0.12, -(tr.yawRate || 0) * 0.045));
+        } else {
+          movedAng = steerMoveGround(ePos, moveAng, spd, dt, {
+            radius: 0.46, lookahead: 1.5, forbidPeace: true, self: enemy
+          });
+        }
         if (movedAng !== null) {
           enemy.rig.root.rotation.y = (cDist < 12.0) ? toTgtAng : movedAng;
         }
 
-        enemy.walkPhase += dt * spd * 3.8;
+        enemy.walkPhase += dt * actualMoveSpd * 3.8;
         const legSwing = Math.sin(enemy.walkPhase) * 0.6;
         enemy.rig.leftLegPivot.rotation.x = legSwing;
         enemy.rig.leftCalfPivot.rotation.x = Math.max(0, -legSwing * 0.6);
