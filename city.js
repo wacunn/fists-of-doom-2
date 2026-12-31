@@ -968,7 +968,7 @@
     };
 
     const [[minX, minZ], [maxX, maxZ]] = MAP.bounds;
-    const PLAY = { minX: Math.min(minX, -2350), maxX: Math.max(maxX, 1360), minZ: Math.min(minZ, -1180), maxZ: 1650 };
+    const PLAY = { minX: Math.min(minX, -2550), maxX: Math.max(maxX, 1800), minZ: Math.min(minZ, -1300), maxZ: 2250 };
     const LM = Object.assign({}, MAP.landmarks);
     LM.hhof = [498.5, -327.9];
     LM.dominionPublic = [466.2, -229.8];
@@ -1561,7 +1561,13 @@
     }
 
     function isInCnTowerPod(x, z, y) {
-      return (y !== undefined && y > 315 && towerPolar(x, z).r <= 32);
+      if (y === undefined || y < 339.5 || y > 363.0) return false;
+      const r = towerPolar(x, z).r;
+      if (typeof window !== 'undefined' && window.gameState && !window.gameState.onObservationDeck) {
+        // Exterior Sky Flight can perch on the outdoor 358.6m EdgeWalk roof ring, never snaps inside enclosed pod!
+        return (y >= 357.0 && r >= 23.5 && r <= 25.5);
+      }
+      return r <= (y > 356 ? 25.5 : 23.3);
     }
 
     function roofHeightAt(x, z, maxRoofY) {
@@ -1699,6 +1705,9 @@
       if (isInsideCentreIsland(x, z)) {
         return 0.0;
       }
+      if ((y === undefined || y < 3.5) && isHarbourWater(x, z, 0)) {
+        return WATER_Y - 0.35;
+      }
       return 0.0;
     }
 
@@ -1731,10 +1740,13 @@
     }
 
     let _solidQueryStamp = 0;
-    function canMoveTo(x, z, radius, y) {
+    function canMoveTo(x, z, radius, y, allowWater) {
       const r = radius || 0.6;
       if (typeof window !== 'undefined' && window.islands && window.islands.isInsideIslands && window.islands.isInsideIslands(x, z)) {
-        return window.islands.canMoveTo(x, z, r, y);
+        return window.islands.canMoveTo(x, z, r, y, allowWater);
+      }
+      if (y !== undefined && y >= 336.0 && y <= 358.2 && (!window.gameState || !window.gameState.onObservationDeck)) {
+        if (towerPolar(x, z).r < 24.4 + r) return false;
       }
       if (isInCnTowerPod(x, z, y)) {
         // Up in the pod: only the core and the outer glass/rail matter
@@ -1771,10 +1783,10 @@
       // They must use the overpass bridges. (If explicitly falling/jumping into trench, y drops <= -2).
       const entityY = (y !== undefined) ? y : 0.0;
       if (entityY > -2.0) {
-        if (entityY <= 3.5 && isInsideTrench(x, z) && !isOnBridge(x, z)) {
+        if (!allowWater && entityY <= 3.5 && isInsideTrench(x, z) && !isOnBridge(x, z)) {
           return false;
         }
-        if (isHarbourWater(x, z, r)) {
+        if (!allowWater && entityY <= 1.2 && isHarbourWater(x, z, r)) {
           return false;
         }
       }
@@ -7849,7 +7861,7 @@
           const x = C[0] + lead[0] * dist, z = C[1] + lead[1] * dist;
           obj.position.set(x, 0, z); obj.rotation.y = yaw; scene.add(obj);
           const px = -lead[1] * 1.7, pz = lead[0] * 1.7, lx = lead[0] * halfL, lz = lead[1] * halfL;
-          addSolid({ type: 'poly', pts: [[x - lx - px, z - lz - pz], [x + lx - px, z + lz - pz], [x + lx + px, z + lz + pz], [x - lx + px, z - lz + pz]] });
+          addSolid({ type: 'poly', h: 4.6, pts: [[x - lx - px, z - lz - pz], [x + lx - px, z + lz - pz], [x + lx + px, z + lz + pz], [x - lx + px, z - lz + pz]] });
         };
         place(loco, TT + 13, 12.5);
         place(caboose, TT + 34, 5.5);
@@ -13015,7 +13027,7 @@
         addSolid({ type: 'poly', pts: [[20, -953], [160, -953], [160, -877], [20, -877]], h: 8.5, name: 'City Hall Podium Base' });
         addSolid({ type: 'poly', pts: [[105, -941], [131, -941], [131, -889], [105, -889]], h: 100, name: 'City Hall East Tower' });
         addSolid({ type: 'poly', pts: [[49, -939], [75, -939], [75, -891], [49, -891]], h: 79, name: 'City Hall West Tower' });
-        addSolid({ type: 'circle', x: 90, z: -915, r: 8.5, name: 'City Hall Council Stem' });
+        addSolid({ type: 'circle', x: 90, z: -915, r: 8.5, h: 22.0, name: 'City Hall Council Stem' });
       }
 
       // ------------------------------------------------------------------------
@@ -14541,7 +14553,7 @@
         wEnd.add(op);
 
         // Solid obstacle for Cinesphere center dome
-        addSolid({ type: 'circle', x: -2120, z: 720, r: 18, name: 'Ontario Place Cinesphere' });
+        addSolid({ type: 'circle', x: -2120, z: 720, r: 18, h: 35.0, name: 'Ontario Place Cinesphere' });
 
         // =========================================================================
         // 3B. ONTARIO PLACE FULL ARCHIPELAGO (Spacious West Island Forest & Trails,
@@ -14922,7 +14934,7 @@
           [-1410, 628, 9, 2.4, 10, 0.4]
         ]) {
           addBoxTo(opArch, gx, 0.15 + gh * 0.45, gz, gw, gh, gd, opGraniteBluffMat, 0, rot, 0);
-          addSolid({ type: 'circle', x: gx, z: gz, r: Math.max(gw, gd) * 0.45, name: 'Trillium Park Muskoka Granite Bluff' });
+          addSolid({ type: 'circle', x: gx, z: gz, r: Math.max(gw, gd) * 0.45, h: 4.2, name: 'Trillium Park Muskoka Granite Bluff' });
         }
         const trilliumSign = signMesh(['TRILLIUM PARK'], 3.2, 0.65, { bg: '#1c1917', fg: '#e7e5e4', borderColor: '#78716c', size: 46 });
         trilliumSign.position.set(-1394, 1.6, 583.4);
@@ -24319,6 +24331,7 @@
         airportMainlandDock: { x: -1060, y: 0.55, z: 720, yaw: 0, boardX: -1060, boardZ: 702 },
         airportIslandDock: { x: -1060, y: 0.55, z: 842, yaw: Math.PI, boardX: -1060, boardZ: 870 }
       },
+      isHarbourWater,
       islandLocations,
       centreIslandLandmarks: {
         ferryDock: [0, 1200],

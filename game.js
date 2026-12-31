@@ -10174,9 +10174,7 @@ window.netBecomeGuest = netBecomeGuest;
 window.netBecomeHost = netBecomeHost;
 
 function isOnCnObservationDeck(x, y, z) {
-  if (state.onObservationDeck) return true;
-  if (y <= 315 || !city || !city.landmarks || !city.landmarks.cnTower) return false;
-  return Math.hypot(x - city.landmarks.cnTower[0], z - city.landmarks.cnTower[1]) < 32;
+  return !!state.onObservationDeck;
 }
 
 function syncPowerFxOverlay() {
@@ -11295,12 +11293,28 @@ function updatePlayer(dt) {
     syncPowerFxOverlay();
   }
 
-  // SKY FLIGHT: Full 3D Superhero Flight across Downtown Toronto (drains Energy while airborne!)
+  // Auto-stream Toronto Islands archipelago as soon as player flies/moves toward Toronto Harbour!
+  if (player.pos.z > 480 && !islands) {
+    ensureIslandsLoaded();
+  }
+  if (islands) {
+    const nowOnIsl = !!islands.isInsideIslands(player.pos.x, player.pos.z);
+    if (nowOnIsl !== !!state.onIsland) {
+      state.onIsland = nowOnIsl;
+      syncSceneFog();
+      if (nowOnIsl) ensureIslandCitizensPopulated();
+    }
+  }
+
+  const inOpenWater = !state.isPlayerFlying && !isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z) &&
+    player.pos.y < 1.35 && player.pos.y > -2.5 && isWaterSurfaceAt(player.pos.x, player.pos.z);
+
+  // SKY FLIGHT: Full 3D Superhero Flight across Toronto, Harbour, Islands & Skyscrapers (drains Energy while airborne!)
   if (curPower === 'flight') {
     if (state.isPlayerFlying) {
       const climbInput = (keys['Space'] ? 1 : 0) - ((keys['KeyC'] || keys['ControlLeft']) ? 1 : 0);
       const activeThrust = isMoving || climbInput !== 0;
-      state.powerEnergy = Math.max(0, state.powerEnergy - (activeThrust ? 14.0 : 7.5) * dt);
+      state.powerEnergy = Math.max(0, state.powerEnergy - (activeThrust ? 10.0 : 4.2) * dt);
       if (state.powerEnergy <= 0) {
         state.powerEnergy = 0;
         state.powerExhausted = true;
@@ -11310,16 +11324,16 @@ function updatePlayer(dt) {
       }
       updateRageBar();
     } else if (state.powerEnergy < 100) {
-      const regenRate = player.isGrounded ? 24.0 : 7.0;
+      const regenRate = (player.isGrounded || inOpenWater) ? 25.0 : 7.5;
       state.powerEnergy = Math.min(100, state.powerEnergy + regenRate * dt);
       if (state.powerExhausted && state.powerEnergy >= 22) state.powerExhausted = false;
       updateRageBar();
     }
   }
 
-  // Always-run across Toronto (boosted to 2.85x in Flash Speed, 2.15x 3D airspeed in Sky Flight!)
+  // Always-run across Toronto (boosted to 2.85x in Flash Speed, 2.65x 3D airspeed in Sky Flight, 0.75x swim in water!)
   const peamealMult = (state.peamealBoostTimer > 0) ? 1.40 : (state.isBerserk ? 1.15 : 1.0);
-  const speedPowerMult = state.isFlashSpeeding ? 2.85 : (state.isPlayerFlying ? 2.15 : 1.0);
+  const speedPowerMult = state.isFlashSpeeding ? 2.85 : (state.isPlayerFlying ? 2.65 : (inOpenWater ? 0.75 : 1.0));
   const curSpeed = player.speed * peamealMult * speedPowerMult;
 
   if (state.isPlayerFlying) {
@@ -11327,7 +11341,7 @@ function updatePlayer(dt) {
     const fwdInput = ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
     const climbKey = ((keys['Space']) ? 1 : 0) - ((keys['KeyC'] || keys['ControlLeft']) ? 1 : 0);
     const pitchLift = fwdInput * Math.sin(player.pitch) * curSpeed;
-    const targetVy = pitchLift + climbKey * 11.5;
+    const targetVy = pitchLift + climbKey * 18.5;
     player.velocity.y += (targetVy - player.velocity.y) * Math.min(1, dt * 8.5);
     player.isGrounded = false;
   } else {
@@ -11373,13 +11387,18 @@ function updatePlayer(dt) {
   }
   const minPlayerY = floorY + 1.7;
 
+  const prevVy = player.velocity.y;
   player.pos.y += player.velocity.y * dt;
-  if (state.isPlayerFlying && !isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z) && player.pos.y > 165.0) {
-    player.pos.y = 165.0;
+  if (state.isPlayerFlying && !isOnCnObservationDeck(player.pos.x, player.pos.y, player.pos.z) && player.pos.y > 385.0) {
+    player.pos.y = 385.0;
     if (player.velocity.y > 0) player.velocity.y = 0;
   }
   const onSubwayStair = !state.isPlayerFlying && !!(city && city.subway && city.subway.getStairInfo && city.subway.getStairInfo(player.pos.x, player.pos.z));
   if (player.pos.y <= minPlayerY) {
+    if (prevVy < -3.5 && floorY < -0.5 && isWaterSurfaceAt(player.pos.x, player.pos.z)) {
+      spawnDebris(player.pos.x, -0.55, player.pos.z, 0x38bdf8, 16, 6);
+      spawnDebris(player.pos.x, -0.50, player.pos.z, 0xe0f2fe, 10, 5);
+    }
     player.pos.y = minPlayerY;
     player.velocity.y = 0;
     player.isGrounded = true;
@@ -11466,6 +11485,13 @@ function updatePlayer(dt) {
   }
 }
 
+function isWaterSurfaceAt(x, z) {
+  if (islands && islands.isInsideIslands(x, z)) {
+    return !!(islands.isWaterAt && islands.isWaterAt(x, z));
+  }
+  return !!(city && city.isHarbourWater && city.isHarbourWater(x, z, 0));
+}
+
 function canMoveTo(x, z) {
   const pY = player.pos.y;
   if (isOnCnObservationDeck(x, pY, z)) {
@@ -11498,13 +11524,17 @@ function canMoveTo(x, z) {
     return true;
   }
 
+  const feetAlt = (pY < 1.68) ? pY : (pY - EYE_HEIGHT);
+  const currentlyInWater = !isOnCnObservationDeck(player.pos.x, pY, player.pos.z) &&
+    pY < 1.45 && pY > -2.5 && isWaterSurfaceAt(player.pos.x, player.pos.z);
+  const allowWater = !!(state.isPlayerFlying || (pY - EYE_HEIGHT) > 1.15 || currentlyInWater);
+
   if (islands && islands.isInsideIslands(x, z)) {
-    return islands.canMoveTo(x, z, 0.78, pY);
+    return islands.canMoveTo(x, z, 0.78, Math.max(0, pY - EYE_HEIGHT), allowWater);
   }
 
   if (city) {
-    const feetAlt = Math.max(0, pY - EYE_HEIGHT);
-    if (!city.canMoveTo(x, z, 0.78, feetAlt)) return false;
+    if (!city.canMoveTo(x, z, 0.78, feetAlt, allowWater)) return false;
   } else {
     if (Math.abs(x) > 38 || Math.abs(z) > 38) return false;
 
@@ -11522,6 +11552,7 @@ function canMoveTo(x, z) {
     const c = crates[i];
     if (!c.destroyed) {
       const cp = c.mesh.position;
+      if (Math.abs((pY - EYE_HEIGHT) - cp.y) > 2.2) continue;
       if (Math.abs(x - cp.x) < 1.3 && Math.abs(z - cp.z) < 1.3 && Math.hypot(x - cp.x, z - cp.z) < 1.3) {
         return false;
       }

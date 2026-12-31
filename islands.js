@@ -6099,7 +6099,12 @@
     // Collision and Walkability API
     // ------------------------------------------------------------------------
     function isInsideIslands(x, z) {
-      return z >= Z(-360) && z <= Z(650) && x >= -1650 && x <= 1500;
+      return z >= Z(-360) && z <= Z(950) && x >= -1650 && x <= 1700;
+    }
+
+    function isWaterAt(x, z) {
+      if (getIslandBridgeAt(x, z) || pierAt(x, z)) return false;
+      return fastLandField(x, z) <= 0.9;
     }
 
     function isAirportRunway(x, z) {
@@ -6111,22 +6116,24 @@
       return false;
     }
 
-    function canMoveTo(x, z, radius, y) {
+    function canMoveTo(x, z, radius, y, allowWater) {
       const r = radius || 0.4;
       const altY = (y !== undefined) ? y : 0.0;
-      if (altY > 18.0 && altY <= 29.5) {
+      if (x < -2550 || x > 1800 || z < Z(-380) || z > Z(1050)) return false;
+      if (altY > 18.0 && altY <= 28.5) {
         const dLh = Math.hypot(x - (-480), z - Z(320));
         if (dLh <= 4.0) return dLh >= 2.2 && dLh <= 3.85;
       }
       if (getIslandBridgeAt(x, z)) return true;
-      if (pierAt(x, z)) return altY > 16.0 || !blocked(x, z, r);
-      if (altY <= 16.0 && blocked(x, z, r)) return false;
-      if (altY <= 9.0 && trunkBlocked(x, z, r)) return false;
-      return fastLandField(x, z) > 0.9; // Keep over island land footprint so gliding down always lands on dry turf
+      if (pierAt(x, z)) return altY > 13.5 || !blocked(x, z, r);
+      if (altY <= 13.5 && blocked(x, z, r)) return false;
+      if (altY <= 8.5 && trunkBlocked(x, z, r)) return false;
+      if (allowWater || altY > 1.2) return true; // Unrestricted flight & swimming across harbour, lagoons & Lake Ontario!
+      return fastLandField(x, z) > 0.9; // Shoreline and open water block ground walking
     }
 
     function floorAt(x, z, y) {
-      if (Math.hypot(x - (-480), z - Z(320)) <= 4.0 && y !== undefined && y > 18.0) return 25.2;
+      if (Math.hypot(x - (-480), z - Z(320)) <= 4.0 && y !== undefined && y > 18.0 && y <= 30.0) return 25.2;
       const b = getIslandBridgeAt(x, z);
       if (b) {
         const t = Math.max(0, Math.min(1, ((x - b.x0) * b.fx + (z - b.z0) * b.fz) / b.len));
@@ -6134,7 +6141,9 @@
       }
       const p = pierAt(x, z);
       if (p) return p.y;
-      const h = Math.max(0, fastTerrainH(x, z));
+      const rawH = fastTerrainH(x, z);
+      if (rawH < WATER_Y + 0.05) return Math.max(WATER_Y - 0.35, rawH);
+      const h = Math.max(0, rawH);
       if (z > Z(380) && distLine(x, z, BOARDWALK.pts) < BOARDWALK.w / 2) return h + 0.32;
       return h;
     }
@@ -6498,6 +6507,7 @@
       group: islandsGroup,
       Z_BASE,
       isInsideIslands,
+      isWaterAt,
       isAirportRunway,
       canMoveTo,
       floorAt,

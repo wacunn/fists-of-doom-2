@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.8.2 — Unrestricted Water, Harbour, Island Lagoon & High-Skyline Flight + Buoyant Water Swimming & Takeoff
+- **Free Flight Over All Water — Toronto Harbour, Ontario Place, Island Lagoons & Lake Ontario (`city.js`, `islands.js`, `game.js`):**
+  - Removed the shoreline / `isHarbourWater` / `fastLandField` invisible flight walls whenever flying or airborne, and expanded `PLAY` world bounds so **Sky Flight** can soar seamlessly from Downtown Toronto straight across Toronto Harbour onto Billy Bishop Airport & Centre Island, across Long Pond & island lagoons, and out over Lake Ontario (automatically streaming the Toronto Islands archipelago as you fly south over the harbour).
+- **Buoyant Harbour Swimming & Water Re-Takeoff (`game.js`, `city.js`, `islands.js`):**
+  - If Flight Energy runs out over open water (or you land on the harbour/lake), you splash down with cyan water droplets into buoyant treading water (`floorY = -1.00m`), can **swim freely in any direction** back onto any pier/WaveDeck/beach (never stuck!), and recharge Flight Energy at `25%/sec` so pressing `SHIFT` or `2×SPACE` rockets you right back out of Lake Ontario into the sky.
+- **385m High-Skyline Flight Ceiling & Prop Height Clearance (`game.js`, `city.js`):**
+  - Raised the Sky Flight ceiling from `165m` to **`385m`** (clearing `292m` First Canadian Place and reaching the outdoor `358.6m` CN Tower EdgeWalk roof), boosted airspeed to `2.65×` and climb speed to `18.5 m/s` with `~10s` cross-harbour energy range, and added height checks to street crates and heritage landmarks so ground props never create invisible columns in the air.
+
 ## 3.8.1 — Superpower Edge-Case Polish (Mid-Flight Dive-Slam Civilian Protection, Flash-Speed Weapon Hotkeys & Island Canopy Flight)
 - **Supersonic Aerial Dive-Slam & Civilian Protection (`game.js`):**
   - Fixed a same-frame `isGrounded` race in `executeMeteorSlam()` so mid-flight **Meteor Dive-Slams** never detonate early in mid-air, boosted high-altitude dive speed (`-36 m/s` above `18m`), switched shockwave detection to true horizontal impact radius (`8.5m`), and protected innocent Toronto civilians within the landing shockwave (harmlessly nudging bystanders aside while dealing full `234–338` shockwave damage to enemies).
