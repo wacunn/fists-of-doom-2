@@ -1029,6 +1029,9 @@
     }
 
     // ---------- TTC Line 1 Underground Subway Stations (Yonge-University Loop) ----------
+    const npcBenchSpots = [];
+    const npcShelterSpots = [];
+    let npcLampSpots = [];
     const SUBWAY_STATIONS = [
       { id: 'union', name: 'Union Station', line: 'Line 1 (Yonge-University)', x: 265, z: -140, streetX: 258, streetZ: -128, tileColor: 0xca8a04, fontColor: '#000000', label: 'UNION' },
       { id: 'king', name: 'King Station', line: 'Line 1 (Yonge)', x: 485, z: -586, streetX: 476, streetZ: -578, tileColor: 0xfef3c7, fontColor: '#991b1b', label: 'KING' },
@@ -15606,6 +15609,7 @@
         }, crx, cry, crz, faceYaw);
 
         addCircle(sx, sz, 1.1);
+        npcShelterSpots.push({ x: sx, z: sz, name: `TTC Stop: ${st.name}` });
         if (idx % 2 === 0) shelterSignEntries.push({ x: sx, z: sz, name: `TTC Stop: ${st.name}` });
       });
       if (shSteelGB.pos.length) scene.add(new THREE.Mesh(shSteelGB.build(), shelterSteelMat));
@@ -15622,6 +15626,7 @@
       !nearPlannedSubwayKiosk(l.x, l.z) &&
       !onRoad(l.x + Math.sin(l.ang) * 0.6, l.z + Math.cos(l.ang) * 0.6, -0.3, -1)
     ).slice(0, 700);
+    npcLampSpots = lamps;
     let lampHeadMat = null, lampHalos = null, lampPools = null;
     if (lamps.length) {
       const cobraList = [], oldTownList = [], qqList = [];
@@ -16846,6 +16851,14 @@
         const bx = px + Math.cos(rot) * 3.1, bz = pz + Math.sin(rot) * 3.1;
         if (isSafePropSpot(bx, bz, 1.2)) {
           validBenches.push({ x: bx, z: bz, rot });
+          // Backrest is at (-sin(rot)*0.24, +cos(rot)*0.24), so seated person faces (+sin(rot), -cos(rot))!
+          const fx = Math.sin(rot), fz = -Math.cos(rot);
+          npcBenchSpots.push({
+            x: bx, z: bz,
+            standX: bx + fx * 1.42,
+            standZ: bz + fz * 1.42,
+            yaw: Math.atan2(fx, fz)
+          });
         }
         const lx = px - Math.cos(rot) * 2.8, lz = pz - Math.sin(rot) * 2.8;
         if (isSafePropSpot(lx, lz, 0.8)) {
@@ -23672,10 +23685,302 @@
     // Flush atlas-batched signage meshes cleanly before returning
     flushSignAtlases();
 
+    // ---------- Autonomous NPC World Graph: Sidewalk Corner Nodes, A* Router & Real Toronto POIs ----------
+    const npcWorld = (() => {
+      const pois = [];
+      let nextPoiId = 1;
+
+      const addPoi = (kind, x, z, yaw, label, extra) => {
+        if (isInsideTrench(x, z) || z > getShorelineZ(x) - 6) return;
+        const p = Object.assign({
+          id: nextPoiId++,
+          kind,
+          x,
+          z,
+          yaw: yaw || 0,
+          label: label || kind,
+          occupiedBy: null
+        }, extra || {});
+        pois.push(p);
+      };
+
+      // A. Real Park & Plaza Benches (physically sit-able!)
+      npcBenchSpots.forEach((b, idx) => {
+        addPoi('bench', b.x, b.z, b.yaw, `Plaza Bench #${idx + 1}`, {
+          standX: b.standX,
+          standZ: b.standZ
+        });
+      });
+
+      // B. Real TTC Streetcar Shelters, Subway Entrances & Beck Taxi Stands
+      npcShelterSpots.forEach((sh) => {
+        const [sx, sz] = snapOffRoad(sh.x, sh.z, 2.0, 0.65);
+        if (!canMoveTo(sx, sz, 0.55, 0)) return;
+        const g = getSidewalkGuide(sx, sz);
+        const faceRoadYaw = g && g.hasRoad ? Math.atan2(-g.outX, -g.outZ) : 0;
+        addPoi('transit', sx, sz, faceRoadYaw, sh.name || 'TTC Streetcar Shelter');
+      });
+      SUBWAY_STATIONS.forEach((st) => {
+        const ex = st.streetX !== undefined ? st.streetX : st.x;
+        const ez = st.streetZ !== undefined ? st.streetZ : st.z;
+        const [sx, sz] = snapOffRoad(ex + 2.8, ez + 2.4, 2.0, 0.7);
+        if (canMoveTo(sx, sz, 0.62, 0)) {
+          addPoi('transit', sx, sz, Math.atan2(ex - sx, ez - sz), `${st.name} Subway Entrance`);
+        }
+      });
+      if (taxiStandsData && Array.isArray(taxiStandsData.stands)) {
+        taxiStandsData.stands.forEach((ts) => {
+          const [sx, sz] = snapOffRoad(ts.x + 1.8, ts.z + 1.2, 2.0, 0.65);
+          if (canMoveTo(sx, sz, 0.62, 0)) {
+            const g = getSidewalkGuide(sx, sz);
+            const faceRoadYaw = g && g.hasRoad ? Math.atan2(-g.outX, -g.outZ) : 0;
+            addPoi('transit', sx, sz, faceRoadYaw, ts.name || 'Beck Taxi Stand');
+          }
+        });
+      }
+
+      // C. Real Storefronts & Cafe Patios (citizens face INTO the storefront window / patio, away from asphalt!)
+      if (Array.isArray(npcLampSpots)) {
+        for (let i = 0; i < npcLampSpots.length; i += 4) {
+          const l = npcLampSpots[i];
+          if (!l || isInsideTrench(l.x, l.z)) continue;
+          const g = getSidewalkGuide(l.x, l.z);
+          if (!g || !g.hasRoad) continue;
+          // Step deeper toward the storefront window (hw + 3.4m) and face toward building (+outX, +outZ)
+          const wx = l.x + g.outX * 1.45;
+          const wz = l.z + g.outZ * 1.45;
+          if (!onRoad(wx, wz, -1.2, -1) && canMoveTo(wx, wz, 0.62, 0)) {
+            addPoi('shop', wx, wz, Math.atan2(g.outX, g.outZ), 'Toronto Storefront');
+          }
+        }
+      }
+
+      // D. Iconic Toronto Plazas & Sightseeing Spots
+      const sightAnchors = [
+        [0, -14, 'Station St Promenade'],
+        [LM.cnTower[0] + 22, LM.cnTower[1] - 24, 'CN Tower Base Plaza'],
+        [255, -162, 'Union Station Colonnade'],
+        [634, -424, 'Berczy Park Dog Fountain'],
+        [828, -452, 'St. Lawrence Market'],
+        [-115, 215, 'Roundhouse Park Locomotives'],
+        [-22, 305, 'Lower Simcoe Promenade'],
+        [185, -275, 'Financial District Courtyard'],
+        [-210, -225, 'Entertainment District Walk']
+      ];
+      sightAnchors.forEach(([ax, az, lbl]) => {
+        const sp = findOpenSpot(ax, az, 1, 14, 1.0);
+        if (sp && !onRoad(sp.x, sp.z, -1.0, -1)) {
+          addPoi('plaza', sp.x, sp.z, Math.atan2(LM.cnTower[0] - sp.x, LM.cnTower[1] - sp.z), lbl);
+        }
+      });
+
+      // E. Build Sidewalk Waypoint Graph across Downtown Toronto (both sides of groundRoads!)
+      const nodes = [];
+      const NCELL = 13;
+      const nodeBuckets = new Map();
+      const nKey = (cx, cz) => (cx * 73856093) ^ (cz * 19349663);
+
+      const tryAddNode = (x, z) => {
+        if (x < PLAY.minX + 12 || x > PLAY.maxX - 12 || z < PLAY.minZ + 12 || z > 620) return;
+        if (isInsideTrench(x, z) || z > getShorelineZ(x) - 6) return;
+        if (onRoad(x, z, -0.85, -1)) return;
+        if (!canMoveTo(x, z, 0.72, 0)) return;
+        const gx = Math.floor(x / NCELL), gz = Math.floor(z / NCELL);
+        for (let ox = -1; ox <= 1; ox++) {
+          for (let oz = -1; oz <= 1; oz++) {
+            const b = nodeBuckets.get(nKey(gx + ox, gz + oz));
+            if (!b) continue;
+            for (let k = 0; k < b.length; k++) {
+              const ex = nodes[b[k]];
+              if ((ex.x - x) * (ex.x - x) + (ex.z - z) * (ex.z - z) < 12.5 * 12.5) return;
+            }
+          }
+        }
+        const id = nodes.length;
+        nodes.push({ id, x, z, adj: [] });
+        const bk = nKey(gx, gz);
+        let arr = nodeBuckets.get(bk);
+        if (!arr) nodeBuckets.set(bk, arr = []);
+        arr.push(id);
+      };
+
+      groundRoads.forEach((r) => {
+        if (!r || !r.pts || r.t === 'service' || r.t.indexOf('_link') > 0) return;
+        const lat = (r.w || 10) * 0.5 + 2.45;
+        for (let i = 0; i < r.pts.length - 1; i++) {
+          const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1];
+          const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+          if (len < 6) continue;
+          const nx = -dz / len, nz = dx / len;
+          const steps = Math.max(1, Math.round(len / 36));
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const px = ax + dx * t, pz = az + dz * t;
+            tryAddNode(px + nx * lat, pz + nz * lat);
+            tryAddNode(px - nx * lat, pz - nz * lat);
+          }
+        }
+      });
+
+      // Connect nearby sidewalk nodes with clear line-of-walk (penalizing road crossings slightly so sidewalks win!)
+      const LINK_R = 64;
+      const LINK_CELLS = Math.ceil(LINK_R / NCELL);
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        const gx = Math.floor(a.x / NCELL), gz = Math.floor(a.z / NCELL);
+        for (let ox = -LINK_CELLS; ox <= LINK_CELLS; ox++) {
+          for (let oz = -LINK_CELLS; oz <= LINK_CELLS; oz++) {
+            const bList = nodeBuckets.get(nKey(gx + ox, gz + oz));
+            if (!bList) continue;
+            for (let k = 0; k < bList.length; k++) {
+              const j = bList[k];
+              if (j <= i) continue;
+              const b = nodes[j];
+              const d = Math.hypot(b.x - a.x, b.z - a.z);
+              if (d > LINK_R || d < 4) continue;
+              const mx = (a.x + b.x) * 0.5, mz = (a.z + b.z) * 0.5;
+              if (isInsideTrench(mx, mz) || !canMoveTo(mx, mz, 0.58, 0)) continue;
+              if (!hasLineOfSight(a.x, a.z, b.x, b.z)) continue;
+              const crossesRoad = onRoad(mx, mz, -0.25, -1) ||
+                onRoad(a.x * 0.7 + b.x * 0.3, a.z * 0.7 + b.z * 0.3, -0.25, -1);
+              // Only allow crosswalk edges up to 28m so agents never jaywalk diagonally across 60m avenues!
+              if (crossesRoad && d > 29) continue;
+              const cost = d * (crossesRoad ? 1.48 : 1.0);
+              a.adj.push({ to: j, cost, cross: crossesRoad });
+              b.adj.push({ to: i, cost, cross: crossesRoad });
+            }
+          }
+        }
+      }
+
+      const nearestNode = (x, z) => {
+        const gx = Math.floor(x / NCELL), gz = Math.floor(z / NCELL);
+        let best = -1, bestD2 = Infinity;
+        for (let rad = 1; rad <= 5 && best === -1; rad += 2) {
+          for (let ox = -rad; ox <= rad; ox++) {
+            for (let oz = -rad; oz <= rad; oz++) {
+              const bList = nodeBuckets.get(nKey(gx + ox, gz + oz));
+              if (!bList) continue;
+              for (let k = 0; k < bList.length; k++) {
+                const nd = nodes[bList[k]];
+                if (nd.adj.length === 0) continue;
+                const d2 = (nd.x - x) * (nd.x - x) + (nd.z - z) * (nd.z - z);
+                if (d2 < bestD2) { bestD2 = d2; best = nd.id; }
+              }
+            }
+          }
+        }
+        return best;
+      };
+
+      // Reusable typed arrays for zero-GC bounded A* queries (< 0.12ms)
+      const nCount = Math.max(1, nodes.length);
+      const gScore = new Float32Array(nCount);
+      const fScore = new Float32Array(nCount);
+      const cameFrom = new Int32Array(nCount);
+      const cameCross = new Uint8Array(nCount);
+      const seenStamp = new Int32Array(nCount);
+      let astarStamp = 1;
+
+      function routeSidewalk(fx, fz, tx, tz) {
+        const distDirect = Math.hypot(tx - fx, tz - fz);
+        if (distDirect < 22 && hasLineOfSight(fx, fz, tx, tz) && !onRoad((fx + tx) * 0.5, (fz + tz) * 0.5, -0.3, -1)) {
+          return [{ x: tx, z: tz, cross: false }];
+        }
+        const sId = nearestNode(fx, fz);
+        const gId = nearestNode(tx, tz);
+        if (sId === -1 || gId === -1 || sId === gId) {
+          return [{ x: tx, z: tz, cross: false }];
+        }
+        const stamp = ++astarStamp;
+        const open = [sId];
+        seenStamp[sId] = stamp;
+        gScore[sId] = 0;
+        fScore[sId] = Math.hypot(nodes[gId].x - nodes[sId].x, nodes[gId].z - nodes[sId].z);
+        cameFrom[sId] = -1;
+        cameCross[sId] = 0;
+
+        let bestFallback = sId, bestH = fScore[sId];
+        let expansions = 0;
+
+        while (open.length > 0 && expansions < 220) {
+          let bi = 0;
+          for (let i = 1; i < open.length; i++) {
+            if (fScore[open[i]] < fScore[open[bi]]) bi = i;
+          }
+          const cur = open[bi];
+          open[bi] = open[open.length - 1];
+          open.pop();
+          if (cur === gId) { bestFallback = gId; break; }
+          expansions++;
+
+          const edges = nodes[cur].adj;
+          for (let e = 0; e < edges.length; e++) {
+            const ed = edges[e];
+            const nxt = ed.to;
+            const tentG = gScore[cur] + ed.cost;
+            if (seenStamp[nxt] !== stamp || tentG < gScore[nxt]) {
+              seenStamp[nxt] = stamp;
+              cameFrom[nxt] = cur;
+              cameCross[nxt] = ed.cross ? 1 : 0;
+              gScore[nxt] = tentG;
+              const h = Math.hypot(nodes[gId].x - nodes[nxt].x, nodes[gId].z - nodes[nxt].z);
+              fScore[nxt] = tentG + h * 1.12;
+              if (h < bestH) { bestH = h; bestFallback = nxt; }
+              if (open.indexOf(nxt) === -1) open.push(nxt);
+            }
+          }
+        }
+
+        const rev = [];
+        let c = bestFallback;
+        let guard = 0;
+        while (c !== -1 && guard++ < 32) {
+          rev.push({ x: nodes[c].x, z: nodes[c].z, cross: !!cameCross[c] });
+          if (c === sId) break;
+          c = cameFrom[c];
+        }
+        rev.reverse();
+        // Skip first node if we'd double back backward to reach it
+        if (rev.length >= 2) {
+          const d01 = Math.hypot(rev[1].x - rev[0].x, rev[1].z - rev[0].z);
+          const df1 = Math.hypot(rev[1].x - fx, rev[1].z - fz);
+          if (df1 < d01) rev.shift();
+        }
+        rev.push({ x: tx, z: tz, cross: false });
+        return rev.slice(0, 10);
+      }
+
+      function pickPoi(fromX, fromZ, wantedKind, minD, maxD, excludeId) {
+        const lo = minD || 24, hi = maxD || 185;
+        const cands = [];
+        for (let i = 0; i < pois.length; i++) {
+          const p = pois[i];
+          if (p.id === excludeId) continue;
+          if (wantedKind && p.kind !== wantedKind) continue;
+          if (p.kind === 'bench' && p.occupiedBy) continue;
+          const d = Math.hypot(p.x - fromX, p.z - fromZ);
+          if (d >= lo && d <= hi) cands.push(p);
+        }
+        if (cands.length > 0) return cands[Math.floor(Math.random() * cands.length)];
+        // Fallback: widen range
+        for (let i = 0; i < pois.length; i++) {
+          const p = pois[i];
+          if (p.id === excludeId || (p.kind === 'bench' && p.occupiedBy)) continue;
+          const d = Math.hypot(p.x - fromX, p.z - fromZ);
+          if (d >= 16 && d <= 340) cands.push(p);
+        }
+        return cands.length > 0 ? cands[Math.floor(Math.random() * cands.length)] : null;
+      }
+
+      return { pois, nodes, routeSidewalk, pickPoi };
+    })();
+
     // Apply randomized starting time-of-day (Daytime or Nighttime)
     setTimeOfDay(timeOfDay);
 
     return {
+      npcWorld,
       canMoveTo,
       hasLineOfSight,
       podCanMoveTo,
