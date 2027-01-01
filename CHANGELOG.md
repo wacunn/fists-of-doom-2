@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.2 — Unique City Street Map Every Race + Solid Car-to-Car & F1 Barrier Slowdown-Bump Physics
+- **Fresh Toronto Street Circuit Every Single Race (`cne_race.js`):**
+  - Expanded starting grids to **18 distinct Toronto neighborhoods** drawn from a non-repeating shuffled deck, added **5 rotating multi-district circuit topologies** with randomized real street-intersection sampling and **4 rotating CNE final approaches**, and added persistent **edge-heat + Jaccard overlap scoring** against the last 5 races so every Grand Prix weaves a genuinely different map through Toronto while always finishing at the CNE.
+- **Solid Non-Penetrating Car-to-Car Slowdown-Bump Physics (`cne_race.js`):**
+  - Replaced soft circle nudges with full **`4.80m × 2.10m` oriented F1 bounding-box collision resolution** across the Player and all 4 Superhero Rival cars (`Player ↔ Rival` and `Rival ↔ Rival`). Cars can no longer drive through each other: rear-ending or rubbing sidepods physically blocks pass-through, transfers a forward nudge, scrubs ~`17%–24%` speed as a clean slowdown bump (never an awful spinout crash), plays a cushioned bumper/tire-rub thud, and cues rivals to change lanes.
+- **Tactile F1 Wall Barrier Slowdown Bump & Inward Rebound (`cne_race.js`):**
+  - Hitting the concrete F1 barriers now rebounds the car slightly inward off the wall with a `20%–34%` angle-scaled slowdown bump, subtle cockpit jolt, and bumper thud SFX (while preserving smooth wall-slide recovery so cars never get permanently snagged).
+
 ## 4.0.1 — Shift+I Landmark Teleport Cycle (Islands Ferry Dock → CNE Race Director → Toronto Islands)
 - **Press `[Shift + I]` Twice to Reach the CNE Race Director (`game.js`, `index.html`):**
   - Pressing **`Shift + I`** teleports you to the **Islands Ferry Dock** (Jack Layton Terminal, `[712, 318]`), pressing **`Shift + I` a second time** right from the ferry dock teleports you straight to the **CNE Grand Prix Race Director** at Princes' Gates (`[-1590.5, 324.2]`), and pressing **`Shift + I` a third time** cycles across to **Centre Island** (`[Shift + R]` also remains available for a 1-press direct jump to the CNE Race Director).

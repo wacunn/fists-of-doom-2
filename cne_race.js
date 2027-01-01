@@ -695,9 +695,18 @@
           if (dot < -0.50) continue;
         }
 
-        // Randomized corridor weight so every race weaves a fresh Downtown street pattern
-        const hash = Math.sin((u * 37 + v * 91 + jitterSeed * 173.3)) * 0.5 + 0.5;
-        let cost = edge.len * (0.82 + hash * 0.52);
+        // Randomized corridor weight + novelty penalty against edges used in recent races
+        // so every race weaves a genuinely fresh Downtown street circuit!
+        const hash = Math.sin((u * 37.7 + v * 91.3 + jitterSeed * 173.3)) * 0.5 + 0.5;
+        const hash2 = Math.cos((u * 53.1 - v * 67.9 + jitterSeed * 241.7)) * 0.5 + 0.5;
+        const eKey = u < v ? (u + ':' + v) : (v + ':' + u);
+        const recentHeat = _raceHistory.edgeHeat.get(eKey) || 0;
+        let cost = edge.len * (0.56 + hash * 0.92 + hash2 * 0.36) * (1.0 + recentHeat * 1.25);
+        // Slight bonus for crisp 90-degree street turns so circuits feel twisty & F1-like
+        if (inDx !== 0 || inDz !== 0) {
+          const absDot = Math.abs(inDx * outDx + inDz * outDz);
+          if (absDot < 0.45) cost *= 0.91;
+        }
         const cand = gScore[u] + cost;
         if (cand < gScore[v]) {
           gScore[v] = cand;
@@ -717,56 +726,77 @@
     return path;
   }
 
-  // Curated Multi-District Waypoint Pools across Downtown Toronto -> West End -> CNE!
+  // Persistent Anti-Repeat Circuit History so EVERY race gets a brand-new Toronto street map!
+  const _raceHistory = {
+    startDeck: [],
+    lastGatewayIdx: -1,
+    lastTopologyIdx: -1,
+    edgeHeat: new Map(),   // edgeKey ("u:v") -> decaying heat from recent races
+    recentNodeSets: []     // last 5 races' Set<nodeId> (excluding final Princes' Blvd straight)
+  };
+
+  // 18 Distinct Toronto Neighborhood Starting Grids (shuffled without replacement!)
   const START_POOLS = [
-    { label: 'Yonge & Dundas Sq', x: 350, z: -980 },
+    { label: 'Yonge & Dundas Square', x: 350, z: -980 },
     { label: 'Nathan Phillips / City Hall', x: 75, z: -760 },
     { label: 'Financial District (King & Yonge)', x: 455, z: -585 },
-    { label: 'St. Lawrence (Front & Jarvis)', x: 880, z: -520 },
+    { label: 'St. Lawrence Market (Front & Jarvis)', x: 880, z: -520 },
     { label: 'Union Station Plaza', x: 235, z: -130 },
     { label: 'Chinatown (Spadina & Dundas)', x: -1120, z: -890 },
     { label: 'Queen West & University', x: -225, z: -685 },
     { label: 'Entertainment District (King & John)', x: -355, z: -310 },
     { label: 'Harbourfront (Queens Quay & Bay)', x: 250, z: 365 },
-    { label: 'Ossington & Queen West', x: -1745, z: -315 }
+    { label: 'Ossington & Queen West', x: -1745, z: -315 },
+    { label: 'Kensington & College West', x: -1080, z: -1240 },
+    { label: "Queen's Park & University Ave", x: -190, z: -1280 },
+    { label: 'Church-Wellesley & Carlton', x: 640, z: -1180 },
+    { label: 'Corktown (King & Parliament)', x: 1180, z: -620 },
+    { label: 'Sugar Beach & Queens Quay East', x: 820, z: 220 },
+    { label: 'Trinity Bellwoods (Queen & Bathurst)', x: -1440, z: -620 },
+    { label: 'Fort York & Bathurst Commons', x: -1280, z: 120 },
+    { label: 'Discovery District (Elm & Bay)', x: 145, z: -1040 }
   ];
 
-  const MID_EAST_WP = [
-    { x: 185, z: -560 },   // Bay & King
-    { x: -125, z: -435 },  // University & King
-    { x: -230, z: -680 },  // University & Queen
-    { x: 95, z: -260 },    // York / Wellington
-    { x: -350, z: -480 },  // John & Richmond
-    { x: -555, z: -595 },  // Queen W & Peter (MuchMusic)
-    { x: -460, z: -180 }   // Front W & Blue Jays Way
-  ];
+  function drawNextUniqueStart() {
+    if (_raceHistory.startDeck.length === 0) {
+      const indices = [];
+      for (let i = 0; i < START_POOLS.length; i++) indices.push(i);
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = indices[i]; indices[i] = indices[j]; indices[j] = t;
+      }
+      _raceHistory.startDeck = indices;
+    }
+    return START_POOLS[_raceHistory.startDeck.pop()];
+  }
 
-  const MID_CENTRAL_WP = [
-    { x: -918, z: -165 },  // Spadina & King W
-    { x: -996, z: -427 },  // Spadina & Richmond W
-    { x: -1028, z: -530 }, // Spadina & Queen W
-    { x: -860, z: 146 },   // Spadina & Front W
-    { x: -880, z: -32 },   // Spadina & Wellington W
-    { x: -745, z: 550 }    // Queens Quay W & Rees/Spadina
-  ];
-
-  const MID_WEST_WP = [
-    { x: -1321, z: -48 },  // Bathurst & King W
-    { x: -1368, z: -205 }, // Bathurst & Adelaide W
-    { x: -1248, z: 195 },  // Bathurst & Front W
-    { x: -1285, z: 88 },   // Bathurst & Wellington W
-    { x: -1400, z: -310 }, // Bathurst & Richmond W
-    { x: -1640, z: 45 },   // Strachan & King W
-    { x: -1604, z: 180 }   // Strachan & Wellington W
-  ];
+  // Dynamic Graph Intersection Picker: samples a random real intersection (deg >= 2) inside a city box!
+  function pickRandomIntersectionInBox(graph, xMin, xMax, zMin, zMax, avoidIds) {
+    const cands = [];
+    for (let i = 0; i < graph.nodes.length; i++) {
+      const n = graph.nodes[i];
+      if (!n.adj || n.adj.length < 2) continue;
+      if (n.x < xMin || n.x > xMax || n.z < zMin || n.z > zMax) continue;
+      if (n.x < -1515 && Math.abs(n.z - 320) < 40) continue; // keep out of CNE finish chute
+      if (avoidIds && avoidIds.has(i)) continue;
+      // Prefer true street intersections (degree >= 3) for exciting cornering!
+      cands.push(i);
+      if (n.adj.length >= 3) { cands.push(i); cands.push(i); }
+    }
+    if (!cands.length) return null;
+    const id = cands[Math.floor(Math.random() * cands.length)];
+    return { x: graph.nodes[id].x, z: graph.nodes[id].z, id };
+  }
 
   const FINAL_GATEWAYS = [
-    // Approach A: Bathurst & Fleet -> Fleet St -> Princes' Blvd -> CNE Princes' Gates!
-    [{ x: -1185, z: 405 }, { x: -1385, z: 396 }, { x: -1530, z: 320 }],
-    // Approach B: Fort York / Fleet & Strachan -> Princes' Blvd -> CNE Princes' Gates!
+    // Approach A: Waterfront Queens Quay / Bathurst & Fleet -> Fleet St -> Princes' Blvd -> CNE!
+    [{ x: -920, z: 445 }, { x: -1185, z: 405 }, { x: -1385, z: 396 }, { x: -1530, z: 320 }],
+    // Approach B: Bathurst South -> Fleet St -> Princes' Blvd -> CNE!
+    [{ x: -1248, z: 195 }, { x: -1185, z: 405 }, { x: -1385, z: 396 }, { x: -1530, z: 320 }],
+    // Approach C: Fort York / Fleet & Strachan -> Princes' Blvd -> CNE!
     [{ x: -1385, z: 396 }, { x: -1530, z: 320 }],
-    // Approach C: Strachan Ave Southbound -> Princes' Blvd -> CNE Princes' Gates!
-    [{ x: -1565, z: 232 }, { x: -1530, z: 320 }]
+    // Approach D: Strachan Ave Southbound -> Princes' Blvd -> CNE!
+    [{ x: -1615, z: 85 }, { x: -1565, z: 232 }, { x: -1530, z: 320 }]
   ];
 
   function countSignificantTurns(pts) {
@@ -788,36 +818,122 @@
     return Math.max(0, key.length - 2);
   }
 
+  function computeRecentNodeOverlap(nodeIds) {
+    if (!_raceHistory.recentNodeSets.length || !nodeIds.length) return 0;
+    let maxOverlap = 0;
+    for (let r = 0; r < _raceHistory.recentNodeSets.length; r++) {
+      const prevSet = _raceHistory.recentNodeSets[r];
+      const weight = r === _raceHistory.recentNodeSets.length - 1 ? 1.0 : 0.72;
+      let shared = 0;
+      for (let i = 0; i < nodeIds.length; i++) {
+        if (prevSet.has(nodeIds[i])) shared++;
+      }
+      const ratio = (shared / Math.max(1, nodeIds.length)) * weight;
+      if (ratio > maxOverlap) maxOverlap = ratio;
+    }
+    return maxOverlap;
+  }
+
+  function recordCircuitInHistory(nodeIds) {
+    // Decay older edge heat so streets become eligible again several races later
+    _raceHistory.edgeHeat.forEach((val, key) => {
+      const next = val * 0.55;
+      if (next < 0.08) _raceHistory.edgeHeat.delete(key);
+      else _raceHistory.edgeHeat.set(key, next);
+    });
+    // Add heat to every street edge traversed in this circuit (except the mandatory final Princes' Blvd chute)
+    const cutoff = Math.max(1, nodeIds.length - 4);
+    const usedSet = new Set();
+    for (let i = 0; i < cutoff; i++) {
+      const u = nodeIds[i];
+      if (u >= 0) usedSet.add(u);
+      if (i + 1 < cutoff) {
+        const v = nodeIds[i + 1];
+        if (u >= 0 && v >= 0) {
+          const eKey = u < v ? (u + ':' + v) : (v + ':' + u);
+          _raceHistory.edgeHeat.set(eKey, (_raceHistory.edgeHeat.get(eKey) || 0) + 1.85);
+        }
+      }
+    }
+    _raceHistory.recentNodeSets.push(usedSet);
+    if (_raceHistory.recentNodeSets.length > 5) {
+      _raceHistory.recentNodeSets.shift();
+    }
+  }
+
   function generateRandomCneCircuit(city) {
     const graph = buildVerifiedRaceGraph(city);
     const nodes = graph.nodes;
     const cneGantryNode = nearestGraphNode(graph, -1530, 320);
 
-    let bestNodeChain = null;
-    let bestStartLabel = 'Downtown Toronto';
-    let bestTurns = 0;
+    // Pick a guaranteed non-repeating starting neighborhood for this race!
+    const primaryStart = drawNextUniqueStart();
 
-    for (let attempt = 0; attempt < 28; attempt++) {
-      const seed = Math.random() * 1000 + attempt * 31.7;
-      const startChoice = START_POOLS[Math.floor(Math.random() * START_POOLS.length)];
+    let bestCandidate = null;
+    let bestScore = -Infinity;
+
+    for (let attempt = 0; attempt < 26; attempt++) {
+      const seed = Math.random() * 10000 + Date.now() * 0.0013 + attempt * 71.9;
+      // Keep unique non-repeating start neighborhood from shuffled deck; only draw a fresh unique deck card if a far-north start couldn't connect in 20 tries
+      const startChoice = (attempt === 20) ? drawNextUniqueStart() : primaryStart;
+
       const wpChain = [startChoice];
+      const avoidWp = new Set();
 
-      // Build an exciting zig-zag progression toward the CNE so we get 6–12 crisp street turns!
-      if (startChoice.x > -300) {
-        wpChain.push(MID_EAST_WP[Math.floor(Math.random() * MID_EAST_WP.length)]);
-        wpChain.push(MID_CENTRAL_WP[Math.floor(Math.random() * MID_CENTRAL_WP.length)]);
-        wpChain.push(MID_WEST_WP[Math.floor(Math.random() * MID_WEST_WP.length)]);
-      } else if (startChoice.x > -1250) {
-        if (Math.random() < 0.55) wpChain.push(MID_EAST_WP[Math.floor(Math.random() * MID_EAST_WP.length)]);
-        wpChain.push(MID_CENTRAL_WP[Math.floor(Math.random() * MID_CENTRAL_WP.length)]);
-        wpChain.push(MID_WEST_WP[Math.floor(Math.random() * MID_WEST_WP.length)]);
-      } else {
-        // Western start (e.g. Ossington): swing east through Spadina/Bathurst then down into Fleet -> CNE!
-        wpChain.push(MID_WEST_WP[Math.floor(Math.random() * MID_WEST_WP.length)]);
-        wpChain.push(MID_CENTRAL_WP[Math.floor(Math.random() * MID_CENTRAL_WP.length)]);
+      // Choose 1 of 5 distinct multi-district circuit topologies (rotating away from last race's topology!)
+      let topo = (attempt + Math.floor(Math.random() * 5)) % 5;
+      if (attempt < 8 && topo === _raceHistory.lastTopologyIdx) {
+        topo = (topo + 1 + Math.floor(Math.random() * 4)) % 5;
       }
 
-      const gateway = FINAL_GATEWAYS[Math.floor(Math.random() * FINAL_GATEWAYS.length)];
+      if (topo === 0) {
+        // Topology 0: Northern Uptown -> Southern Waterfront Sweep -> West End -> CNE
+        const p1 = pickRandomIntersectionInBox(graph, -650, 450, -1150, -520, avoidWp);
+        const p2 = pickRandomIntersectionInBox(graph, -1050, 150, 40, 520, avoidWp);
+        const p3 = pickRandomIntersectionInBox(graph, -1620, -1050, -260, 220, avoidWp);
+        if (p1) wpChain.push(p1);
+        if (p2) wpChain.push(p2);
+        if (p3) wpChain.push(p3);
+      } else if (topo === 1) {
+        // Topology 1: Southern/Central Cut -> Uptown Queen/Dundas Hook -> Strachan/Bathurst Dive -> CNE
+        const p1 = pickRandomIntersectionInBox(graph, -450, 520, -320, 360, avoidWp);
+        const p2 = pickRandomIntersectionInBox(graph, -1250, -380, -980, -450, avoidWp);
+        const p3 = pickRandomIntersectionInBox(graph, -1680, -1180, -380, 140, avoidWp);
+        if (p1) wpChain.push(p1);
+        if (p2) wpChain.push(p2);
+        if (p3) wpChain.push(p3);
+      } else if (topo === 2) {
+        // Topology 2: Tight 4-Corner Downtown Chicane Slalom -> Fleet Approach -> CNE
+        const p1 = pickRandomIntersectionInBox(graph, -320, 480, -780, -180, avoidWp);
+        const p2 = pickRandomIntersectionInBox(graph, -980, -420, -680, -80, avoidWp);
+        const p3 = pickRandomIntersectionInBox(graph, -1460, -920, -120, 310, avoidWp);
+        if (p1) wpChain.push(p1);
+        if (p2) wpChain.push(p2);
+        if (p3) wpChain.push(p3);
+      } else if (topo === 3) {
+        // Topology 3: West-Central Switchback (Chinatown / Spadina / Queen West / Liberty) -> CNE
+        const p1 = pickRandomIntersectionInBox(graph, -1180, -220, -960, -340, avoidWp);
+        const p2 = pickRandomIntersectionInBox(graph, -1680, -1080, -680, -180, avoidWp);
+        const p3 = pickRandomIntersectionInBox(graph, -1580, -1120, 40, 340, avoidWp);
+        if (p1) wpChain.push(p1);
+        if (p2) wpChain.push(p2);
+        if (p3) wpChain.push(p3);
+      } else {
+        // Topology 4: Harbourfront & Entertainment District Zig-Zag -> Fort York -> CNE
+        const p1 = pickRandomIntersectionInBox(graph, -520, 580, -180, 450, avoidWp);
+        const p2 = pickRandomIntersectionInBox(graph, -1160, -540, -540, 60, avoidWp);
+        const p3 = pickRandomIntersectionInBox(graph, -1520, -1080, 60, 380, avoidWp);
+        if (p1) wpChain.push(p1);
+        if (p2) wpChain.push(p2);
+        if (p3) wpChain.push(p3);
+      }
+
+      // Rotate final CNE gateway approach so even the final turn complex into Princes' Blvd varies!
+      let gwIdx = Math.floor(Math.random() * FINAL_GATEWAYS.length);
+      if (attempt < 10 && gwIdx === _raceHistory.lastGatewayIdx) {
+        gwIdx = (gwIdx + 1 + Math.floor(Math.random() * (FINAL_GATEWAYS.length - 1))) % FINAL_GATEWAYS.length;
+      }
+      const gateway = FINAL_GATEWAYS[gwIdx];
       for (let g = 0; g < gateway.length; g++) wpChain.push(gateway[g]);
 
       const wpNodeIds = [];
@@ -845,7 +961,7 @@
       for (let li = 0; li < wpNodeIds.length - 1; li++) {
         const a = wpNodeIds[li], b = wpNodeIds[li + 1];
         banned.delete(b);
-        const leg = findStreetLeg(graph, a, b, banned, prevDir, seed + li * 19);
+        const leg = findStreetLeg(graph, a, b, banned, prevDir, seed + li * 37.3);
         if (!leg || leg.length < 2) { ok = false; break; }
         for (let k = 1; k < leg.length; k++) {
           fullIds.push(leg[k]);
@@ -858,9 +974,7 @@
       }
       if (!ok || fullIds.length < 6) continue;
 
-      // Ensure final segment approaches [-1530, 320] cleanly so turning onto Princes' Blvd [-1530->-1620, 320] has no U-turn
       const rawPts = fullIds.map(id => ({ x: nodes[id].x, z: nodes[id].z, id }));
-      // Append exact CNE Princes' Boulevard Finish Straight through Gantry (-1607.5, 320) & Princes' Gates (-1620, 320) + runoff (-1710, 320)
       const tail = rawPts[rawPts.length - 1];
       if (Math.hypot(tail.x - (-1530), tail.z - 320) > 3.0) {
         rawPts.push({ x: -1530, z: 320, id: -1 });
@@ -869,39 +983,62 @@
       rawPts.push({ x: CNE_ARCH_X, z: CNE_ARCH_Z, id: -1 });
       rawPts.push({ x: -1715.0, z: 320.0, id: -1 });
 
-      // Calculate total distance & turn count
       let totalLen = 0;
       for (let i = 1; i < rawPts.length; i++) {
         totalLen += Math.hypot(rawPts[i].x - rawPts[i - 1].x, rawPts[i].z - rawPts[i - 1].z);
       }
       const turns = countSignificantTurns(rawPts);
+      const overlap = computeRecentNodeOverlap(fullIds);
 
-      if (turns >= 6 && turns <= 14 && totalLen >= 1350 && totalLen <= 3400) {
-        bestNodeChain = rawPts;
-        bestStartLabel = startChoice.label;
-        bestTurns = turns;
-        break;
+      // Score candidate heavily in favor of LOW overlap with recent maps + sweet-spot 6..15 turns & 1.35..3.70 km!
+      const inRange = (turns >= 6 && turns <= 16 && totalLen >= 1300 && totalLen <= 3750);
+      const score = (inRange ? 100 : 25)
+        - overlap * 140
+        - Math.abs(turns - 9.5) * 2.2
+        - Math.abs(totalLen - 2350) * 0.008
+        + Math.random() * 4.0;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestCandidate = {
+          rawPts,
+          fullIds,
+          startLabel: startChoice.label,
+          turns: Math.max(5, turns),
+          gwIdx,
+          topo
+        };
       }
-      if (!bestNodeChain || Math.abs(turns - 8) < Math.abs(bestTurns - 8)) {
-        bestNodeChain = rawPts;
-        bestStartLabel = startChoice.label;
-        bestTurns = Math.max(6, turns);
+      // Once we evaluated at least 10 diverse candidates and found a super-fresh low-overlap (<18%) circuit, lock it in!
+      if (attempt >= 10 && inRange && overlap < 0.18 && bestCandidate) {
+        break;
       }
     }
 
     // Fallback guaranteed multi-turn Downtown -> CNE route if graph were ever sparse
-    if (!bestNodeChain) {
-      bestStartLabel = 'City Hall & Downtown';
-      bestTurns = 7;
-      bestNodeChain = [
-        { x: 75, z: -760 }, { x: -230, z: -685 }, { x: -230, z: -440 },
-        { x: -918, z: -165 }, { x: -860, z: 146 }, { x: -1248, z: 195 },
-        { x: -1185, z: 405 }, { x: -1385, z: 396 }, { x: -1530, z: 320 },
-        { x: CNE_GANTRY_X, z: 320 }, { x: CNE_ARCH_X, z: 320 }, { x: -1715, z: 320 }
-      ];
+    if (!bestCandidate) {
+      bestCandidate = {
+        startLabel: 'City Hall & Downtown',
+        turns: 7,
+        fullIds: [],
+        gwIdx: 0,
+        topo: 0,
+        rawPts: [
+          { x: 75, z: -760 }, { x: -230, z: -685 }, { x: -230, z: -440 },
+          { x: -918, z: -165 }, { x: -860, z: 146 }, { x: -1248, z: 195 },
+          { x: -1185, z: 405 }, { x: -1385, z: 396 }, { x: -1530, z: 320 },
+          { x: CNE_GANTRY_X, z: 320 }, { x: CNE_ARCH_X, z: 320 }, { x: -1715, z: 320 }
+        ]
+      };
     }
 
-    return buildSplineFromControlPolyline(city, graph, bestNodeChain, bestStartLabel, bestTurns);
+    _raceHistory.lastGatewayIdx = bestCandidate.gwIdx;
+    _raceHistory.lastTopologyIdx = bestCandidate.topo;
+    if (bestCandidate.fullIds.length) {
+      recordCircuitInHistory(bestCandidate.fullIds);
+    }
+
+    return buildSplineFromControlPolyline(city, graph, bestCandidate.rawPts, bestCandidate.startLabel, bestCandidate.turns);
   }
 
   function lookupStreetName(graph, ax, az, bx, bz) {
@@ -2434,6 +2571,43 @@
       } catch (e) {}
     }
 
+    function playBumpSfx(intensity) {
+      const audio = bridge.getAudio && bridge.getAudio();
+      if (!audio || !audio.ctx || audio.isMuted) return;
+      try {
+        const ctx = audio.ctx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const t = ctx.currentTime;
+        const k = clamp(intensity || 0.75, 0.25, 1.0);
+
+        // Cushioned rubber/carbon bumper thud (non-jarring, punchy feedback)
+        const thud = ctx.createOscillator();
+        const tg = ctx.createGain();
+        thud.type = 'triangle';
+        thud.frequency.setValueAtTime(135 * (0.85 + k * 0.25), t);
+        thud.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+        tg.gain.setValueAtTime(0.16 * k, t);
+        tg.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        thud.connect(tg);
+        tg.connect(ctx.destination);
+        thud.start(t);
+        thud.stop(t + 0.16);
+
+        // Brief tire-rub chirp overtones
+        const rub = ctx.createOscillator();
+        const rg = ctx.createGain();
+        rub.type = 'sawtooth';
+        rub.frequency.setValueAtTime(220, t);
+        rub.frequency.exponentialRampToValueAtTime(110, t + 0.09);
+        rg.gain.setValueAtTime(0.045 * k, t);
+        rg.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+        rub.connect(rg);
+        rg.connect(ctx.destination);
+        rub.start(t);
+        rub.stop(t + 0.11);
+      } catch (e) {}
+    }
+
     function playVictoryFanfare() {
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((f, idx) => {
@@ -2447,7 +2621,7 @@
       }
     }
 
-    return { update, playTone, playVictoryFanfare, silence };
+    return { update, playTone, playBumpSfx, playVictoryFanfare, silence };
   }
 
   // ==========================================================================
@@ -2496,7 +2670,10 @@
         rpmFrac: 0.18,
         pitch: 0,
         roll: 0,
-        place: 3
+        place: 3,
+        bumpCooldown: 0,
+        wallBumpCooldown: 0,
+        bumpShake: 0
       }
     };
 
@@ -2676,12 +2853,12 @@
       }
       const chosenHeroes = pool.slice(0, 4);
 
-      // Staggered 5-car F1 Starting Grid (4 Heroes ahead/beside you so you immediately see them through your windshield!)
+      // Staggered 5-car F1 Starting Grid (>= 5.2m longitudinal spacing so zero overlap at start!)
       const gridSlots = [
-        { s: 25.0, latFrac: -0.45 }, // P1 Front-Left Rival
-        { s: 22.0, latFrac:  0.45 }, // P2 Front-Right Rival
-        { s: 17.5, latFrac: -0.46 }, // P3 Row-2 Left Rival
-        { s: 14.5, latFrac:  0.46 }, // P4 Row-2 Right Rival
+        { s: 32.0, latFrac: -0.46 }, // P1 Front-Left Rival
+        { s: 26.8, latFrac:  0.46 }, // P2 Front-Right Rival
+        { s: 21.4, latFrac: -0.46 }, // P3 Row-2 Left Rival
+        { s: 16.0, latFrac:  0.46 }, // P4 Row-2 Right Rival
         { s: 10.0, latFrac:  0.00 }  // P5 Player Center Slot (panoramic view of all 4 Superhero F1 cars!)
       ];
 
@@ -2711,6 +2888,9 @@
           y: sp.y,
           z: rz,
           yaw: sp.yaw,
+          bumpCooldown: 0,
+          wallBumpCooldown: 0,
+          bumpFlashTimer: 0,
           finished: false,
           finishTime: 0
         });
@@ -2738,6 +2918,9 @@
       pc.pitch = 0;
       pc.roll = 0;
       pc.place = 5;
+      pc.bumpCooldown = 0;
+      pc.wallBumpCooldown = 0;
+      pc.bumpShake = 0;
 
       syncPlayerCameraToCar(0);
 
@@ -2907,10 +3090,12 @@
         const wheelAngle = -pc.steer * 0.98;
         race.cockpit.wheelPivot.rotation.z = wheelAngle;
 
-        // Subtle high-frequency F1 chassis vibration & kerb rumble on cockpit mesh
+        // Subtle high-frequency F1 chassis vibration, kerb rumble & bump jolt on cockpit mesh
         const spdNorm = clamp(Math.abs(pc.speed) / 50, 0, 1);
         const vibe = spdNorm * 0.0014 * Math.sin(race.raceTime * 48);
-        race.cockpit.root.position.set(0, vibe - pc.pitch * 0.04, 0);
+        const joltX = (pc.bumpShake > 0) ? Math.sin(race.raceTime * 68) * pc.bumpShake * 0.042 : 0;
+        const joltY = (pc.bumpShake > 0) ? Math.cos(race.raceTime * 54) * pc.bumpShake * 0.028 : 0;
+        race.cockpit.root.position.set(joltX, vibe + joltY - pc.pitch * 0.04, 0);
         race.cockpit.root.rotation.z = pc.roll * 0.35;
 
         // Update 10 physical 3D LED RPM Shift Lights on the steering wheel rim!
@@ -2983,12 +3168,222 @@
       syncPlayerCameraToCar(dt);
     }
 
+    // Physical F1 Car Bounding Box Dimensions (4.80m bumper-to-bumper length x 2.10m wheel-to-wheel width)
+    const CAR_HALF_LEN = 2.40;
+    const CAR_HALF_WID = 1.05;
+
+    function syncRivalMeshes(dt) {
+      const track = race.track;
+      for (let i = 0; i < race.rivals.length; i++) {
+        const rv = race.rivals[i];
+        const curSp = sampleTrackAtS(track, rv.s);
+        rv.x = curSp.x + curSp.nx * rv.lat;
+        rv.z = curSp.z + curSp.nz * rv.lat;
+        rv.y = curSp.y;
+        const lookSp = sampleTrackAtS(track, Math.min(track.totalLen, rv.s + 5.5));
+        const tx = (lookSp.x + lookSp.nx * rv.lat) - rv.x;
+        const tz = (lookSp.z + lookSp.nz * rv.lat) - rv.z;
+        rv.yaw = Math.atan2(-tx, -tz);
+
+        rv.model.root.position.set(rv.x, rv.y, rv.z);
+        rv.model.root.rotation.y = rv.yaw;
+
+        const wheelSpin = (rv.speed * dt) / 0.35;
+        for (let wi = 0; wi < rv.model.wheels.length; wi++) {
+          rv.model.wheels[wi].rotation.x -= wheelSpin;
+        }
+        const braking = rv.bumpFlashTimer > 0 || rv._braking;
+        rv.model.brakeLightMat.color.setHex(braking ? 0xff3b30 : 0x7f1d1d);
+      }
+    }
+
+    // Solid Non-Penetrating Car-to-Car Collisions (Player <-> Rivals AND Rival <-> Rival)
+    // Cars NEVER drive through each other: rear-ending or rubbing wheels produces a clean
+    // physical separation + slowdown bump (never an awful spinout crash!).
+    function resolveAllCarCollisions(dt) {
+      const track = race.track;
+      if (!track) return;
+      const pc = race.car;
+
+      const entries = [{ isPlayer: true, c: pc }];
+      for (let i = 0; i < race.rivals.length; i++) {
+        entries.push({ isPlayer: false, c: race.rivals[i] });
+      }
+
+      // Two relaxation passes so tight 3-car corners separate cleanly without pushing through walls
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < entries.length; i++) {
+          for (let j = i + 1; j < entries.length; j++) {
+            const ea = entries[i], eb = entries[j];
+            const a = ea.c, b = eb.c;
+
+            // Quick broad-phase check
+            const rawDx = b.x - a.x, rawDz = b.z - a.z;
+            if (rawDx * rawDx + rawDz * rawDz > 38.0) continue;
+
+            // Project separation into shared forward / lateral oriented car frame
+            const yawDiff = normAngle(b.yaw - a.yaw);
+            const avgYaw = normAngle(a.yaw + yawDiff * 0.5);
+            const fwdX = -Math.sin(avgYaw), fwdZ = -Math.cos(avgYaw);
+            const rgtX =  Math.cos(avgYaw), rgtZ = -Math.sin(avgYaw);
+
+            const longDist = rawDx * fwdX + rawDz * fwdZ; // >0 means B is ahead of A
+            const latDist  = rawDx * rgtX + rawDz * rgtZ; // >0 means B is right of A
+
+            const minLong = CAR_HALF_LEN * 2.0; // 4.80m bumper-to-bumper
+            const minLat  = CAR_HALF_WID * 2.0; // 2.10m wheel-to-wheel
+            const ovLong = minLong - Math.abs(longDist);
+            const ovLat  = minLat  - Math.abs(latDist);
+
+            if (ovLong <= 0 || ovLat <= 0) continue;
+
+            const playerInvolved = ea.isPlayer || eb.isPlayer;
+            // Normalized penetration tells us whether this is a Nose-to-Tail bump vs Sidepod rub
+            const normPenLong = ovLong / minLong;
+            const normPenLat  = ovLat  / minLat;
+
+            if (normPenLong <= normPenLat) {
+              // --- CASE A: NOSE-TO-TAIL / REAR-END BUMP ---
+              const bIsAhead = (longDist > 0.05) || (Math.abs(longDist) <= 0.05 && b.s >= a.s);
+              const trailer = bIsAhead ? a : b;
+              const leader  = bIsAhead ? b : a;
+              const trailerIsPlayer = bIsAhead ? ea.isPlayer : eb.isPlayer;
+
+              // Hard physical longitudinal separation so trailer CANNOT pass through leader!
+              const pushTotal = ovLong + 0.05;
+              const trailerShare = trailerIsPlayer ? 0.82 : (ea.isPlayer || eb.isPlayer ? 0.72 : 0.55);
+              const leaderShare = 1.0 - trailerShare;
+
+              trailer.x -= fwdX * (pushTotal * trailerShare);
+              trailer.z -= fwdZ * (pushTotal * trailerShare);
+              leader.x  += fwdX * (pushTotal * leaderShare);
+              leader.z  += fwdZ * (pushTotal * leaderShare);
+
+              // Re-project both cars onto spline (s, lat) and keep inside F1 barriers
+              const pTr = projectOntoTrack(track, trailer.x, trailer.z, trailer.s);
+              const limTrL = -(pTr.sample.halfWidthL - CAR_HALF_WID);
+              const limTrR =  (pTr.sample.halfWidthR - CAR_HALF_WID);
+              trailer.s = clamp(pTr.s, 4, track.totalLen - 3);
+              trailer.lat = clamp(pTr.lat, limTrL, limTrR);
+              trailer.x = pTr.sample.x + pTr.sample.nx * trailer.lat;
+              trailer.z = pTr.sample.z + pTr.sample.nz * trailer.lat;
+
+              const pLd = projectOntoTrack(track, leader.x, leader.z, leader.s);
+              const limLdL = -(pLd.sample.halfWidthL - CAR_HALF_WID);
+              const limLdR =  (pLd.sample.halfWidthR - CAR_HALF_WID);
+              leader.s = clamp(pLd.s, 4, track.totalLen - 3);
+              leader.lat = clamp(pLd.lat, limLdL, limLdR);
+              leader.x = pLd.sample.x + pLd.sample.nx * leader.lat;
+              leader.z = pLd.sample.z + pLd.sample.nz * leader.lat;
+
+              // Apply Slowdown Bump on impact (once per cooldown, plus continuous speed cap so you never phase through)
+              if (pass === 0) {
+                const closingSpd = trailer.speed - leader.speed;
+                if (trailer.bumpCooldown <= 0 && (closingSpd > 0.8 || trailer.speed > 6.0)) {
+                  const bumpedCap = Math.max(3.5, Math.min(trailer.speed * 0.76, leader.speed * 0.85));
+                  trailer.speed = (trailer.speed >= 0) ? bumpedCap : trailer.speed * 0.5;
+                  leader.speed = Math.min(53.5, Math.max(leader.speed, leader.speed + Math.max(1.8, closingSpd * 0.28)));
+                  trailer.bumpCooldown = 0.30;
+                  leader.bumpCooldown = Math.max(leader.bumpCooldown || 0, 0.16);
+                  if (!trailerIsPlayer && trailer.targetLat !== undefined) {
+                    // Rival behind tries to steer around into an open overtaking lane!
+                    const openSide = (leader.lat > 0) ? -1 : 1;
+                    trailer.targetLat = clamp(leader.lat + openSide * 2.5, limTrL, limTrR);
+                    trailer.laneTimer = 1.2;
+                  }
+                  if (leader.bumpFlashTimer !== undefined) leader.bumpFlashTimer = 0.32;
+                  if (playerInvolved) {
+                    pc.bumpShake = 0.20;
+                    pc.pitch = clamp(pc.pitch + (trailerIsPlayer ? 0.052 : -0.035), -0.09, 0.09);
+                    if (f1Audio) f1Audio.playBumpSfx(clamp(0.45 + Math.abs(closingSpd) / 26, 0.45, 1.0));
+                  }
+                } else if (trailer.speed > leader.speed) {
+                  // Continuous physical block while nose is pressed against leader's rear diffuser
+                  trailer.speed = Math.max(0, leader.speed * 0.92);
+                }
+              }
+            } else {
+              // --- CASE B: WHEEL-TO-WHEEL / SIDEPOD BUMP ---
+              const sign = (latDist >= 0) ? 1 : -1; // +1 means B is to the right of A
+              const pushTotal = ovLat + 0.05;
+              a.x -= rgtX * sign * (pushTotal * 0.5);
+              a.z -= rgtZ * sign * (pushTotal * 0.5);
+              b.x += rgtX * sign * (pushTotal * 0.5);
+              b.z += rgtZ * sign * (pushTotal * 0.5);
+
+              // Re-project and enforce barrier limits; if one car is pinned against a barrier, push the other car out by full clearance!
+              const pA = projectOntoTrack(track, a.x, a.z, a.s);
+              const limAL = -(pA.sample.halfWidthL - CAR_HALF_WID);
+              const limAR =  (pA.sample.halfWidthR - CAR_HALF_WID);
+              let latA = pA.lat;
+              let pinnedShift = 0;
+              if (latA < limAL) { pinnedShift = limAL - latA; latA = limAL; }
+              else if (latA > limAR) { pinnedShift = limAR - latA; latA = limAR; }
+
+              const pB = projectOntoTrack(track, b.x, b.z, b.s);
+              const limBL = -(pB.sample.halfWidthL - CAR_HALF_WID);
+              const limBR =  (pB.sample.halfWidthR - CAR_HALF_WID);
+              let latB = pB.lat + pinnedShift;
+              if (latB < limBL) {
+                const rem = limBL - latB;
+                latB = limBL;
+                latA = clamp(latA + rem, limAL, limAR);
+              } else if (latB > limBR) {
+                const rem = limBR - latB;
+                latB = limBR;
+                latA = clamp(latA + rem, limAL, limAR);
+              }
+
+              a.s = clamp(pA.s, 4, track.totalLen - 3);
+              a.lat = latA;
+              a.x = pA.sample.x + pA.sample.nx * a.lat;
+              a.z = pA.sample.z + pA.sample.nz * a.lat;
+
+              b.s = clamp(pB.s, 4, track.totalLen - 3);
+              b.lat = latB;
+              b.x = pB.sample.x + pB.sample.nx * b.lat;
+              b.z = pB.sample.z + pB.sample.nz * b.lat;
+
+              if (!ea.isPlayer && a.targetLat !== undefined) a.targetLat = clamp(a.lat - sign * 0.65, limAL, limAR);
+              if (!eb.isPlayer && b.targetLat !== undefined) b.targetLat = clamp(b.lat + sign * 0.65, limBL, limBR);
+
+              if (pass === 0 && (a.bumpCooldown <= 0 || b.bumpCooldown <= 0)) {
+                // Noticeable wheel-rub slowdown bump (~17% scrub) without spinning out!
+                if (a.bumpCooldown <= 0) {
+                  a.speed *= 0.83;
+                  a.bumpCooldown = 0.28;
+                }
+                if (b.bumpCooldown <= 0) {
+                  b.speed *= 0.83;
+                  b.bumpCooldown = 0.28;
+                }
+                if (a.bumpFlashTimer !== undefined) a.bumpFlashTimer = 0.28;
+                if (b.bumpFlashTimer !== undefined) b.bumpFlashTimer = 0.28;
+
+                if (playerInvolved) {
+                  const pushDir = ea.isPlayer ? -sign : sign; // -1 pushed left, +1 pushed right
+                  pc.yaw = normAngle(pc.yaw - pushDir * 0.045);
+                  pc.roll = clamp(pc.roll + pushDir * 0.065, -0.14, 0.14);
+                  pc.bumpShake = 0.17;
+                  if (f1Audio) f1Audio.playBumpSfx(0.72);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
     function updateRivals(dt) {
       const track = race.track;
       const pc = race.car;
 
       for (let i = 0; i < race.rivals.length; i++) {
         const rv = race.rivals[i];
+        if (rv.bumpCooldown > 0) rv.bumpCooldown = Math.max(0, rv.bumpCooldown - dt);
+        if (rv.wallBumpCooldown > 0) rv.wallBumpCooldown = Math.max(0, rv.wallBumpCooldown - dt);
+        if (rv.bumpFlashTimer > 0) rv.bumpFlashTimer = Math.max(0, rv.bumpFlashTimer - dt);
+
         const spAhead = sampleTrackAtS(track, Math.min(track.totalLen, rv.s + 18));
         const spFar = sampleTrackAtS(track, Math.min(track.totalLen, rv.s + 36));
         const maxCurv = Math.max(Math.abs(spAhead.curvature), Math.abs(spFar.curvature));
@@ -3000,7 +3395,7 @@
         else if (maxCurv > 0.012) cornerCap = 41.5;
 
         // Kid-friendly rubber-banding so rivals stay in thrilling wheel-to-wheel visual battle!
-        const gapFromPlayer = rv.s - pc.s; // >0 rival is ahead of player, <0 rival is behind player
+        const gapFromPlayer = rv.s - pc.s;
         let rubber = 1.0;
         if (gapFromPlayer > 26) {
           rubber = clamp(1.0 - (gapFromPlayer - 26) * 0.0052, 0.76, 1.0);
@@ -3014,6 +3409,7 @@
 
         const accel = targetSpd > rv.speed ? 19.5 : 28.0;
         rv.speed += clamp(targetSpd - rv.speed, -accel * dt, accel * dt);
+        rv._braking = (targetSpd < rv.speed - 2.0);
         rv.s = Math.min(track.totalLen - 4, rv.s + rv.speed * dt);
 
         if (!rv.finished && rv.s >= track.finishS) {
@@ -3021,26 +3417,43 @@
           rv.finishTime = race.raceTime;
         }
 
-        // Smooth overtaking lane choice without crowding barriers or stacking on other rivals
+        // Smooth overtaking lane choice & proactive lane-change around slower cars ahead (incl. player!)
         rv.laneTimer -= dt;
         const curSp = sampleTrackAtS(track, rv.s);
-        const safeHalf = Math.max(1.4, curSp.halfWidth - 1.35);
+        const safeHalf = Math.max(1.3, curSp.halfWidth - 1.38);
         if (rv.laneTimer <= 0) {
           rv.laneTimer = 1.6 + Math.random() * 1.8;
           const slots = [-0.62, -0.22, 0.22, 0.62];
           rv.targetLat = slots[(i + Math.floor(race.raceTime)) % slots.length] * safeHalf;
         }
-        // Gentle lateral separation from nearby cars
-        for (let j = 0; j < race.rivals.length; j++) {
-          if (j === i) continue;
-          const o = race.rivals[j];
-          if (Math.abs(o.s - rv.s) < 6.0 && Math.abs(o.lat - rv.lat) < 2.1) {
-            rv.targetLat += (rv.lat >= o.lat ? 1 : -1) * 1.4;
+
+        // Look ahead for both player and other rivals so AI tries to steer around rather than blindly ramming
+        const obstacles = [pc].concat(race.rivals);
+        for (let j = 0; j < obstacles.length; j++) {
+          const o = obstacles[j];
+          if (o === rv) continue;
+          const ds = o.s - rv.s;
+          if (ds > -2.5 && ds < 9.5 && Math.abs(o.lat - rv.lat) < 2.25) {
+            const passSide = (Math.abs(o.lat) > safeHalf * 0.45)
+              ? (o.lat > 0 ? -1 : 1)
+              : (rv.lat >= o.lat ? 1 : -1);
+            rv.targetLat = clamp(o.lat + passSide * 2.35, -safeHalf, safeHalf);
           }
         }
+
         rv.targetLat = clamp(rv.targetLat, -safeHalf, safeHalf);
-        rv.lat += (rv.targetLat - rv.lat) * (1 - Math.exp(-dt * 2.8));
-        rv.lat = clamp(rv.lat, -safeHalf, safeHalf);
+        rv.lat += (rv.targetLat - rv.lat) * (1 - Math.exp(-dt * 2.9));
+
+        // Rival barrier wall slowdown bump if pushed wide into wall
+        const wallL = -(curSp.halfWidthL - CAR_HALF_WID);
+        const wallR =  (curSp.halfWidthR - CAR_HALF_WID);
+        if (rv.lat < wallL || rv.lat > wallR) {
+          rv.lat = clamp(rv.lat, wallL + 0.14, wallR - 0.14);
+          if (rv.wallBumpCooldown <= 0) {
+            rv.speed *= 0.80;
+            rv.wallBumpCooldown = 0.30;
+          }
+        }
 
         rv.x = curSp.x + curSp.nx * rv.lat;
         rv.z = curSp.z + curSp.nz * rv.lat;
@@ -3049,17 +3462,6 @@
         const tx = (lookSp.x + lookSp.nx * rv.lat) - rv.x;
         const tz = (lookSp.z + lookSp.nz * rv.lat) - rv.z;
         rv.yaw = Math.atan2(-tx, -tz);
-
-        rv.model.root.position.set(rv.x, rv.y, rv.z);
-        rv.model.root.rotation.y = rv.yaw;
-
-        // Spin all 4 open-wheel F1 slick tires!
-        const wheelSpin = (rv.speed * dt) / 0.35;
-        for (let wi = 0; wi < rv.model.wheels.length; wi++) {
-          rv.model.wheels[wi].rotation.x -= wheelSpin;
-        }
-        // Brake light brighten under deceleration
-        rv.model.brakeLightMat.color.setHex(targetSpd < rv.speed - 2.0 ? 0xff3b30 : 0x7f1d1d);
       }
     }
 
@@ -3073,6 +3475,10 @@
       const keyLeft = !!(keys['KeyA'] || keys['ArrowLeft']);
       const keyRight = !!(keys['KeyD'] || keys['ArrowRight']);
       const keySteer = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
+
+      if (pc.bumpCooldown > 0) pc.bumpCooldown = Math.max(0, pc.bumpCooldown - dt);
+      if (pc.wallBumpCooldown > 0) pc.wallBumpCooldown = Math.max(0, pc.wallBumpCooldown - dt);
+      if (pc.bumpShake > 0) pc.bumpShake = Math.max(0, pc.bumpShake - dt * 1.35);
 
       // Decay free-cursor timer and self-center accumulated pointer-lock mouse steer smoothly
       if (pc.freeCursorActiveTimer > 0) pc.freeCursorActiveTimer = Math.max(0, pc.freeCursorActiveTimer - dt);
@@ -3148,42 +3554,53 @@
         }
       }
 
-      // Smooth Lateral F1 Barrier Collision & Tangent Deflection (NEVER snags at 0 speed!)
-      const carHalfW = 0.96;
+      // F1 Barrier Wall Collision: Tactile Slowdown Bump + Clean Inward Rebound (never snags at 0!)
+      const carHalfW = CAR_HALF_WID;
       const limitL = -(sp.halfWidthL - carHalfW);
       const limitR =  (sp.halfWidthR - carHalfW);
 
       if (pc.lat < limitL || pc.lat > limitR) {
         const hitRight = pc.lat > limitR;
-        const clampedLat = hitRight ? limitR : limitL;
+        // Gently bounce ~0.22m off the concrete barrier face so the car rebounds cleanly instead of sticking
+        const bounceIn = Math.min(0.22, Math.max(0.06, (sp.halfWidth - carHalfW) * 0.12));
+        const clampedLat = hitRight ? (limitR - bounceIn) : (limitL + bounceIn);
         pc.lat = clampedLat;
         pc.x = sp.x + sp.nx * clampedLat;
         pc.z = sp.z + sp.nz * clampedLat;
 
-        // Smoothly deflect car heading parallel to barrier tangent if angled outward into the wall!
         const yawErr = normAngle(pc.yaw - sp.yaw);
-        // Remember yaw < sp.yaw means pointing RIGHT of track tangent; yaw > sp.yaw means pointing LEFT
-        if ((hitRight && yawErr < 0.02) || (!hitRight && yawErr > -0.02)) {
-          pc.yaw = normAngle(pc.yaw + normAngle(sp.yaw - pc.yaw) * Math.min(1, dt * 12 + 0.42));
-          pc.speed *= (1 - Math.min(0.08, Math.abs(yawErr) * 0.09)); // keeps 92-98% speed!
+        const intoWall = (hitRight && yawErr < 0.03) || (!hitRight && yawErr > -0.03);
+        if (intoWall) {
+          // Deflect heading smoothly parallel + slight 2-deg inward rebound off the wall
+          const reboundYaw = normAngle(sp.yaw + (hitRight ? 0.038 : -0.038));
+          pc.yaw = normAngle(pc.yaw + normAngle(reboundYaw - pc.yaw) * Math.min(1, dt * 14 + 0.52));
+        }
+
+        // Apply distinct Wall Slowdown Bump (~15%..25% speed drop on hit, matching car-to-car bump feel!)
+        if (pc.wallBumpCooldown <= 0 && Math.abs(pc.speed) > 3.2) {
+          const ang = Math.min(1.25, Math.abs(yawErr));
+          const drop = clamp(0.15 + Math.sin(ang) * 0.13, 0.15, 0.26);
+          pc.speed *= (1.0 - drop);
+          pc.wallBumpCooldown = 0.32;
+          pc.bumpShake = 0.17;
+          pc.pitch = clamp(pc.pitch + 0.036, -0.09, 0.09);
+          pc.roll = clamp(pc.roll + (hitRight ? -0.065 : 0.065), -0.15, 0.15);
+          if (f1Audio) f1Audio.playBumpSfx(clamp(0.45 + ang * 0.50, 0.45, 0.95));
+        } else if (Math.abs(pc.speed) > 8.5) {
+          // Gentle wall-rub drag if steering continuously into the barrier (never stalls!)
+          pc.speed *= Math.exp(-dt * 1.65);
         }
       }
 
-      // Gentle wheel-to-wheel arcade bump deflection with Rival Hero Cars
-      for (let i = 0; i < race.rivals.length; i++) {
-        const rv = race.rivals[i];
-        const dx = pc.x - rv.x, dz = pc.z - rv.z;
-        const d = Math.hypot(dx, dz);
-        if (d < 2.15 && d > 0.01) {
-          const push = (2.15 - d) * 0.65;
-          pc.x += (dx / d) * push;
-          pc.z += (dz / d) * push;
-          if (pc.speed > rv.speed && Math.abs(pc.s - rv.s) < 3.4) {
-            rv.speed = Math.max(rv.speed, pc.speed * 0.92);
-            pc.speed *= 0.96;
-          }
-        }
-      }
+      // Resolve Solid Non-Penetrating Car-to-Car Collisions across Player & All 4 Rival Hero Cars!
+      resolveAllCarCollisions(dt);
+      syncRivalMeshes(dt);
+
+      // Refresh track projection after car-to-car bump resolution so HUD / placement / camera match exact position
+      const postProj = projectOntoTrack(track, pc.x, pc.z, pc.s);
+      pc.s = postProj.s;
+      pc.lat = postProj.lat;
+      pc.y = postProj.sample.y;
 
       // Automatic 6-Speed F1 Sequential Gearbox + RPM Calculation
       if (pc.speed < -0.4) {
