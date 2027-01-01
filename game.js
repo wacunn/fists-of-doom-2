@@ -1249,6 +1249,7 @@ const state = {
   onIsland: false,
   onSubway: false,
   onTaxi: false,
+  onCneRace: false,
   isUnderground: false,
   pendingMeleeAttack: null,
   pendingMeleeTimer: 0,
@@ -5345,6 +5346,15 @@ const TAXI_DESTINATIONS = [
     dropX: -1048.0, dropZ: 650.0,
     cabX: -1056.0, cabZ: 652.0,
     arrivalYaw: 2.85
+  },
+  {
+    id: 'cneGrandPrix',
+    label: '06',
+    name: "🏁 CNE Grand Prix (Princes' Gates)",
+    sub: 'F1 Street Circuit Start/Finish & Race Director',
+    dropX: -1594.5, dropZ: 326.5,
+    cabX: -1591.0, cabZ: 320.0,
+    arrivalYaw: 1.38
   }
 ];
 
@@ -8427,7 +8437,7 @@ function updateObservationDeck(dt) {
   if (!city) return;
   activeDeckAction = null;
 
-  if (state.inElevator || state.onFerry || state.onTaxi) {
+  if (state.inElevator || state.onFerry || state.onTaxi || state.onCneRace) {
     hideDeckPrompt();
     closeElevatorPanel();
     closeFerryPanel();
@@ -8451,6 +8461,13 @@ function updateObservationDeck(dt) {
   }
 
   const feet = player.pos.y - EYE_HEIGHT;
+
+  // CNE F1 Street Grand Prix Race Director & Start/Finish Gantry at Princes' Gates
+  if (window.cneRace && window.cneRace.checkPrompt && window.cneRace.checkPrompt(player.pos, feet)) {
+    activeDeckAction = 'start_cne_race';
+    setDeckPrompt('[E]', '🏁 START CNE F1 STREET GRAND PRIX!');
+    return;
+  }
 
   // Billy Bishop Airport Porter Dash 8-400 (Q400) Boarding (Terminal Gate / Apron / Runway 08)
   if (feet < 15 && player.pos.y > -6.0) {
@@ -8816,6 +8833,10 @@ function enterUnionPortalTunnel() {
 
 function handleDeckAction() {
   if (!activeDeckAction) return false;
+  if (activeDeckAction === 'start_cne_race' && window.cneRace) {
+    window.cneRace.startRace();
+    return true;
+  }
   if (
     activeDeckAction === 'ferry_to_island' ||
     activeDeckAction === 'ferry_to_mainland' ||
@@ -9491,6 +9512,10 @@ let _touchLastY = 0;
 function applyLookDelta(dx, dy, scale = 1.0) {
   // Reject bogus Windows 11 Precision Touchpad pointer-lock jump spikes (>160px in a single event)
   if (Math.abs(dx) > 160 || Math.abs(dy) > 160) return;
+  if (state.onCneRace && window.cneRace && window.cneRace.onLookDelta) {
+    window.cneRace.onLookDelta(dx, dy, scale);
+    return;
+  }
   const cx = Math.max(-65, Math.min(65, dx));
   const cy = Math.max(-65, Math.min(65, dy));
   const s = mouseSensitivity * scale;
@@ -9981,6 +10006,28 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  // Quick-Teleport: [Shift] + R jumps directly to the CNE F1 Grand Prix Race Director at Princes' Gates!
+  if (e.shiftKey && (e.code === 'KeyR' || e.key === 'R' || e.key === 'r')) {
+    e.preventDefault();
+    if (state.telescopeActive) exitTelescope();
+    if (elevatorPanel && elevatorPanel.open) closeElevatorPanel();
+    if (ferryPanel && ferryPanel.open) closeFerryPanel();
+    if (taxiPanel && taxiPanel.open) closeTaxiPanel();
+    if (streetcarPanel && streetcarPanel.open) closeStreetcarPanel();
+    if (state.onTaxi) arriveTaxi();
+    if (state.onStreetcar) disembarkStreetcar();
+    if (state.onSubway) disembarkSubwayTrain();
+    if (window.cneRace && window.cneRace.teleportToRaceDirector) {
+      window.cneRace.teleportToRaceDirector();
+    }
+    return;
+  }
+
+  // Active CNE F1 Grand Prix driving hotkeys ([R] track reset, [X] exit race early)
+  if (state.onCneRace && window.cneRace && window.cneRace.onKeyDown) {
+    if (window.cneRace.onKeyDown(e)) return;
+  }
+
   // Secret Cheat Code: [Shift] + T teleports directly to the street entrance of a randomly selected TTC Subway Station!
   if (e.shiftKey && (e.code === 'KeyT' || e.key === 'T' || e.key === 't')) {
     e.preventDefault();
@@ -10148,6 +10195,7 @@ function selectAttackSlot(num) {
 // Pause Management
 function pauseGame() {
   state.isPaused = true;
+  if (window.cneRace && window.cneRace.pauseAudio) window.cneRace.pauseAudio();
   if (document.pointerLockElement) document.exitPointerLock();
 
   const overlay = document.getElementById('menu-overlay');
@@ -10201,7 +10249,7 @@ document.getElementById('esc-unlock-btn').addEventListener('click', () => {
 const IMPACT_FRACTION = { punch: 0.3, heavy: 0.42, kick: 0.4, slam: 0.5 };
 
 function triggerAttack() {
-  if (state.isDead || state.isPaused) return;
+  if (state.isDead || state.isPaused || state.onCneRace) return;
   if (state.onUfo && typeof fireUfoPlasmaCannon === 'function') {
     fireUfoPlasmaCannon();
     return;
@@ -11303,7 +11351,7 @@ function mirrorInto(dst, p) {
 }
 
 function updateArmsRig(dt) {
-  armsRig.visible = !(state.onPlane || state.onUfo || state.telescopeActive || state.onStreetcar || state.onSubway || state.onTaxi);
+  armsRig.visible = !(state.onPlane || state.onUfo || state.telescopeActive || state.onStreetcar || state.onSubway || state.onTaxi || state.onCneRace);
   if (!armsRig.visible) return;
   vm.time += dt;
 
@@ -11583,6 +11631,8 @@ function updateNeighborhood() {
     name = islands.getNeighborhood(p.x, p.z);
   } else if (state.onFerry) {
     name = "TORONTO HARBOUR FERRY";
+  } else if (state.onCneRace) {
+    name = "🏁 CNE F1 GRAND PRIX";
   } else if (state.onTaxi && taxiController.toDest) {
     name = "BECK TAXI → " + taxiController.toDest.name.toUpperCase();
   } else if (isOnCnObservationDeck(p.x, p.y, p.z)) {
@@ -11646,6 +11696,9 @@ function getLocationCompassStatement() {
   if (state.onFerry) return `Toronto Harbour Ferry - ${heading}`;
   if (state.onStreetcar && streetcarController.activeCar && streetcarController.activeCar.route) {
     return `${streetcarController.activeCar.route.name || 'TTC Streetcar'} - ${heading}`;
+  }
+  if (state.onCneRace && window.cneRace && window.cneRace.getStreetStatus) {
+    return `${window.cneRace.getStreetStatus()} - ${heading}`;
   }
   if (state.onTaxi && taxiController.toDest) {
     return `Beck Taxi - ${heading}`;
@@ -11739,7 +11792,8 @@ function animate(now) {
     updatePlayer(simDt);
     applyCarKnockback(simDt);
     updateEnemies(simDt);
-    if (traffic) traffic.update(simDt, trafficHooks);
+    if (window.cneRace && window.cneRace.update) window.cneRace.update(simDt);
+    if (traffic && !(window.cneRace && window.cneRace.suppressTraffic)) traffic.update(simDt, trafficHooks);
     keepPeopleOutOfRailCut();
     updatePickups(simDt);
     updateParticles(simDt);
@@ -11856,6 +11910,9 @@ function animate(now) {
         islands.drawMinimap(hc.minimapCtx, MINIMAP_LOGICAL_SIZE, player.pos, player.yaw, _minimapDots);
       } else {
         city.drawMinimap(hc.minimapCtx, MINIMAP_LOGICAL_SIZE, player.pos, player.yaw, _minimapDots);
+        if (window.cneRace && window.cneRace.drawMinimapOverlay) {
+          window.cneRace.drawMinimapOverlay(hc.minimapCtx, MINIMAP_LOGICAL_SIZE, player.pos, player.yaw);
+        }
       }
     } catch (e) {
       console.warn('drawMinimap error:', e);
@@ -11966,8 +12023,8 @@ function animate(now) {
     state.camPunch *= Math.exp(-dt * 14);
   }
   let projChanged = false;
-  const targetNear = (player.pos.y > 40 || state.onPlane || state.telescopeActive) ? 0.5 : 0.14;
-  if (Math.abs(camera.near - targetNear) > 0.01) {
+  const targetNear = state.onCneRace ? 0.055 : ((player.pos.y > 40 || state.onPlane || state.telescopeActive) ? 0.5 : 0.14);
+  if (Math.abs(camera.near - targetNear) > 0.005) {
     camera.near = targetNear;
     projChanged = true;
   }
@@ -11976,7 +12033,9 @@ function animate(now) {
       + (state.peamealBoostTimer > 0 ? 4 : 0)
       + (state.isPlayerFlying ? 8 : 0)
       + (state.isFlashSpeeding ? 12 : 0);
-    const targetFov = Math.min(94, BASE_FOV + boostFov) - state.camPunch * 2.5;
+    const targetFov = (state.onCneRace && window.cneRace && window.cneRace.getTargetFov)
+      ? window.cneRace.getTargetFov()
+      : (Math.min(94, BASE_FOV + boostFov) - state.camPunch * 2.5);
     if (Math.abs(camera.fov - targetFov) > 0.01) {
       camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-dt * 10));
       projChanged = true;
@@ -12080,7 +12139,7 @@ function updatePlayer(dt) {
     checkAutoBoardSubway();
   }
 
-  if (state.inElevator || state.onFerry || state.onPlane || state.onUfo || (typeof alienMothership !== 'undefined' && alienMothership.phase === 'beaming_down') || state.onStreetcar || state.onSubway || state.onTaxi) {
+  if (state.inElevator || state.onFerry || state.onPlane || state.onUfo || (typeof alienMothership !== 'undefined' && alienMothership.phase === 'beaming_down') || state.onStreetcar || state.onSubway || state.onTaxi || state.onCneRace) {
     if (state.isPlayerFlying || state.isFlashSpeeding) {
       state.isPlayerFlying = false;
       state.isFlashSpeeding = false;
@@ -12536,7 +12595,7 @@ function steerMoveGround(ePos, desiredAng, spd, dt, opts) {
     }
   }
 
-  const playerBlockingOn = !state.onTaxi && !state.onSubway && !state.isDead;
+  const playerBlockingOn = !state.onTaxi && !state.onSubway && !state.onCneRace && !state.isDead;
 
   for (let i = 0; i < _STEER_ANGLES.length; i++) {
     const ang = baseAng + _STEER_ANGLES[i];
@@ -15115,7 +15174,7 @@ function updateEnemies(dt) {
   }
 
   // HARD GLOBAL PLAYER <-> NPC PHYSICAL CAPSULE ENFORCEMENT (Guarantees NO enemy/hero can EVER walk through you!)
-  if (!state.isDead && !state.onTaxi && !state.onSubway) {
+  if (!state.isDead && !state.onTaxi && !state.onSubway && !state.onCneRace) {
     for (let pi = 0; pi < _netTargets.length; pi++) {
       const pt = _netTargets[pi];
       if (!pt || pt.dead || !pt.pos) continue;
@@ -15236,7 +15295,7 @@ function applyCarKnockback(dt) {
 }
 
 function damagePlayer(dmg) {
-  if (state.isDead || state.onUfo || (typeof alienMothership !== 'undefined' && alienMothership.phase === 'beaming_down')) return;
+  if (state.isDead || state.onUfo || state.onCneRace || (typeof alienMothership !== 'undefined' && alienMothership.phase === 'beaming_down')) return;
 
   let remaining = dmg;
   if (state.armor > 0) {
@@ -15662,6 +15721,7 @@ async function exitFistsOfDoomGame() {
 })();
 
 function resetGame() {
+  if (state.onCneRace && window.cneRace && window.cneRace.stopRace) window.cneRace.stopRace(true);
   if (taxiPanel && taxiPanel.open) closeTaxiPanel();
   if (streetcarPanel && streetcarPanel.open) closeStreetcarPanel();
   if (state.onStreetcar) disembarkStreetcar();
@@ -16367,6 +16427,25 @@ window.gameCity = city;                         // used by tools/export_ai_grid.
 window.gameEnemies = enemies;                   // runtime telemetry & inspector
 window.gameTraffic = () => traffic;
 window.MISSION_LANDMARKS_EXPORT = MISSION_LANDMARKS;
+window.FOD_RACE_BRIDGE = {
+  scene,
+  camera,
+  renderer,
+  container,
+  player,
+  state,
+  keys,
+  armsRig,
+  HERO_ARCHETYPES,
+  create3DHumanFighter,
+  createFireworkBurst,
+  getCity: () => city,
+  getTraffic: () => traffic,
+  getEnemies: () => enemies,
+  getAudio: () => audio,
+  showAnnouncement,
+  setDeckPrompt
+};
 window.createHeroStudioRig = function () {
   return create3DHumanFighter(0, 0, 'hero', 0, { skipNameplate: true, targetScene: null });
 };

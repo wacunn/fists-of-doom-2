@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.0.0 — CNE F1 Street Grand Prix (Race Director at Princes' Gates, Randomized F1 Barrier Circuits, First-Person Cockpit & Steering Wheel, Hero Rivals)
+- **CNE Race Director & Start/Finish Grand Prix Hub at Princes' Gates (`cne_race.js`, `game.js`, `index.html`):**
+  - Added the permanent 3D **CNE Street Grand Prix Start/Finish Gantry** across Princes' Boulevard at the CNE (`[-1620, 320]`) with waving checkered flags, 5 F1 red start lights, checkered asphalt finish strip, and the 3D **CNE Race Director NPC** waving an animated checkered flag (`[E]` to launch a new Grand Prix).
+  - Added a permanent **`🏁` CNE Grand Prix** marker on the Toronto GPS Minimap, Destination `#7` in any **Beck Taxi**, and **`[Shift + R]`** instant teleport straight to the CNE Race Director.
+- **Randomized Multi-Turn Toronto Street Circuits Always Ending at the CNE (`cne_race.js`):**
+  - Every race generates a fresh **6–12 turn** street circuit across connected Downtown Toronto roads (City Hall, Yonge & Dundas, Financial District, Chinatown, Queen West, Ossington, Harbourfront, Entertainment District) winding back onto Fleet St & Princes' Boulevard to **always finish through Princes' Gates at the CNE**, previewed on a 5-Red-Lights F1 Start Countdown & Circuit Map card.
+  - Lines the active course with solid **Concrete F1 Jersey Barriers + Catch-Fences**, **Red/White FIA Rumble Kerbs**, and glowing **Turn-Chevron Boards (`<<<` / `>>>`)** with smooth barrier deflection so racers stay cleanly on course.
+- **High-Detail Inside-the-Car Cockpit, Live Gauges & Rotating 3D Steering Wheel (`cne_race.js`):**
+  - Full first-person interior race car view featuring sculpted Hero-painted hood & fenders, A-pillars, wing mirrors, carbon/Alcantara dashboard cowl, **Live Rear-View Mirror / Rival Proximity Radar**, **OLED Digital Dashboard Cluster** (`Speed KM/H`, `Gear 1–6/N/R`, `18-segment RPM bar`, `Position`, `% to CNE`, `Race Timer`, `Street Name`), and a **3D Open-Top F1 Steering Yoke** with **10 physical LED shift lights** and **gloved 3D Superhero hands** that physically rotate left and right as you steer.
+- **Mouse Left/Right Steering, `W`/`S` Speed & Brake, and 4 Superhero Rival Racers (`cne_race.js`, `game.js`):**
+  - Steer left/right smoothly with **Mouse** (both pointer-lock and free cursor/trackpad, plus `A`/`D` or `←`/`→`), control speed and braking/reverse with **Forward (`W`/`↑`)** and **Backward (`S`/`↓`)**, press **`R`** to reset onto track centerline, or **`X`** to exit back to the CNE.
+  - Race wheel-to-wheel against **4 Rival Toronto Superheroes** (`HERO_ARCHETYPES`) driving custom-liveried open-wheel F1 race cars with corner-braking spline AI and overtaking lanes, culminating in fireworks and bonus Hero Points at the CNE Finish Line.
+
 ## 3.9.0 — Boardable Alien Mothership Deck Battle, 75-Second Hijacked UFO Flight, Tractor-Beam Return & Sky Warp Departure
 - **Fly Up & Fight the Aliens on the Spaceship Deck (`game.js`, `index.html`, `styles.css`):**
   - Added a sculpted 3D **Boardable Alien Mothership** (`alienMothership`, marked with a pulsing violet `U` radar blip on the Toronto GPS Minimap) cruising over Downtown Toronto (`y ≈ 58m`, steady hover whenever you approach with **Sky Flight**).
