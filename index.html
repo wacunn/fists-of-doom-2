@@ -532,6 +532,11 @@
                   </div>
                   <button id="gfx-reset-btn" class="perf-reset-btn" type="button"
                     title="Clear saved graphics override and return to automatic detection">↺ RESET</button>
+                  <button id="gfx-diag-btn" class="perf-autotune-btn" type="button"
+                    style="background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#38bdf8;"
+                    title="Save GPU &amp; FPS diagnostic report to Desktop and open an email draft (or press F9 in-game)">
+                    🩺 SAVE &amp; EMAIL PC DIAGNOSTIC
+                  </button>
                 </div>
                 <div class="perf-progress-wrap hidden" id="gfx-bench-progress">
                   <div class="perf-progress-bar" id="gfx-bench-bar"></div>
@@ -592,7 +597,7 @@
               <div id="local-update-bar" class="local-update-bar">
                 <div class="upd-bar-main">
                   <div class="upd-bar-left">
-                    <span id="local-ver-badge" class="upd-ver-badge">v4.0.2</span>
+                    <span id="local-ver-badge" class="upd-ver-badge">v4.1.0</span>
                     <span id="local-update-msg" class="upd-msg">Game ready</span>
                   </div>
                   <div class="upd-bar-actions">
@@ -613,7 +618,7 @@
             <div class="brand-header steam-brand-header">
               <div class="steam-eyebrow-row">
                 <span class="brand-badge">TORONTO OPEN-WORLD SUPERHERO BRAWLER</span>
-                <span class="steam-edition-pill">v4.0 EDITION</span>
+                <span class="steam-edition-pill">v4.1 EDITION</span>
               </div>
               <h1 id="menu-title" class="hero-title steam-main-title">FISTS OF DOOM 2</h1>
               <p id="menu-subtitle" class="hero-desc steam-main-subtitle">DEFEND THE 6IX &bull; FLYING HERO SQUAD &bull;
@@ -627,6 +632,9 @@
                   CO-OP</button>
                 <button type="button" class="steam-chip" data-open-drawer="graphics" id="chip-graphics">⚡
                   GRAPHICS</button>
+                <button type="button" class="steam-chip" id="chip-pc-diag"
+                  title="Run &amp; save PC / Yoga GPU Diagnostic Report to email back (or press F9 anytime)">🩺
+                  PC DIAG</button>
                 <button type="button" class="steam-chip" data-open-drawer="controls">🕹️ CONTROLS</button>
               </div>
             </div>
@@ -920,7 +928,7 @@
 
   <script src="realism_v2.js?v=35"></script>
   <script src="toronto_map.js?v=14"></script>
-  <script src="city.js?v=38"></script>
+  <script src="city.js?v=39"></script>
   <script src="islands.js?v=31"></script>
   <script src="traffic.js?v=29"></script>
   <script src="multiplayer.js?v=16"></script>
@@ -928,9 +936,10 @@
   <script src="ai_copilot.js?v=15"></script>
   <script src="static/vendor/yuka.min.js?v=1"></script>
   <script src="npc_locomotion.js?v=2"></script>
-  <script src="game.js?v=48"></script>
-  <script src="cne_race.js?v=2"></script>
-  <script src="hero_studio.js?v=5"></script>
+  <script src="gpu_diag.js?v=1"></script>
+  <script src="game.js?v=49"></script>
+  <script src="cne_race.js?v=3"></script>
+  <script src="hero_studio.js?v=6"></script>
 </body>
 
 </html>

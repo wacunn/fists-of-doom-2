@@ -1282,16 +1282,23 @@ camera.position.set(0, 1.7, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: !IS_PERF_HW, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-// Cap pixel ratio cleanly: 0.85 Lite, 1.0 Windows integrated laptops (e.g. Lenovo Yoga 2.8K), <=1.35 Ultra
-let _adaptivePr = IS_LITE_HW ? 0.85 : (IS_BALANCED_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35));
+// Cap pixel ratio AND total 3D pixel budget cleanly so 2.8K/4K Windows Yoga screens never shade 4M+ pixels on iGPUs!
+function capTierPixelRatio(wantPr) {
+  const maxPx = IS_LITE_HW ? 960000 : (IS_BALANCED_HW ? 1500000 : 3800000); // ~1306x735 Lite, ~1633x918 Laptop, ~2600x1460 Ultra
+  const cssPx = Math.max(1, (window.innerWidth || 1280) * (window.innerHeight || 720));
+  const budgetPr = Math.sqrt(maxPx / cssPx);
+  return Math.max(0.55, Math.min(wantPr, Math.round(budgetPr * 100) / 100));
+}
+let _baseTierPr = IS_LITE_HW ? 0.85 : (IS_BALANCED_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35));
 try {
   const _savedTier = localStorage.getItem('fod_quality');
   const _savedDpr = parseFloat(localStorage.getItem('fod_dpr') || '');
   const _curTier = (window.FOD_HW && window.FOD_HW.tier) || 'ultra';
   if (_savedTier === _curTier && Number.isFinite(_savedDpr) && _savedDpr >= 0.70 && _savedDpr <= 1.45) {
-    _adaptivePr = _savedDpr;
+    _baseTierPr = _savedDpr;
   }
 } catch (_) { }
+let _adaptivePr = capTierPixelRatio(_baseTierPr);
 renderer.setPixelRatio(_adaptivePr);
 if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = !IS_PERF_HW;
@@ -11762,12 +11769,13 @@ function animate(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
 
-  // On Chromebook / Lite hardware, throttle background 3D rendering to ~10 FPS while the menu overlay is open
-  if (IS_LITE_HW && (!state.inGame || state.isPaused)) {
+  // While the opaque Start/Pause Menu is open (and not benchmarking), throttle background city render so Hero Pedestal / UI gets 100% GPU!
+  if ((!state.inGame || state.isPaused) && !window._fodBenchActive) {
     _menuRenderAccum += dt;
-    if (_menuRenderAccum < 0.10) return;
+    if (_menuRenderAccum < (IS_PERF_HW ? 0.16 : 0.08)) return;
     _menuRenderAccum = 0;
   }
+  const _diagT0 = (window.FOD_DIAG && state.inGame && !state.isPaused) ? performance.now() : 0;
 
   // FPS Counter
   fpsCount++;
@@ -12084,8 +12092,16 @@ function animate(now) {
     }
   }
 
+  const _diagTSim = _diagT0 > 0 ? performance.now() : 0;
+  if (_diagT0 > 0 && window.FOD_DIAG.beginGpuSample) window.FOD_DIAG.beginGpuSample();
   if (composer && getCityTimeOfDay() !== 'day') composer.render(dt);
   else renderer.render(scene, camera);
+  if (_diagT0 > 0) {
+    if (window.FOD_DIAG.endGpuSample) window.FOD_DIAG.endGpuSample();
+    const _diagTRen = performance.now();
+    const _mode = state.onCneRace ? 'cne_race' : (state.onUfo ? 'ufo' : (state.isPlayerFlying ? 'flight' : (state.onIsland ? 'island' : 'city')));
+    window.FOD_DIAG.recordFrame(dt * 1000, _diagTSim - _diagT0, _diagTRen - _diagTSim, _mode);
+  }
 }
 
 const _pForward = new THREE.Vector3();
@@ -15796,6 +15812,7 @@ function resetGame() {
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  _adaptivePr = capTierPixelRatio(_adaptivePr);
   renderer.setPixelRatio(_adaptivePr);
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) {
@@ -15875,7 +15892,7 @@ window.addEventListener('resize', () => {
       localStorage.setItem('fod_bench_meta', JSON.stringify({ mode: 'manual', tier: next, at: Date.now() }));
     } catch (_) { }
     if (next === tier) {
-      _adaptivePr = IS_LITE_HW ? 0.85 : (IS_BALANCED_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35));
+      _adaptivePr = capTierPixelRatio(IS_LITE_HW ? 0.85 : (IS_BALANCED_HW ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.35)));
       renderer.setPixelRatio(_adaptivePr);
       if (composer) composer.setPixelRatio(_adaptivePr);
       refreshGfxUI();
@@ -16500,3 +16517,5 @@ setTimeout(() => {
     }, IS_LITE_HW ? 180 : 60);
   }, IS_LITE_HW ? 120 : 40);
 }, IS_LITE_HW ? 80 : 16);
+
+window.FOD_DIAG_BRIDGE = { getRenderer: () => renderer, getScene: () => scene, getCamera: () => camera, getState: () => state, getPlayer: () => player, getAdaptivePr: () => _adaptivePr };

@@ -96,7 +96,8 @@
       if (typeof document !== 'undefined') {
         const cv = document.createElement('canvas');
         cv.width = 1; cv.height = 1;
-        const gl = cv.getContext('webgl2') || cv.getContext('webgl') || cv.getContext('experimental-webgl');
+        const _gp = { powerPreference: 'high-performance' };
+        const gl = cv.getContext('webgl2', _gp) || cv.getContext('webgl', _gp) || cv.getContext('experimental-webgl', _gp);
         if (gl) {
           const dbg = gl.getExtension('WEBGL_debug_renderer_info');
           if (dbg) gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
@@ -7295,10 +7296,12 @@
     peaceIconGroup.add(prArm);
     scene.add(peaceIconGroup);
 
-    // Sanctuary Healing Glow Light
-    const peaceLight = new THREE.PointLight(0x10b981, 2.8, 70);
-    peaceLight.position.set(peaceCenter[0], 8, peaceCenter[1]);
-    scene.add(peaceLight);
+    // Sanctuary Healing Glow Light (skip extra forward PointLight on laptop/lite iGPUs)
+    if (!PERF_HW) {
+      const peaceLight = new THREE.PointLight(0x10b981, 2.8, 70);
+      peaceLight.position.set(peaceCenter[0], 8, peaceCenter[1]);
+      scene.add(peaceLight);
+    }
 
 
     // ==========================================================================
@@ -8370,9 +8373,11 @@
       });
 
       // Warm golden chandelier lighting under the porte-cochère
-      const pcLight = new THREE.PointLight(0xffe29a, 2.0, 24);
-      pcLight.position.set(cx + pcCenterU * ax[0] + pcCenterV * nx, 5.6, cz + pcCenterU * ax[1] + pcCenterV * nz);
-      scene.add(pcLight);
+      if (!PERF_HW) {
+        const pcLight = new THREE.PointLight(0xffe29a, 2.0, 24);
+        pcLight.position.set(cx + pcCenterU * ax[0] + pcCenterV * nx, 5.6, cz + pcCenterU * ax[1] + pcCenterV * nz);
+        scene.add(pcLight);
+      }
 
       // Grand Historic CPR Gold-Lettered Marquee Sign facing Union Station
       const marqueeSign = signMesh(['FAIRMONT ROYAL YORK', 'A CANADIAN PACIFIC CHATEAU • EST. 1929'], 16.5, 2.2, {
@@ -8471,9 +8476,11 @@
       const beaconSphere = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffb300, toneMapped: false }));
       beaconSphere.position.set(spireX, 136.2, spireZ);
       scene.add(beaconSphere);
-      const beaconLight = new THREE.PointLight(0xffb300, 2.5, 45);
-      beaconLight.position.set(spireX, 136.2, spireZ);
-      scene.add(beaconLight);
+      if (!PERF_HW) {
+        const beaconLight = new THREE.PointLight(0xffb300, 2.5, 45);
+        beaconLight.position.set(spireX, 136.2, spireZ);
+        scene.add(beaconLight);
+      }
 
       // 10. Iconic World-Famous Illuminated Vintage Rooftop Neon Sign
       // High on the South slope of the steep copper mansard roof, facing Union Station & the lake
@@ -8486,9 +8493,11 @@
       ryRoofSign.rotation.y = Math.atan2(nx, nz);
       scene.add(ryRoofSign);
 
-      const signGlow = new THREE.PointLight(0xff7733, 1.8, 20);
-      signGlow.position.set(signX + 1.2 * nx, 114, signZ + 1.2 * nz);
-      scene.add(signGlow);
+      if (!PERF_HW) {
+        const signGlow = new THREE.PointLight(0xff7733, 1.8, 20);
+        signGlow.position.set(signX + 1.2 * nx, 114, signZ + 1.2 * nz);
+        scene.add(signGlow);
+      }
     }
 
     // ---------------- 3b. Union Station: Beaux-Arts Railway Palace + Colonnade + Atrium to Scotiabank Arena ----------------
@@ -8823,9 +8832,11 @@
           globe.position.set(lpX, 3.9, lpZ);
           scene.add(globe);
 
-          const lampLight = new THREE.PointLight(0xffdf88, 1.2, 14);
-          lampLight.position.set(lpX, 3.9, lpZ);
-          scene.add(lampLight);
+          if (!PERF_HW) {
+            const lampLight = new THREE.PointLight(0xffdf88, 1.2, 14);
+            lampLight.position.set(lpX, 3.9, lpZ);
+            scene.add(lampLight);
+          }
         });
       });
 
@@ -8986,11 +8997,13 @@
       scene.add(galleriaSign);
 
       // Warm illumination globes inside the Central Galleria walkway
-      for (let gi = -18; gi <= 18; gi += 9) {
-        const gPt = [southCenter[0] + fDir[0] * gi, southCenter[1] + fDir[1] * gi];
-        const gLight = new THREE.PointLight(0xffdf88, 1.6, 18);
-        gLight.position.set(gPt[0], 6.5, gPt[1]);
-        scene.add(gLight);
+      if (!PERF_HW) {
+        for (let gi = -18; gi <= 18; gi += 9) {
+          const gPt = [southCenter[0] + fDir[0] * gi, southCenter[1] + fDir[1] * gi];
+          const gLight = new THREE.PointLight(0xffdf88, 1.6, 18);
+          gLight.position.set(gPt[0], 6.5, gPt[1]);
+          scene.add(gLight);
+        }
       }
 
       // E. Elevated Skybridge Galleria directly joining Union Station into Scotiabank Arena Gate 1
@@ -9203,9 +9216,11 @@
         archPortal.rotation.y = portRotY;
         scene.add(archPortal);
 
-        const pLight = new THREE.PointLight(0xffdf88, 1.1, 12);
-        pLight.position.set(archX + pNorm[0] * 1.5, 3.5, archZ + pNorm[1] * 1.5);
-        scene.add(pLight);
+        if (!PERF_HW) {
+          const pLight = new THREE.PointLight(0xffdf88, 1.1, 12);
+          pLight.position.set(archX + pNorm[0] * 1.5, 3.5, archZ + pNorm[1] * 1.5);
+          scene.add(pLight);
+        }
       }
 
       // Rooftop Canadian Flagstaff (flying Canadian Maple Leaf flag)
@@ -9649,9 +9664,11 @@
       hhofSign.rotation.y = cornerAng;
       scene.add(hhofSign);
 
-      const cornerLight = new THREE.PointLight(0xffdf88, 2.0, 18);
-      cornerLight.position.set(cornerMid[0] + cornerNorm[0] * 1.5, 6.5, cornerMid[1] + cornerNorm[1] * 1.5);
-      scene.add(cornerLight);
+      if (!PERF_HW) {
+        const cornerLight = new THREE.PointLight(0xffdf88, 2.0, 18);
+        cornerLight.position.set(cornerMid[0] + cornerNorm[0] * 1.5, 6.5, cornerMid[1] + cornerNorm[1] * 1.5);
+        scene.add(cornerLight);
+      }
 
       // 4. Classical Triangular Pediments centered on Front St & Yonge St Facades
       // South Facade (Front St) pediment
@@ -9741,9 +9758,11 @@
       plaqueSign.rotation.y = Math.atan2(southNorm[0], southNorm[1]);
       scene.add(plaqueSign);
 
-      const plinthLight = new THREE.PointLight(0xffdf88, 1.6, 12);
-      plinthLight.position.set(scMid[0] + southNorm[0] * 1.8, 2.2, scMid[1] + southNorm[1] * 1.8);
-      scene.add(plinthLight);
+      if (!PERF_HW) {
+        const plinthLight = new THREE.PointLight(0xffdf88, 1.6, 12);
+        plinthLight.position.set(scMid[0] + southNorm[0] * 1.8, 2.2, scMid[1] + southNorm[1] * 1.8);
+        scene.add(plinthLight);
+      }
     }
 
     // ---------------- 4b. Google at 65 King Street East ----------------
@@ -9821,9 +9840,11 @@
       googleGrp.add(lobbyMesh);
 
       // Warm illuminated interior lobby with reception desk
-      const lobbyWarmLight = new THREE.PointLight(0xffedd5, 1.8, 16);
-      lobbyWarmLight.position.set(kMid[0] - kNorm[0] * 1.5, 3.5, kMid[1] - kNorm[1] * 1.5);
-      googleGrp.add(lobbyWarmLight);
+      if (!PERF_HW) {
+        const lobbyWarmLight = new THREE.PointLight(0xffedd5, 1.8, 16);
+        lobbyWarmLight.position.set(kMid[0] - kNorm[0] * 1.5, 3.5, kMid[1] - kNorm[1] * 1.5);
+        googleGrp.add(lobbyWarmLight);
+      }
 
       // Architectural bronze entrance canopy projecting over King St sidewalk
       const bronzeCanopyMat = new THREE.MeshStandardMaterial({ color: 0x2e241e, metalness: 0.8, roughness: 0.3 });
@@ -10318,9 +10339,11 @@
       gFinial.position.set(gbx, 8.2, gbz);
       cathedGrp.add(gFinial);
 
-      const gazLight = new THREE.PointLight(0xffedd5, 1.8, 16);
-      gazLight.position.set(gbx, 3.8, gbz);
-      cathedGrp.add(gazLight);
+      if (!PERF_HW) {
+        const gazLight = new THREE.PointLight(0xffedd5, 1.8, 16);
+        gazLight.position.set(gbx, 3.8, gbz);
+        cathedGrp.add(gazLight);
+      }
 
       // B. Formal Victorian Rose Gardens & Central Bronze Sundial at [880, -736]
       const rgx = 880.0, rgz = -736.0;
@@ -10597,9 +10620,11 @@
         scene.add(mPlaque);
 
         // Warm uplight illuminating the Flatiron Mural
-        const muralLight = new THREE.PointLight(0xfff1d6, 2.2, 24);
-        muralLight.position.set(mx + nx * 3.5, 3.2, mz + nz * 3.5);
-        scene.add(muralLight);
+        if (!PERF_HW) {
+          const muralLight = new THREE.PointLight(0xfff1d6, 2.2, 24);
+          muralLight.position.set(mx + nx * 3.5, 3.2, mz + nz * 3.5);
+          scene.add(muralLight);
+        }
       }
 
       // ---------------- Upgraded Berczy Park & Claude Cormier Dog Fountain ----------------
@@ -15789,7 +15814,8 @@
       if (lampPools) lampPools.visible = !isDay;
     });
     const lightPool = [];
-    for (let i = 0; i < 8; i++) {
+    const _lpSize = LITE_HW ? 0 : (PERF_HW ? 2 : 8);
+    for (let i = 0; i < _lpSize; i++) {
       const pl = new THREE.PointLight(0xffb066, 0, 28, 1.6);
       pl.position.set(0, -100, 0);
       scene.add(pl);
@@ -16260,12 +16286,14 @@
         grp.add(led);
       });
 
-      // Soft interior cabin illumination so seats & poles glow warmly
-      [-5.5, 5.5].forEach(lz => {
-        const pt = new THREE.PointLight(0xfffbeb, 0.85, 14);
-        pt.position.set(0, 2.65, lz);
-        grp.add(pt);
-      });
+      // Soft interior cabin illumination (skip unculled moving PointLights on laptop/lite iGPUs)
+      if (!PERF_HW) {
+        [-5.5, 5.5].forEach(lz => {
+          const pt = new THREE.PointLight(0xfffbeb, 0.85, 14);
+          pt.position.set(0, 2.65, lz);
+          grp.add(pt);
+        });
+      }
 
       // 5. Contoured TTC Red & Blue Fabric Bucket Seats Along Both Window Walls
       const seatPositions = [];
@@ -20502,7 +20530,7 @@
 
       // Zero-alloc pooled light selection: find top-8 nearest lamps via fixed insertion buffers
       lightTimer -= dt;
-      if (lightTimer <= 0 && lamps.length) {
+      if (lightTimer <= 0 && lamps.length && lightPool.length > 0) {
         lightTimer = 0.3;
         const nL = lightPool.length;
         const px = playerPos.x, pz = playerPos.z;
@@ -22987,7 +23015,7 @@
         led.position.set(lx, 3.38, 0);
         car.add(led);
       });
-      if (cIdx === 1 || cIdx === 2) {
+      if (!PERF_HW && (cIdx === 1 || cIdx === 2)) {
         const pt = new THREE.PointLight(0xfffbeb, 0.95, 22);
         pt.position.set(0, 3.15, 0);
         car.add(pt);

@@ -246,6 +246,134 @@ def api_quit():
     return {"ok": True}
 
 
+# ------------------------------------------------------------------ PC / Yoga GPU Diagnostics Save & Inspection
+
+
+def _collect_os_hardware_info() -> dict:
+    import platform
+    import subprocess
+    import time as _t
+
+    info: dict = {
+        "platform": platform.platform(),
+        "system": platform.system(),
+        "machine": platform.machine(),
+        "processor": platform.processor(),
+        "python_version": platform.python_version(),
+        "captured_at": _t.strftime("%Y-%m-%d %H:%M:%S %Z"),
+    }
+    if os.name == "nt":
+        ps_script = (
+            "$ErrorActionPreference='SilentlyContinue'; "
+            "$gpus = Get-CimInstance Win32_VideoController | ForEach-Object { "
+            "$ram = if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1MB) } else { 0 }; "
+            "\"$($_.Name) [Driver $($_.DriverVersion), ${ram}MB]\" }; "
+            "$cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name; "
+            "$bat = Get-CimInstance Win32_Battery | Select-Object -First 1; "
+            "$pwr = if ($bat) { \"BatteryStatus=$($bat.BatteryStatus) Charge=$($bat.EstimatedChargeRemaining)%\" } else { 'AC/NoBattery' }; "
+            "$procs = Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe'\" | "
+            "Where-Object { $_.CommandLine -match '8788|8787|--app=' } | Select-Object -First 2 -ExpandProperty CommandLine; "
+            "@{ gpus=($gpus -join ' | '); cpu=$cpu; power=$pwr; cmd=($procs -join ' || ') } | ConvertTo-Json -Compress"
+        )
+        try:
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+                capture_output=True,
+                text=True,
+                timeout=3.2,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                parsed = json.loads(proc.stdout.strip())
+                info["windows_gpus"] = parsed.get("gpus") or ""
+                info["cpu_name"] = parsed.get("cpu") or ""
+                info["windows_power"] = parsed.get("power") or ""
+                info["browser_cmdlines"] = parsed.get("cmd") or ""
+        except Exception as e:
+            info["windows_probe_note"] = str(e)
+    return info
+
+
+@app.post("/api/diagnostics/save")
+async def api_diagnostics_save(request: Request):
+    import time as _t
+
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON")
+
+    save_to_desktop = bool(body.get("save_to_desktop"))
+    report = body.get("report") if isinstance(body.get("report"), dict) else {}
+    text_preview = str(body.get("text_preview") or "")
+
+    os_info = await asyncio.to_thread(_collect_os_hardware_info)
+
+    diag_dir = BASE_DIR / "data" / "diagnostics"
+    diag_dir.mkdir(parents=True, exist_ok=True)
+    stamp = _t.strftime("%Y%m%d_%H%M%S")
+
+    os_block = "\n".join([
+        "",
+        "--- 6. WINDOWS / OS HARDWARE & BROWSER FLAGS (FROM LOCAL PYTHON SERVER) ---",
+        f"OS Platform:      {os_info.get('platform', '')} ({os_info.get('machine', '')})",
+        f"OS CPU Model:     {os_info.get('cpu_name') or os_info.get('processor') or 'n/a'}",
+        f"OS GPU Adapters:  {os_info.get('windows_gpus', 'n/a')}",
+        f"OS Power Status:  {os_info.get('windows_power', 'n/a')}",
+        f"Browser Flags:    {os_info.get('browser_cmdlines', 'n/a')}",
+    ])
+    final_txt = (text_preview + "\n" + os_block).strip() + "\n"
+
+    latest_json_path = diag_dir / "latest_pc_diagnostic.json"
+    latest_txt_path = diag_dir / "latest_pc_diagnostic.txt"
+    hist_json_path = diag_dir / f"pc_diagnostic_{stamp}.json"
+
+    os_info["saved_data_path"] = str(latest_txt_path)
+
+    desktop_saved = None
+    if save_to_desktop:
+        candidates = [
+            Path.home() / "Desktop",
+            Path(os.environ.get("USERPROFILE", "")) / "Desktop" if os.environ.get("USERPROFILE") else None,
+            Path(os.environ.get("OneDrive", "")) / "Desktop" if os.environ.get("OneDrive") else None,
+        ]
+        for d in candidates:
+            if d and d.is_dir():
+                try:
+                    dp = d / "FistsOfDoom_PC_Diagnostic.txt"
+                    dp.write_text(final_txt, encoding="utf-8")
+                    desktop_saved = str(dp)
+                    os_info["saved_desktop_path"] = desktop_saved
+                    break
+                except Exception:
+                    pass
+
+    combined = {"os_info": os_info, "report": report, "text": final_txt}
+    latest_json_path.write_text(json.dumps(combined, indent=2), encoding="utf-8")
+    latest_txt_path.write_text(final_txt, encoding="utf-8")
+    try:
+        hist_json_path.write_text(json.dumps(combined, indent=2), encoding="utf-8")
+        # Keep only the 12 most recent diagnostic history files
+        old_files = sorted(diag_dir.glob("pc_diagnostic_*.json"))
+        for f in old_files[:-12]:
+            f.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+    return {"ok": True, "os_info": os_info, "saved_desktop_path": desktop_saved, "saved_data_path": str(latest_txt_path)}
+
+
+@app.get("/api/diagnostics/latest")
+def api_diagnostics_latest():
+    p = BASE_DIR / "data" / "diagnostics" / "latest_pc_diagnostic.json"
+    if not p.is_file():
+        return {"available": False}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return {"available": True, **data}
+    except Exception as e:
+        return {"available": False, "error": str(e)}
+
+
 # ------------------------------------------------------------------ WebSocket
 
 

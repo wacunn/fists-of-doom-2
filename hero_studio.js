@@ -296,7 +296,7 @@
 
   // Single offscreen WebGLRenderer shared cleanly between Home Pedestal & Dressing Room!
   const glRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-  glRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  glRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   if (THREE.sRGBEncoding !== undefined) glRenderer.outputEncoding = THREE.sRGBEncoding;
 
   const studioScene = new THREE.Scene();
@@ -1112,7 +1112,12 @@
   // ==========================================================================
   function renderHeroShowcase(nowMs) {
     requestAnimationFrame(renderHeroShowcase);
-    if (!overlayEl || overlayEl.classList.contains('hidden')) return;
+    if (!overlayEl || overlayEl.classList.contains('hidden')) {
+      // Shrink offscreen studio WebGL framebuffer to 1x1 while playing so laptop iGPU VRAM is 100% dedicated to gameplay!
+      const sz = glRenderer.getSize(new THREE.Vector2());
+      if (sz.x > 2 || sz.y > 2) glRenderer.setSize(1, 1, false);
+      return;
+    }
     if (!ensureHeroRigBuilt()) return;
 
     const t = nowMs * 0.001;

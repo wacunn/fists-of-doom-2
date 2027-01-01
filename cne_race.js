@@ -1895,20 +1895,17 @@
     const trimCol = (customSkin && customSkin.emblem) ? customSkin.emblem : '#facc15';
     const visorCol = (customSkin && customSkin.visor) ? customSkin.visor : '#38bdf8';
 
-    const alcantaraMat = new THREE.MeshStandardMaterial({ color: 0x151a26, roughness: 0.84, metalness: 0.08 });
-    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x0d111a, roughness: 0.36, metalness: 0.48 });
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.26, metalness: 0.88 });
-    const heroPaintMat = new THREE.MeshStandardMaterial({ color: suitCol, roughness: 0.22, metalness: 0.62 });
-    const heroTrimMat = new THREE.MeshStandardMaterial({ color: trimCol, emissive: trimCol, emissiveIntensity: 0.14, roughness: 0.28, metalness: 0.82 });
-    const gloveMat = new THREE.MeshStandardMaterial({ color: gloveCol, roughness: 0.42, metalness: 0.18 });
-    const sleeveMat = new THREE.MeshStandardMaterial({ color: suitCol, roughness: 0.55, metalness: 0.15 });
+    const alcantaraMat = new THREE.MeshStandardMaterial({ color: 0x181f2e, emissive: 0x0b101b, emissiveIntensity: 0.55, roughness: 0.84, metalness: 0.08 });
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111724, emissive: 0x090d16, emissiveIntensity: 0.50, roughness: 0.36, metalness: 0.48 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x1e293b, emissiveIntensity: 0.32, roughness: 0.26, metalness: 0.88 });
+    const heroPaintMat = new THREE.MeshStandardMaterial({ color: suitCol, emissive: suitCol, emissiveIntensity: 0.14, roughness: 0.22, metalness: 0.62 });
+    const heroTrimMat = new THREE.MeshStandardMaterial({ color: trimCol, emissive: trimCol, emissiveIntensity: 0.22, roughness: 0.28, metalness: 0.82 });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: gloveCol, emissive: gloveCol, emissiveIntensity: 0.18, roughness: 0.42, metalness: 0.18 });
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: suitCol, emissive: suitCol, emissiveIntensity: 0.15, roughness: 0.55, metalness: 0.15 });
     const pipingMat = new THREE.MeshBasicMaterial({ color: visorCol, toneMapped: false });
     const stitchRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444, toneMapped: false });
 
-    // Dedicated warm/cool interior instrument fill light so cockpit is ALWAYS crisp & bright day or night!
-    const dashLight = new THREE.PointLight(0xe0f2fe, 0.85, 2.4, 1.5);
-    dashLight.position.set(0, 0.12, -0.26);
-    root.add(dashLight);
+    // (Zero runtime PointLight in cockpit -> prevents synchronous D3D11 HLSL shader recompile stalls on Windows PCs!)
 
     // 1. EXTERIOR HOOD / NOSECONE & FRONT FENDERS VISIBLE THROUGH WINDSHIELD
     const hood = new THREE.Mesh(roundedBoxGeo(0.92, 0.14, 1.25, 0.05), heroPaintMat);
