@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.9.0 — Boardable Alien Mothership Deck Battle, 75-Second Hijacked UFO Flight, Tractor-Beam Return & Sky Warp Departure
+- **Fly Up & Fight the Aliens on the Spaceship Deck (`game.js`, `index.html`, `styles.css`):**
+  - Added a sculpted 3D **Boardable Alien Mothership** (`alienMothership`, marked with a pulsing violet `U` radar blip on the Toronto GPS Minimap) cruising over Downtown Toronto (`y ≈ 58m`, steady hover whenever you approach with **Sky Flight**).
+  - Features a solid walkable **`17.4m`-radius Upper Battle Deck**, glowing central **Alien Command Bridge Dome**, 16 rotating neon plasma rim lights, perimeter energy guardrail, and **3 Alien Ship Crew Fighters** (`1 × Alien Ship Captain` + `2 × Alien Deck Guards`) guarding the hull high above Toronto (while recharging your Flight Energy on the deck).
+- **Hijack & Pilot the Alien Spaceship Around Toronto for 1 Minute 15 Seconds (`game.js`, `styles.css`):**
+  - Defeating all 3 Alien Crew Guards on the deck awards **`+2,500 PTS`**, turns the Command Dome emerald-cyan, and hands you the controls of the **Captured Alien Spaceship** for **`1:15` (`75 seconds`)** with a live `#ufo-pilot-hud` countdown bar!
+  - Full 360° Flying Saucer controls: **`WASD` + Mouse/Trackpad** steer, **`SHIFT`** Warp Boost (`92 m/s`), **`SPACE` / `C`** climb (up to `415m`) & dive, **`LEFT CLICK` or `F`** Twin Alien Plasma Cannons (blasting Rogue Robots & ground Aliens while keeping Citizens & Hero Allies 100% safe), **`[V]`** toggle between **3rd-Person Saucer Chase View** and **Alien Glass Dome Cockpit View**, and **`[X]`** early beam-down.
+- **Cinematic Tractor-Beam Return & Sky Blast-Off (`game.js`):**
+  - When the `1:15` timer finishes (or `[X]` is pressed), the Alien Autopilot frames an open street/plaza corridor below, lowers you safely down to dry ground inside a shimmering **cyan Tractor Beam** with descending plasma rings (`100%` Flight Energy recharged), and then **tilts skyward and rockets off into outer space** (with a fresh Mothership arriving ~35s later for replayability).
+
 ## 3.8.2 — Unrestricted Water, Harbour, Island Lagoon & High-Skyline Flight + Buoyant Water Swimming & Takeoff
 - **Free Flight Over All Water — Toronto Harbour, Ontario Place, Island Lagoons & Lake Ontario (`city.js`, `islands.js`, `game.js`):**
   - Removed the shoreline / `isHarbourWater` / `fastLandField` invisible flight walls whenever flying or airborne, and expanded `PLAY` world bounds so **Sky Flight** can soar seamlessly from Downtown Toronto straight across Toronto Harbour onto Billy Bishop Airport & Centre Island, across Long Pond & island lagoons, and out over Lake Ontario (automatically streaming the Toronto Islands archipelago as you fly south over the harbour).

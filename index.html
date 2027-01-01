@@ -7,7 +7,7 @@
   <title>FISTS OF DOOM 2.0: TORONTO — DEFENDER OF THE 6IX</title>
   <link rel="manifest" href="static/manifest.json">
   <link rel="icon" type="image/png" href="static/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=36">
+  <link rel="stylesheet" href="styles.css?v=37">
   <!-- Three.js + Postprocessing + Tween.js for ultra-smooth dynamic combat -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- Bloom post-processing (same three.js r128 version, loaded as plain scripts) -->
@@ -217,6 +217,18 @@
           <div id="sky-boss-bar-fill" class="boss-bar-fill"></div>
         </div>
       </div>
+    </div>
+
+    <!-- Alien Mothership Deck Battle & Hijacked UFO Pilot HUD -->
+    <div id="ufo-pilot-hud" class="ufo-pilot-hud hidden" aria-live="polite">
+      <div class="ufo-hud-top">
+        <span class="ufo-hud-badge" id="ufo-hud-title">🛸 ALIEN MOTHERSHIP DECK</span>
+        <span class="ufo-hud-timer" id="ufo-hud-timer">3 CREW</span>
+      </div>
+      <div class="ufo-hud-bar-track">
+        <div class="ufo-hud-bar-fill" id="ufo-hud-bar-fill"></div>
+      </div>
+      <div class="ufo-hud-hint" id="ufo-hud-hint">DEFEAT ALL 3 ALIEN CREW ON THE DECK TO HIJACK THE SPACESHIP!</div>
     </div>
 
     <!-- Tourist Telescope Fullscreen Overlay -->
@@ -578,7 +590,7 @@
               <div id="local-update-bar" class="local-update-bar">
                 <div class="upd-bar-main">
                   <div class="upd-bar-left">
-                    <span id="local-ver-badge" class="upd-ver-badge">v3.8.2</span>
+                    <span id="local-ver-badge" class="upd-ver-badge">v3.9.0</span>
                     <span id="local-update-msg" class="upd-msg">Game ready</span>
                   </div>
                   <div class="upd-bar-actions">
@@ -599,7 +611,7 @@
             <div class="brand-header steam-brand-header">
               <div class="steam-eyebrow-row">
                 <span class="brand-badge">TORONTO OPEN-WORLD SUPERHERO BRAWLER</span>
-                <span class="steam-edition-pill">v3.8 EDITION</span>
+                <span class="steam-edition-pill">v3.9 EDITION</span>
               </div>
               <h1 id="menu-title" class="hero-title steam-main-title">FISTS OF DOOM 2</h1>
               <p id="menu-subtitle" class="hero-desc steam-main-subtitle">DEFEND THE 6IX &bull; FLYING HERO SQUAD &bull;
@@ -914,7 +926,7 @@
   <script src="ai_copilot.js?v=15"></script>
   <script src="static/vendor/yuka.min.js?v=1"></script>
   <script src="npc_locomotion.js?v=2"></script>
-  <script src="game.js?v=45"></script>
+  <script src="game.js?v=47"></script>
   <script src="hero_studio.js?v=5"></script>
 </body>
 

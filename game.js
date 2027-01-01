@@ -1245,6 +1245,7 @@ const state = {
   telescopeOffsetPitch: 0,
   // Toronto Island Ferry & Centre Island State
   onFerry: false,
+  onUfo: false,
   onIsland: false,
   onSubway: false,
   onTaxi: false,
@@ -1410,7 +1411,7 @@ function syncSceneFog() {
   if (scene.fog.color && typeof scene.fog.color.setHex === 'function') {
     scene.fog.color.setHex(isDay ? 0x8cb7db : 0x0c1322);
   }
-  if (state.onPlane) scene.fog.density = 0.00022;
+  if (state.onPlane || state.onUfo) scene.fog.density = 0.00022;
   else if (isDay) scene.fog.density = 0.00048;
   else if (state.onIsland || state.onFerry) scene.fog.density = 0.0014;
   else scene.fog.density = 0.0018;
@@ -1572,7 +1573,7 @@ function ensureIslandsLoaded() {
     islands.setTimeOfDay(getCityTimeOfDay() === 'day');
   }
   if (islands && islands.group) {
-    islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane);
+    islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane || state.onUfo);
   }
   return islands;
 }
@@ -6313,6 +6314,7 @@ function evalPorterFlightSpline(prog) {
 
 function startPorterFlight(viewMode) {
   if (porterFlightController.isFlying || state.onFerry || state.inElevator || state.onTaxi) return;
+  if (state.onUfo && typeof exitUfoPilotImmediate === 'function') exitUfoPilotImmediate();
   if (state.onStreetcar) disembarkStreetcar();
 
   porterFlightController.isFlying = true;
@@ -6500,6 +6502,820 @@ window.updatePorterFlight = updatePorterFlight;
 window.landPorterFlight = landPorterFlight;
 window.cyclePorterFlightView = cyclePorterFlightView;
 window.togglePorterFreePilot = togglePorterFreePilot;
+
+// ============================================================================
+// BOARDABLE & HIJACKABLE ALIEN MOTHERSHIP (DECK BATTLE -> 75s UFO PILOT -> TRACTOR BEAM & SKY WARP!)
+// ============================================================================
+const UFO_PATROL_WAYPOINTS = [
+  { x: -120, z: 75 },   // Bremner & Lower Simcoe Plaza (right near CN Tower & Rogers Centre!)
+  { x: 115,  z: -165 }, // Financial District / Union Plaza
+  { x: 85,   z: -420 }, // Bay & King / Nathan Phillips Approach
+  { x: -210, z: -210 }, // Roy Thomson Hall & Entertainment District
+  { x: -95,  z: 420 }   // Harbourfront Queens Quay Overview
+];
+
+const alienMothership = {
+  inited: false,
+  phase: 'patrol', // 'patrol' | 'deck_battle' | 'boarding' | 'piloting' | 'beaming_down' | 'warping_away' | 'respawn_cooldown'
+  x: -120,
+  y: 58.0,
+  z: 75,
+  deckOffsetY: 2.45,
+  deckY: 60.45,
+  deckRadius: 17.4,
+  domeRadius: 4.55,
+  heading: 0,
+  pitch: 0,
+  roll: 0,
+  patrolIdx: 0,
+  boardingTimer: 0,
+  pilotTimer: 0,
+  pilotMaxSeconds: 75.0, // 1 min 15 sec joyride ("a minute or two, not too long"!)
+  warned10s: false,
+  viewMode: 'chase', // 'chase' | 'dome'
+  cannonCooldown: 0,
+  beamTimer: 0,
+  beamDuration: 2.5,
+  beamLandX: 0,
+  beamLandY: 0,
+  beamLandZ: 0,
+  beamStartPlayerY: 35,
+  warpTimer: 0,
+  respawnTimer: 0,
+  guards: [],
+  bolts: [],
+  group: null,
+  lightsRing: null,
+  domeMat: null,
+  coreMat: null,
+  rimBarrierMat: null,
+  tractorBeam: null,
+  tractorMat: null
+};
+
+function ensureAlienMothership() {
+  if (alienMothership.inited) return alienMothership;
+  alienMothership.inited = true;
+
+  const grp = new THREE.Group();
+  grp.name = 'hijackableAlienMothership';
+
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: 0x334155, roughness: 0.24, metalness: 0.88, emissive: 0x1e1b4b, emissiveIntensity: 0.42
+  });
+  const deckMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b, roughness: 0.42, metalness: 0.78, emissive: 0x0f172a, emissiveIntensity: 0.25
+  });
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: 0x94a3b8, roughness: 0.18, metalness: 0.92
+  });
+  const domeMat = new THREE.MeshStandardMaterial({
+    color: 0xa855f7, emissive: 0x9333ea, emissiveIntensity: 1.15,
+    roughness: 0.10, metalness: 0.22, transparent: true, opacity: 0.84
+  });
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xe879f9, toneMapped: false });
+
+  // Lower & Upper Saucer Hulls + Flat Walkable Hexagonal Battle Deck at local y = +2.45m!
+  const lowerHull = new THREE.Mesh(new THREE.CylinderGeometry(16.8, 5.8, 3.2, 32), hullMat);
+  lowerHull.position.y = -1.2;
+  grp.add(lowerHull);
+
+  const upperSlant = new THREE.Mesh(new THREE.CylinderGeometry(17.4, 18.2, 2.2, 36), hullMat);
+  upperSlant.position.y = 1.15;
+  grp.add(upperSlant);
+
+  const battleDeck = new THREE.Mesh(new THREE.CylinderGeometry(17.4, 17.4, 0.42, 36), deckMat);
+  battleDeck.position.y = 2.24; // Top walkable surface = +2.45m!
+  battleDeck.receiveShadow = true;
+  grp.add(battleDeck);
+
+  // Glowing concentric deck combat rings so player clearly sees the walkable arena from the sky!
+  const ring1 = new THREE.Mesh(new THREE.RingGeometry(5.2, 5.55, 36), coreMat);
+  ring1.rotation.x = -Math.PI / 2;
+  ring1.position.y = 2.47;
+  grp.add(ring1);
+
+  const ring2 = new THREE.Mesh(new THREE.RingGeometry(11.4, 11.7, 40), new THREE.MeshBasicMaterial({ color: 0x22d3ee, toneMapped: false }));
+  ring2.rotation.x = -Math.PI / 2;
+  ring2.position.y = 2.47;
+  grp.add(ring2);
+
+  // Low glowing energy guardrail around saucer perimeter
+  const rimBarrierMat = new THREE.MeshBasicMaterial({
+    color: 0xc026d3, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false
+  });
+  const rimBarrier = new THREE.Mesh(new THREE.CylinderGeometry(17.1, 17.1, 0.95, 36, 1, true), rimBarrierMat);
+  rimBarrier.position.y = 2.92;
+  grp.add(rimBarrier);
+
+  const outerTorus = new THREE.Mesh(new THREE.TorusGeometry(18.0, 0.62, 10, 40), rimMat);
+  outerTorus.rotation.x = Math.PI / 2;
+  outerTorus.position.y = 0.6;
+  grp.add(outerTorus);
+
+  // Central Alien Command Bridge Dome (r = 4.55m)
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(4.55, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), domeMat);
+  dome.position.y = 2.35;
+  grp.add(dome);
+
+  const holoConsole = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.1, 1.1, 12), coreMat);
+  holoConsole.position.y = 2.9;
+  grp.add(holoConsole);
+
+  const underCore = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 3.2, 1.0, 20), coreMat);
+  underCore.position.y = -3.0;
+  grp.add(underCore);
+
+  // 16 Rotating Neon Plasma Rim Lights
+  const lightsRing = new THREE.Group();
+  const nodeGeo = new THREE.SphereGeometry(0.75, 10, 10);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const n = new THREE.Mesh(nodeGeo, coreMat);
+    n.position.set(Math.cos(a) * 18.0, 0.6, Math.sin(a) * 18.0);
+    lightsRing.add(n);
+  }
+  grp.add(lightsRing);
+
+  // Shimmering Tractor Beam Cone underneath (extends to street during beam-down!)
+  const tractorMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee, transparent: true, opacity: 0.34,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+  });
+  const tractorBeam = new THREE.Group();
+  const beamCone = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 9.2, 1.0, 24, 1, true), tractorMat);
+  tractorBeam.add(beamCone);
+  const beamRingMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.78, side: THREE.DoubleSide, toneMapped: false });
+  const beamRings = [];
+  for (let ri = 0; ri < 3; ri++) {
+    const br = new THREE.Mesh(new THREE.TorusGeometry(4.6 + ri * 1.2, 0.22, 8, 28), beamRingMat);
+    br.rotation.x = Math.PI / 2;
+    br.position.y = -0.25 * (ri + 1);
+    beamRings.push(br);
+    tractorBeam.add(br);
+  }
+  tractorBeam.userData.beamCone = beamCone;
+  tractorBeam.userData.beamRings = beamRings;
+  tractorBeam.visible = false;
+  grp.add(tractorBeam);
+
+  grp.position.set(alienMothership.x, alienMothership.y, alienMothership.z);
+  scene.add(grp);
+
+  alienMothership.group = grp;
+  alienMothership.lightsRing = lightsRing;
+  alienMothership.domeMat = domeMat;
+  alienMothership.coreMat = coreMat;
+  alienMothership.rimBarrierMat = rimBarrierMat;
+  alienMothership.tractorBeam = tractorBeam;
+  alienMothership.tractorMat = tractorMat;
+
+  spawnUfoDeckCrew();
+  return alienMothership;
+}
+
+function clearUfoDeckCrew() {
+  for (let i = 0; i < alienMothership.guards.length; i++) {
+    const g = alienMothership.guards[i];
+    if (g && !g.isDead) {
+      g.isDead = true;
+      if (g.rig) disposeFighterRig(g.rig);
+    }
+  }
+  alienMothership.guards.length = 0;
+}
+
+function spawnUfoDeckCrew() {
+  clearUfoDeckCrew();
+  alienMothership.deckY = alienMothership.y + alienMothership.deckOffsetY;
+  const crewSpecs = [
+    { angle: 0.4,  r: 9.8, title: 'ALIEN SHIP CAPTAIN', hp: 190, dmg: 13, scale: 1.18 },
+    { angle: 2.5,  r: 9.8, title: 'ALIEN DECK GUARD',   hp: 130, dmg: 10, scale: 1.02 },
+    { angle: 4.6,  r: 9.8, title: 'ALIEN DECK GUARD',   hp: 130, dmg: 10, scale: 1.02 }
+  ];
+  for (let i = 0; i < crewSpecs.length; i++) {
+    const sp = crewSpecs[i];
+    const gx = alienMothership.x + Math.cos(sp.angle) * sp.r;
+    const gz = alienMothership.z + Math.sin(sp.angle) * sp.r;
+    const archIdx = i % SNATCHER_ARCHETYPES.length;
+    const fo = spawnEnemy(gx, gz, 'snatcher', archIdx, true, sp.title);
+    if (!fo) continue;
+    fo.isUfoDeckGuard = true;
+    fo.deckFloorY = alienMothership.deckY;
+    fo.guardOrbitAng = sp.angle;
+    fo.unmasked = true;
+    fo.hp = sp.hp;
+    fo.maxHp = sp.hp;
+    fo.damage = sp.dmg;
+    fo.aggroDist = 26;
+    if (fo.rig && fo.rig.unmaskSnatcher) fo.rig.unmaskSnatcher();
+    if (fo.rig && fo.rig.root) {
+      fo.rig.root.position.y = alienMothership.deckY;
+      fo.rig.root.scale.set(sp.scale, sp.scale, sp.scale);
+    }
+    if (fo.rig && fo.rig.updateNameplate) fo.rig.updateNameplate(fo.hp, fo.maxHp, false);
+    alienMothership.guards.push(fo);
+  }
+}
+
+function countAliveUfoGuards() {
+  let alive = 0;
+  for (let i = 0; i < alienMothership.guards.length; i++) {
+    const g = alienMothership.guards[i];
+    if (g && !g.isDead && !g.isKnockedOut) alive++;
+  }
+  return alive;
+}
+
+function isPointOnUfoBattleDeck(x, y, z) {
+  if (!alienMothership.inited || !alienMothership.group || !alienMothership.group.visible) return false;
+  const ph = alienMothership.phase;
+  if (ph !== 'patrol' && ph !== 'deck_battle' && ph !== 'boarding') return false;
+  const d = Math.hypot(x - alienMothership.x, z - alienMothership.z);
+  if (d > alienMothership.deckRadius + 0.4) return false;
+  const feetY = y - EYE_HEIGHT;
+  return feetY >= alienMothership.deckY - 3.2 && feetY <= alienMothership.deckY + 6.5;
+}
+
+function syncUfoHud() {
+  const hud = document.getElementById('ufo-pilot-hud');
+  if (!hud) return;
+  const titleEl = document.getElementById('ufo-hud-title');
+  const timerEl = document.getElementById('ufo-hud-timer');
+  const fillEl = document.getElementById('ufo-hud-bar-fill');
+  const hintEl = document.getElementById('ufo-hud-hint');
+
+  const ph = alienMothership.phase;
+  const onDeckNow = isPointOnUfoBattleDeck(player.pos.x, player.pos.y, player.pos.z);
+
+  if (ph === 'piloting' && state.onUfo) {
+    hud.classList.remove('hidden');
+    const rem = Math.max(0, alienMothership.pilotTimer);
+    const isWarn = rem <= 12.0;
+    hud.classList.toggle('piloting', !isWarn);
+    hud.classList.toggle('warning', isWarn);
+    const mins = Math.floor(rem / 60);
+    const secs = Math.ceil(rem % 60);
+    const dispSecs = secs === 60 ? 0 : secs;
+    const dispMins = secs === 60 ? mins + 1 : mins;
+    if (titleEl) titleEl.textContent = isWarn ? '⚠️ ALIEN AUTOPILOT OVERRIDE IMMINENT!' : '🛸 PILOTING CAPTURED ALIEN SPACESHIP';
+    if (timerEl) timerEl.textContent = `${dispMins}:${String(dispSecs).padStart(2, '0')}`;
+    if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, (rem / alienMothership.pilotMaxSeconds) * 100))}%`;
+    if (hintEl) hintEl.textContent = '[WASD + MOUSE] FLY • [SHIFT] BOOST • [SPACE / C] UP/DOWN • [CLICK / F] PLASMA • [V] VIEW • [X] BEAM DOWN';
+  } else if ((ph === 'deck_battle' || ph === 'patrol') && onDeckNow) {
+    const alive = countAliveUfoGuards();
+    hud.classList.remove('hidden', 'piloting', 'warning');
+    if (titleEl) titleEl.textContent = '🛸 ALIEN MOTHERSHIP DECK BATTLE';
+    if (timerEl) timerEl.textContent = `${alive} ALIEN${alive === 1 ? '' : 'S'} LEFT`;
+    if (fillEl) fillEl.style.width = `${Math.round((alive / 3) * 100)}%`;
+    if (hintEl) hintEl.textContent = 'DEFEAT ALL ALIEN CREW ON THE SPACESHIP DECK TO HIJACK & FLY THE UFO!';
+  } else if (ph === 'boarding') {
+    hud.classList.remove('hidden', 'warning');
+    hud.classList.add('piloting');
+    if (titleEl) titleEl.textContent = '🛸 SPACESHIP CAPTURED!';
+    if (timerEl) timerEl.textContent = 'BOARDING…';
+    if (fillEl) fillEl.style.width = '100%';
+    if (hintEl) hintEl.textContent = 'TAKING OVER ALIEN FLIGHT CONTROLS!';
+  } else if (ph === 'beaming_down') {
+    hud.classList.remove('hidden', 'piloting');
+    hud.classList.add('warning');
+    if (titleEl) titleEl.textContent = '🛸 TRACTOR BEAM RETURN';
+    if (timerEl) timerEl.textContent = 'BEAMING…';
+    if (fillEl) fillEl.style.width = `${Math.round((1 - alienMothership.beamTimer / alienMothership.beamDuration) * 100)}%`;
+    if (hintEl) hintEl.textContent = 'BEAMING YOU SAFELY DOWN TO TORONTO BEFORE WARPING TO SPACE!';
+  } else {
+    hud.classList.add('hidden');
+  }
+}
+
+function onUfoGuardDefeated() {
+  if (alienMothership.phase !== 'patrol' && alienMothership.phase !== 'deck_battle') return;
+  const rem = countAliveUfoGuards();
+  if (rem <= 0) {
+    triggerUfoDeckCaptured();
+  } else {
+    showAnnouncement(`🛸 ${rem} ALIEN CREW REMAINING ON THE SPACESHIP DECK!`, 1800);
+  }
+}
+
+function triggerUfoDeckCaptured() {
+  if (alienMothership.phase === 'boarding' || alienMothership.phase === 'piloting') return;
+  alienMothership.phase = 'boarding';
+  alienMothership.boardingTimer = 0.95;
+  if (alienMothership.domeMat) {
+    alienMothership.domeMat.color.setHex(0x34d399);
+    alienMothership.domeMat.emissive.setHex(0x06b6d4);
+  }
+  if (alienMothership.coreMat) alienMothership.coreMat.color.setHex(0x34d399);
+  if (alienMothership.rimBarrierMat) alienMothership.rimBarrierMat.color.setHex(0x22d3ee);
+
+  state.score += 2500;
+  state.health = Math.min(state.maxHealth || 100, state.health + 50);
+  state.armor = Math.min(state.maxArmor || 100, state.armor + 50);
+  state.powerEnergy = 100;
+  state.powerExhausted = false;
+  updateHUDHealth();
+  updateRageBar();
+  const hudScore = document.getElementById('hud-score');
+  if (hudScore) hudScore.innerText = state.score;
+
+  spawnDebris(alienMothership.x, alienMothership.deckY + 1.5, alienMothership.z, 0x34d399, 32, 12);
+  spawnDebris(alienMothership.x, alienMothership.deckY + 2.2, alienMothership.z, 0x38bdf8, 24, 10);
+  if (audio && audio.playMissionFanfare) audio.playMissionFanfare();
+  showAnnouncement('🛸 ALIEN SPACESHIP CAPTURED! (+2500 PTS) — TAKING THE CONTROLS!', 3200);
+  syncUfoHud();
+}
+
+function startUfoPilot() {
+  ensureAlienMothership();
+  alienMothership.phase = 'piloting';
+  alienMothership.pilotTimer = alienMothership.pilotMaxSeconds;
+  alienMothership.warned10s = false;
+  alienMothership.viewMode = 'chase';
+  alienMothership.heading = player.yaw;
+  alienMothership.pitch = 0;
+  alienMothership.roll = 0;
+  state.onUfo = true;
+  state.isPlayerFlying = false;
+  state.isFlashSpeeding = false;
+  state.powerEnergy = 100;
+  state.powerExhausted = false;
+  player.pitch = -0.14;
+  player.velocity.set(0, 0, 0);
+  syncPowerFxOverlay();
+  syncSceneFog();
+  syncUfoHud();
+  showAnnouncement('🛸 FLY THE ALIEN SPACESHIP! [WASD + MOUSE] STEER • [CLICK / F] PLASMA CANNONS • 1:15 BEFORE BEAM-DOWN!', 4000);
+}
+
+function fireUfoPlasmaCannon() {
+  if (!state.onUfo || alienMothership.cannonCooldown > 0) return;
+  alienMothership.cannonCooldown = 0.24;
+  if (audio && audio.playPunch) audio.playPunch(1.8, true);
+
+  const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+  const dirX = -sy * cp;
+  const dirY = Math.min(-0.06, sp - 0.10);
+  const dirZ = -cy * cp;
+  const dLen = Math.hypot(dirX, dirY, dirZ) || 1;
+  const vx = (dirX / dLen) * 145;
+  const vy = (dirY / dLen) * 145;
+  const vz = (dirZ / dLen) * 145;
+  const rx = cy, rz = -sy;
+
+  [-5.5, 5.5].forEach(side => {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.85, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, toneMapped: false })
+    );
+    mesh.position.set(
+      alienMothership.x + rx * side + (dirX / dLen) * 12,
+      alienMothership.y - 1.4,
+      alienMothership.z + rz * side + (dirZ / dLen) * 12
+    );
+    scene.add(mesh);
+    alienMothership.bolts.push({ mesh, vx, vy, vz, life: 2.2 });
+  });
+}
+
+function updateUfoPlasmaBolts(dt) {
+  for (let i = alienMothership.bolts.length - 1; i >= 0; i--) {
+    const b = alienMothership.bolts[i];
+    b.life -= dt;
+    b.mesh.position.x += b.vx * dt;
+    b.mesh.position.y += b.vy * dt;
+    b.mesh.position.z += b.vz * dt;
+
+    let hit = false;
+    const bp = b.mesh.position;
+    // Check hit against hostile Robots & Aliens (NEVER hurts Citizens or Hero Allies!)
+    for (let k = 0; k < enemies.length; k++) {
+      const e = enemies[k];
+      if (!e || e.isDead || e.isKnockedOut || e.kind === 'civilian' || e.kind === 'hero') continue;
+      const ep = e.rig && e.rig.root ? e.rig.root.position : null;
+      if (!ep) continue;
+      if (Math.hypot(ep.x - bp.x, (ep.y + 1.1) - bp.y, ep.z - bp.z) <= 5.2) {
+        hitEnemy(e, 95, 24, 'heavy');
+        hit = true;
+      }
+    }
+    const groundFloor = (islands && islands.isInsideIslands(bp.x, bp.z))
+      ? islands.floorAt(bp.x, bp.z, 0)
+      : ((city && city.floorAt) ? city.floorAt(bp.x, bp.z, 0) : 0);
+
+    if (hit || bp.y <= groundFloor + 0.3 || b.life <= 0) {
+      if (hit || bp.y <= groundFloor + 0.3) {
+        spawnDebris(bp.x, Math.max(0.3, bp.y), bp.z, 0x34d399, 10, 7);
+      }
+      scene.remove(b.mesh);
+      alienMothership.bolts.splice(i, 1);
+    }
+  }
+}
+
+function computeOpenSkyYaw(x, z) {
+  if (!city || !city.canMoveTo) return 0;
+  let bestYaw = 0, bestScore = -1;
+  for (let i = 0; i < 16; i++) {
+    const yaw = (i / 16) * Math.PI * 2;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    let score = 0;
+    for (let d = 8; d <= 56; d += 8) {
+      if (city.canMoveTo(x + fx * d, z + fz * d, 1.6, 0, false)) score += d;
+      else break;
+    }
+    if (score > bestScore) { bestScore = score; bestYaw = yaw; }
+  }
+  return bestYaw;
+}
+
+function findSafeUfoLandingSpot(x, z) {
+  // 1. If over Toronto Islands region, pick nearest dry island ground
+  if (islands && islands.isInsideIslands(x, z)) {
+    if (!islands.isWaterAt(x, z) && islands.canMoveTo(x, z, 2.2, 0, false)) {
+      return { x, y: islands.floorAt(x, z, 0), z, openYaw: 0 };
+    }
+    for (let r = 12; r <= 240; r += 16) {
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        const tx = x + Math.cos(ang) * r;
+        const tz = z + Math.sin(ang) * r;
+        if (islands.isInsideIslands(tx, tz) && !islands.isWaterAt(tx, tz) && islands.canMoveTo(tx, tz, 1.5, 0, false)) {
+          return { x: tx, y: islands.floorAt(tx, tz, 0), z: tz, openYaw: 0 };
+        }
+      }
+    }
+    return { x: 0, y: islands.floorAt(0, 1210, 0), z: 1210, openYaw: 0 };
+  }
+
+  // 2. Mainland Toronto: prefer wide street-centerline / intersection / plaza clearance (5.5m -> 3.2m -> 1.6m) so the UFO & sky are wide open overhead!
+  const clampedX = Math.max(-1800, Math.min(1200, x));
+  const clampedZ = Math.max(-1050, Math.min(480, z));
+  if (city && city.canMoveTo) {
+    const radii = [5.5, 3.4, 1.8];
+    for (let ri = 0; ri < radii.length; ri++) {
+      const clearR = radii[ri];
+      if (city.canMoveTo(clampedX, clampedZ, clearR, 0, false)) {
+        return { x: clampedX, y: city.floorAt ? city.floorAt(clampedX, clampedZ, 0) : 0, z: clampedZ, openYaw: computeOpenSkyYaw(clampedX, clampedZ) };
+      }
+      for (let dist = 10; dist <= 90; dist += 10) {
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2;
+          const tx = clampedX + Math.cos(ang) * dist;
+          const tz = clampedZ + Math.sin(ang) * dist;
+          if (city.canMoveTo(tx, tz, clearR, 0, false)) {
+            return { x: tx, y: city.floorAt ? city.floorAt(tx, tz, 0) : 0, z: tz, openYaw: computeOpenSkyYaw(tx, tz) };
+          }
+        }
+      }
+    }
+  }
+  return { x: -120, y: 0, z: 75, openYaw: 0 };
+}
+
+function beginUfoTractorBeamDown(manualEarly) {
+  if (!state.onUfo && alienMothership.phase !== 'piloting') return;
+  const spot = findSafeUfoLandingSpot(alienMothership.x, alienMothership.z);
+  state.onUfo = false;
+  state.isPlayerFlying = false;
+  state.powerEnergy = 100;
+  state.powerExhausted = false;
+
+  const openYaw = (spot.openYaw !== undefined) ? spot.openYaw : player.yaw;
+  const fwdX = -Math.sin(openYaw), fwdZ = -Math.cos(openYaw);
+
+  alienMothership.phase = 'beaming_down';
+  alienMothership.beamTimer = 0;
+  alienMothership.beamLandX = spot.x;
+  alienMothership.beamLandY = spot.y;
+  alienMothership.beamLandZ = spot.z;
+  // Hover 13m ahead down the open avenue & 34m up so looking forward-up frames the entire glowing UFO & Tractor Beam!
+  alienMothership.x = spot.x + fwdX * 13.0;
+  alienMothership.z = spot.z + fwdZ * 13.0;
+  alienMothership.y = spot.y + 34.0;
+  alienMothership.deckY = alienMothership.y + alienMothership.deckOffsetY;
+  alienMothership.heading = openYaw;
+  alienMothership.pitch = 0;
+  alienMothership.roll = 0;
+  alienMothership.beamStartPlayerY = spot.y + 27.0;
+
+  if (alienMothership.group) {
+    alienMothership.group.position.set(alienMothership.x, alienMothership.y, alienMothership.z);
+    alienMothership.group.rotation.set(0, alienMothership.heading, 0);
+  }
+  if (alienMothership.tractorBeam) {
+    const beamCone = alienMothership.tractorBeam.userData.beamCone;
+    const beamRings = alienMothership.tractorBeam.userData.beamRings || [];
+    const beamH = 34.0;
+    if (beamCone) {
+      beamCone.scale.set(1, beamH, 1);
+      beamCone.position.y = -3.0 - beamH * 0.5;
+    }
+    for (let ri = 0; ri < beamRings.length; ri++) {
+      beamRings[ri].position.y = -5.0 - ri * 8.5;
+    }
+    // Tilt tractor beam slightly back toward player landing spot (-13m behind ship along fwd)
+    alienMothership.tractorBeam.rotation.set(0.35, 0, 0);
+    alienMothership.tractorBeam.visible = true;
+  }
+
+  player.yaw = openYaw;
+  player.pitch = 0.56; // Natural upward view framing the hovering Spaceship & shimmering Tractor Beam!
+  player.pos.set(spot.x + fwdX * 9.5, alienMothership.beamStartPlayerY, spot.z + fwdZ * 9.5);
+  player.velocity.set(0, 0, 0);
+  player.isGrounded = false;
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = player.yaw;
+  camera.rotation.x = player.pitch;
+  camera.rotation.z = 0;
+  syncSceneFog();
+  syncUfoHud();
+  updateRageBar();
+
+  if (audio && audio.playPickup) audio.playPickup();
+  showAnnouncement(
+    manualEarly
+      ? '🛸 BEAMING BACK DOWN TO TORONTO — SPACESHIP PREPARING FOR SKY WARP!'
+      : '🛸 ALIEN AUTOPILOT OVERRIDE! BEAMING YOU DOWN BEFORE BLASTING OFF INTO SPACE!',
+    3400
+  );
+}
+
+function exitUfoPilotImmediate() {
+  state.onUfo = false;
+  if (!alienMothership.inited) return;
+  const spot = findSafeUfoLandingSpot(alienMothership.x, alienMothership.z);
+  player.pos.set(spot.x, spot.y + EYE_HEIGHT, spot.z);
+  player.velocity.set(0, 0, 0);
+  player.isGrounded = true;
+  camera.rotation.z = 0;
+  if (alienMothership.tractorBeam) alienMothership.tractorBeam.visible = false;
+  alienMothership.phase = 'patrol';
+  syncSceneFog();
+  syncUfoHud();
+}
+
+function updateAlienMothership(dt) {
+  ensureAlienMothership();
+  updateUfoPlasmaBolts(dt);
+  if (alienMothership.cannonCooldown > 0) alienMothership.cannonCooldown = Math.max(0, alienMothership.cannonCooldown - dt);
+
+  const ship = alienMothership;
+  const grp = ship.group;
+  if (!grp) return;
+
+  const spinRate = (ship.phase === 'warping_away') ? 14.0 : (ship.phase === 'piloting' ? 5.2 : 2.2);
+  if (ship.lightsRing) ship.lightsRing.rotation.y += dt * spinRate;
+
+  // 1. PATROL & DECK BATTLE PHASE
+  if (ship.phase === 'patrol' || ship.phase === 'deck_battle') {
+    const onDeck = isPointOnUfoBattleDeck(player.pos.x, player.pos.y, player.pos.z);
+    const dist3D = Math.hypot(player.pos.x - ship.x, player.pos.y - ship.deckY, player.pos.z - ship.z);
+
+    if (onDeck && ship.phase === 'patrol') {
+      ship.phase = 'deck_battle';
+      showAnnouncement('🛸 BOARDED ALIEN SPACESHIP! FIGHT THE ALIEN CREW TO HIJACK THE UFO!', 3600);
+    }
+
+    // Gentle skyline patrol when player is > 45m away; hold steady hover when player approaches to land!
+    let dxMove = 0, dyMove = 0, dzMove = 0;
+    if (dist3D > 45.0 && ship.phase === 'patrol') {
+      const wp = (missionState.active && (missionState.type === 'ufo' || missionState.type === 'boss') && missionState.pos)
+        ? { x: missionState.pos.x, z: missionState.pos.z }
+        : UFO_PATROL_WAYPOINTS[ship.patrolIdx % UFO_PATROL_WAYPOINTS.length];
+      const wx = wp.x - ship.x, wz = wp.z - ship.z;
+      const wd = Math.hypot(wx, wz);
+      if (wd < 8.0) {
+        ship.patrolIdx = (ship.patrolIdx + 1) % UFO_PATROL_WAYPOINTS.length;
+      } else {
+        const step = Math.min(wd, 7.5 * dt);
+        dxMove = (wx / wd) * step;
+        dzMove = (wz / wd) * step;
+      }
+      const targetHoverY = 58.0 + Math.sin(performance.now() * 0.0014) * 1.1;
+      dyMove = targetHoverY - ship.y;
+    }
+
+    if (dxMove !== 0 || dyMove !== 0 || dzMove !== 0) {
+      ship.x += dxMove;
+      ship.y += dyMove;
+      ship.z += dzMove;
+      ship.deckY = ship.y + ship.deckOffsetY;
+      grp.position.set(ship.x, ship.y, ship.z);
+      for (let i = 0; i < ship.guards.length; i++) {
+        const g = ship.guards[i];
+        if (g && !g.isDead && g.rig && g.rig.root) {
+          g.rig.root.position.x += dxMove;
+          g.rig.root.position.z += dzMove;
+          g.rig.root.position.y = ship.deckY;
+          g.deckFloorY = ship.deckY;
+        }
+      }
+    } else {
+      ship.deckY = ship.y + ship.deckOffsetY;
+      grp.position.set(ship.x, ship.y, ship.z);
+    }
+
+    if (countAliveUfoGuards() <= 0 && ship.guards.length > 0) {
+      triggerUfoDeckCaptured();
+    }
+    syncUfoHud();
+    return;
+  }
+
+  // 2. BRIEF BOARDING BEAT AFTER KO'ING ALL CREW -> ENGAGE PILOT!
+  if (ship.phase === 'boarding') {
+    ship.boardingTimer -= dt;
+    syncUfoHud();
+    if (ship.boardingTimer <= 0) {
+      startUfoPilot();
+    }
+    return;
+  }
+
+  // 3. PILOTING THE HIJACKED ALIEN SPACESHIP AROUND TORONTO (75 SECONDS!)
+  if (ship.phase === 'piloting' && state.onUfo) {
+    ship.pilotTimer -= dt;
+    if (!ship.warned10s && ship.pilotTimer <= 10.0 && ship.pilotTimer > 0) {
+      ship.warned10s = true;
+      if (audio && audio.playAlienScreech) audio.playAlienScreech();
+      showAnnouncement('⚠️ 10 SECONDS LEFT! ALIEN AUTOPILOT PREPARING TO BEAM YOU DOWN!', 2800);
+    }
+    if (ship.pilotTimer <= 0) {
+      beginUfoTractorBeamDown(false);
+      return;
+    }
+
+    const fwd = ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+    const str = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+    const climb = (keys['Space'] ? 1 : 0) - ((keys['KeyC'] || keys['ControlLeft']) ? 1 : 0);
+    const boost = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.48 : 1.0;
+    const saucerSpd = 62.0 * boost;
+
+    const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+    let mx = (-sy * fwd) + (cy * str);
+    let mz = (-cy * fwd) + (-sy * str);
+    const mLen = Math.hypot(mx, mz);
+    if (mLen > 1.0) { mx /= mLen; mz /= mLen; }
+
+    ship.x = Math.max(-2450, Math.min(1720, ship.x + mx * saucerSpd * dt));
+    ship.z = Math.max(-1240, Math.min(2150, ship.z + mz * saucerSpd * dt));
+
+    // Smooth altitude control (stay at least 22m above ground/rooftops, up to 415m above CN Tower SkyPod!)
+    let minSafeAlt = 22.0;
+    if (city && city.floorAt && (!islands || !islands.isInsideIslands(ship.x, ship.z))) {
+      minSafeAlt = Math.max(22.0, city.floorAt(ship.x, ship.z, ship.y) + 14.0);
+    }
+    const pitchLift = fwd * Math.sin(player.pitch) * saucerSpd * 0.45;
+    ship.y = Math.max(minSafeAlt, Math.min(415.0, ship.y + (climb * 34.0 + pitchLift) * dt));
+    ship.deckY = ship.y + ship.deckOffsetY;
+
+    // Auto-stream Toronto Islands if flying the UFO out across Toronto Harbour!
+    if (ship.z > 460 && !islands) ensureIslandsLoaded();
+    if (islands) {
+      const onIsl = !!islands.isInsideIslands(ship.x, ship.z);
+      if (onIsl !== !!state.onIsland) {
+        state.onIsland = onIsl;
+        syncSceneFog();
+        if (onIsl) ensureIslandCitizensPopulated();
+      }
+    }
+
+    // Saucer banking tilt visuals
+    ship.heading = player.yaw;
+    ship.pitch += (-fwd * 0.14 - ship.pitch) * Math.min(1, dt * 6.5);
+    ship.roll += (-str * 0.22 - ship.roll) * Math.min(1, dt * 6.5);
+    grp.position.set(ship.x, ship.y, ship.z);
+    grp.rotation.order = 'YXZ';
+    grp.rotation.y = ship.heading;
+    grp.rotation.x = ship.pitch;
+    grp.rotation.z = ship.roll;
+
+    // Position camera: 3rd-Person Saucer Chase View (default) or Alien Glass Dome Cockpit View ([V])
+    if (ship.viewMode === 'dome') {
+      player.pos.set(ship.x, ship.y + 4.35, ship.z);
+    } else {
+      const chaseBack = 31.0;
+      const chaseUp = 10.5 - Math.sin(player.pitch) * 8.0;
+      player.pos.set(
+        ship.x + sy * chaseBack,
+        Math.max(4.0, ship.y + chaseUp),
+        ship.z + cy * chaseBack
+      );
+    }
+    player.velocity.set(0, 0, 0);
+    syncUfoHud();
+    return;
+  }
+
+  // 4. TRACTOR-BEAMING PLAYER SAFELY DOWN TO THE GROUND!
+  if (ship.phase === 'beaming_down') {
+    ship.beamTimer += dt;
+    const t = Math.min(1.0, ship.beamTimer / ship.beamDuration);
+    const ease = 1 - Math.pow(1 - t, 2);
+    const targetPlayerY = ship.beamLandY + EYE_HEIGHT;
+    const fwdX = -Math.sin(ship.heading), fwdZ = -Math.cos(ship.heading);
+    const curFwd = 9.5 * (1 - ease);
+    player.pos.set(
+      ship.beamLandX + fwdX * curFwd,
+      ship.beamStartPlayerY + (targetPlayerY - ship.beamStartPlayerY) * ease,
+      ship.beamLandZ + fwdZ * curFwd
+    );
+    const lookDy = (ship.y - 1.5) - player.pos.y;
+    const lookDh = Math.max(4.0, Math.hypot(ship.x - player.pos.x, ship.z - player.pos.z));
+    player.pitch = Math.min(0.88, Math.max(0.35, Math.atan2(lookDy, lookDh)));
+    player.velocity.set(0, 0, 0);
+    const bRings = ship.tractorBeam && ship.tractorBeam.userData ? ship.tractorBeam.userData.beamRings : null;
+    if (bRings) {
+      for (let ri = 0; ri < bRings.length; ri++) {
+        const cyc = ((ship.beamTimer * 1.4 + ri / 3) % 1);
+        bRings[ri].position.y = -3.5 - cyc * 28.0;
+        const rs = 0.65 + cyc * 0.75;
+        bRings[ri].scale.set(rs, rs, 1);
+      }
+    }
+    if (ship.tractorMat) {
+      ship.tractorMat.opacity = 0.28 + Math.sin(ship.beamTimer * 16.0) * 0.12;
+    }
+    if (Math.random() < 0.45) {
+      spawnDebris(ship.beamLandX + (Math.random() - 0.5) * 3.0, player.pos.y - 0.5, ship.beamLandZ + (Math.random() - 0.5) * 3.0, 0x22d3ee, 2, 4);
+    }
+    syncUfoHud();
+
+    if (t >= 1.0) {
+      // Touchdown! Retract tractor beam & launch the Alien Spaceship into the sky!
+      player.pos.set(ship.beamLandX, targetPlayerY, ship.beamLandZ);
+      player.isGrounded = true;
+      state.powerEnergy = 100;
+      state.powerExhausted = false;
+      updateRageBar();
+      if (ship.tractorBeam) ship.tractorBeam.visible = false;
+      spawnDebris(ship.x, ship.y - 2.0, ship.z, 0xe879f9, 34, 16);
+      ship.phase = 'warping_away';
+      ship.warpTimer = 0;
+      syncUfoHud();
+      if (audio && audio.playHeroTakeoff) audio.playHeroTakeoff(0);
+      showAnnouncement('🚀 THE ALIEN SPACESHIP BLASTS OFF INTO THE SKY!', 3200);
+    }
+    return;
+  }
+
+  // 5. FLYING OFF INTO OUTER SPACE!
+  if (ship.phase === 'warping_away') {
+    ship.warpTimer += dt;
+    const accel = 42.0 + ship.warpTimer * ship.warpTimer * 135.0;
+    ship.y += accel * dt;
+    ship.x += Math.sin(ship.heading) * -28.0 * dt;
+    ship.z += Math.cos(ship.heading) * -28.0 * dt;
+    grp.position.set(ship.x, ship.y, ship.z);
+    grp.rotation.x = 0.28;
+    grp.rotation.z = Math.sin(ship.warpTimer * 10.0) * 0.16;
+    const shrink = Math.max(0.05, 1.0 - Math.max(0, ship.warpTimer - 1.8) * 0.55);
+    grp.scale.set(shrink, shrink, shrink);
+
+    if (ship.warpTimer >= 3.4) {
+      grp.visible = false;
+      grp.scale.set(1, 1, 1);
+      ship.phase = 'respawn_cooldown';
+      ship.respawnTimer = 35.0;
+    }
+    return;
+  }
+
+  // 6. RESPAWN COOLDOWN -> FRESH MOTHERSHIP ARRIVES LATER FOR REPLAYABILITY!
+  if (ship.phase === 'respawn_cooldown') {
+    ship.respawnTimer -= dt;
+    if (ship.respawnTimer <= 0) {
+      ship.patrolIdx = (ship.patrolIdx + 1) % UFO_PATROL_WAYPOINTS.length;
+      const wp = UFO_PATROL_WAYPOINTS[ship.patrolIdx];
+      ship.x = wp.x;
+      ship.y = 58.0;
+      ship.z = wp.z;
+      ship.deckY = ship.y + ship.deckOffsetY;
+      ship.pitch = 0;
+      ship.roll = 0;
+      ship.phase = 'patrol';
+      if (ship.domeMat) {
+        ship.domeMat.color.setHex(0xa855f7);
+        ship.domeMat.emissive.setHex(0x9333ea);
+      }
+      if (ship.coreMat) ship.coreMat.color.setHex(0xe879f9);
+      if (ship.rimBarrierMat) ship.rimBarrierMat.color.setHex(0xc026d3);
+      grp.scale.set(1, 1, 1);
+      grp.rotation.set(0, 0, 0);
+      grp.position.set(ship.x, ship.y, ship.z);
+      grp.visible = true;
+      spawnUfoDeckCrew();
+      showAnnouncement('🛸 A NEW ALIEN MOTHERSHIP HAS ENTERED THE TORONTO SKY!', 3200);
+    }
+  }
+}
+
+window.alienMothership = alienMothership;
+window.startUfoPilot = startUfoPilot;
+window.beginUfoTractorBeamDown = beginUfoTractorBeamDown;
+window.fireUfoPlasmaCannon = fireUfoPlasmaCannon;
 
 // ============================================================================
 // RIDEABLE TTC FLEXITY OUTLOOK STREETCARS (504 KING, 510 SPADINA, 509 HARBOURFRONT)
@@ -9077,7 +9893,7 @@ window.addEventListener('keydown', (e) => {
 
   // SKY FLIGHT TAKEOFF / LANDING CONTROLS: Press [SHIFT] or Double-Tap [SPACE] to fly!
   if (state.inGame && !state.isPaused && !state.isDead && (state.superpower === 'flight') &&
-      !state.inElevator && !state.onFerry && !state.onPlane && !state.onStreetcar && !state.onSubway && !state.onTaxi && !state.telescopeActive) {
+      !state.inElevator && !state.onFerry && !state.onPlane && !state.onUfo && !state.onStreetcar && !state.onSubway && !state.onTaxi && !state.telescopeActive) {
     if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
       togglePlayerFlight(!state.isPlayerFlying);
     } else if (e.code === 'Space' && !e.repeat) {
@@ -9207,7 +10023,23 @@ window.addEventListener('keydown', (e) => {
     }
     if (state.unlocked[ATTACKS.KICK.id]) triggerQuickKick();
   }
+  if (e.code === 'KeyX' && state.onUfo) {
+    e.preventDefault();
+    beginUfoTractorBeamDown(true);
+    return;
+  }
+  if (e.code === 'KeyE' && typeof alienMothership !== 'undefined' && alienMothership.phase === 'boarding' && !state.onUfo) {
+    e.preventDefault();
+    startUfoPilot();
+    return;
+  }
   if (e.code === 'KeyV') {
+    if (state.onUfo) {
+      e.preventDefault();
+      alienMothership.viewMode = (alienMothership.viewMode === 'chase') ? 'dome' : 'chase';
+      showAnnouncement(alienMothership.viewMode === 'dome' ? '👽 ALIEN GLASS DOME COCKPIT VIEW' : '🛸 3RD-PERSON SAUCER CHASE VIEW', 1400);
+      return;
+    }
     if (state.onPlane && cyclePorterFlightView()) {
       e.preventDefault();
       return;
@@ -9369,7 +10201,12 @@ document.getElementById('esc-unlock-btn').addEventListener('click', () => {
 const IMPACT_FRACTION = { punch: 0.3, heavy: 0.42, kick: 0.4, slam: 0.5 };
 
 function triggerAttack() {
-  if (state.attackTimer > 0 || state.isDead || state.isPaused) return;
+  if (state.isDead || state.isPaused) return;
+  if (state.onUfo && typeof fireUfoPlasmaCannon === 'function') {
+    fireUfoPlasmaCannon();
+    return;
+  }
+  if (state.attackTimer > 0) return;
 
   // Peace Sanctuary: No fighting allowed against humans at ground level (allowed on observation deck!)
   if (city && city.isInsidePeaceZone(player.pos.x, player.pos.z, player.pos.y)) {
@@ -9835,6 +10672,9 @@ function killEnemy(enemy, isGlory = false, attacker) {
   if (enemy.isDeckEnemy) {
     onDeckEnemyDefeated(enemy);
   }
+  if (enemy.isUfoDeckGuard && typeof onUfoGuardDefeated === 'function') {
+    onUfoGuardDefeated(enemy);
+  }
 
   // Hide overhead nameplate upon KO
   if (enemy.rig && enemy.rig.nameplateSprite) {
@@ -9847,13 +10687,13 @@ function killEnemy(enemy, isGlory = false, attacker) {
 
     // Clean up mesh and pooled nameplate/materials after dramatic knockout fall
     // (Emergencies now drive city action — keep ambient streets calm with only 2-4 stray foes!)
-    if (!enemy.isMissionGuard && !enemy.isEmergencyEnemy && !enemy.isDeckEnemy && enemy.kind !== 'hero' && enemy.kind !== 'civilian') {
+    if (!enemy.isMissionGuard && !enemy.isEmergencyEnemy && !enemy.isDeckEnemy && !enemy.isUfoDeckGuard && enemy.kind !== 'hero' && enemy.kind !== 'civilian') {
       const cfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'] || DIFFICULTY_CONFIGS.medium;
       const maxStray = Math.max(2, Math.min(5, Math.round(cfg.targetEnemies * (1 - cfg.civilianRatio))));
       let aliveStray = 0;
       for (let k = 0; k < enemies.length; k++) {
         const e = enemies[k];
-        if (!e.isDead && !e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && e.kind !== 'civilian' && e.kind !== 'hero') aliveStray++;
+        if (!e.isDead && !e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && !e.isUfoDeckGuard && e.kind !== 'civilian' && e.kind !== 'hero') aliveStray++;
       }
       if (aliveStray < maxStray) {
         setTimeout(() => spawnSingleReinforcement(), 4500);
@@ -10212,6 +11052,7 @@ function togglePlayerFlight(enable) {
 }
 
 function setPlayerSuperpower(pwr) {
+  if (state.onUfo && typeof exitUfoPilotImmediate === 'function') exitUfoPilotImmediate();
   const next = (pwr === 'flight' || pwr === 'speed') ? pwr : 'strength';
   state.superpower = next;
   state.isPlayerFlying = false;
@@ -10462,7 +11303,7 @@ function mirrorInto(dst, p) {
 }
 
 function updateArmsRig(dt) {
-  armsRig.visible = !(state.onPlane || state.telescopeActive || state.onStreetcar || state.onSubway || state.onTaxi);
+  armsRig.visible = !(state.onPlane || state.onUfo || state.telescopeActive || state.onStreetcar || state.onSubway || state.onTaxi);
   if (!armsRig.visible) return;
   vm.time += dt;
 
@@ -10908,6 +11749,7 @@ function animate(now) {
     updateFerry(simDt);
     updateTaxi(simDt);
     updatePorterFlight(simDt);
+    updateAlienMothership(simDt);
     updateStreetcarRide(simDt);
     updateObservationDeck(simDt);
     updateTelescope(simDt);
@@ -10937,7 +11779,7 @@ function animate(now) {
   }
   if (islands) {
     if (islands.group) {
-      islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane);
+      islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane || state.onUfo);
     }
     if (!islands.group || islands.group.visible) {
       try { islands.update(dt, player.pos); } catch (e) { console.warn('islands.update error:', e); }
@@ -10995,6 +11837,9 @@ function animate(now) {
           false
         );
       });
+    }
+    if (typeof alienMothership !== 'undefined' && alienMothership.group && alienMothership.group.visible && alienMothership.phase !== 'hidden') {
+      pushMinimapDot(alienMothership.x, alienMothership.z, '#e879f9', 6.2, true, 'U', alienMothership.heading || 0, true);
     }
     if (missionState.active && missionState.color && missionState.state === 'active') {
       const mTrack = getActiveEmergencyTrackPoint() || missionState.pos;
@@ -11235,7 +12080,7 @@ function updatePlayer(dt) {
     checkAutoBoardSubway();
   }
 
-  if (state.inElevator || state.onFerry || state.onPlane || state.onStreetcar || state.onSubway || state.onTaxi) {
+  if (state.inElevator || state.onFerry || state.onPlane || state.onUfo || (typeof alienMothership !== 'undefined' && alienMothership.phase === 'beaming_down') || state.onStreetcar || state.onSubway || state.onTaxi) {
     if (state.isPlayerFlying || state.isFlashSpeeding) {
       state.isPlayerFlying = false;
       state.isFlashSpeeding = false;
@@ -11385,6 +12230,9 @@ function updatePlayer(dt) {
   } else if (city && city.floorAt) {
     floorY = city.floorAt(player.pos.x, player.pos.z, player.pos.y);
   }
+  if (typeof isPointOnUfoBattleDeck === 'function' && isPointOnUfoBattleDeck(player.pos.x, player.pos.y, player.pos.z)) {
+    floorY = Math.max(floorY, alienMothership.deckY);
+  }
   const minPlayerY = floorY + 1.7;
 
   const prevVy = player.velocity.y;
@@ -11494,6 +12342,12 @@ function isWaterSurfaceAt(x, z) {
 
 function canMoveTo(x, z) {
   const pY = player.pos.y;
+  if (typeof isPointOnUfoBattleDeck === 'function' && isPointOnUfoBattleDeck(player.pos.x, pY, player.pos.z)) {
+    const dShip = Math.hypot(x - alienMothership.x, z - alienMothership.z);
+    if (dShip < 4.75) return false; // Solid glowing Alien Command Bridge Dome in center!
+    if (!state.isPlayerFlying && !keys['Space'] && dShip > 16.95) return false; // Energy guardrail prevents accidental slip-off during melee combos!
+    return true;
+  }
   if (isOnCnObservationDeck(x, pY, z)) {
     if (!city || !city.landmarks || !city.landmarks.cnTower) return true;
     const cx = city.landmarks.cnTower[0];
@@ -12270,7 +13124,7 @@ function updateEnemies(dt) {
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (e.isDead) continue;
-      if (!e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && !e.isIslandCitizen && !e.isSubwayCitizen && e.kind !== 'hero') {
+      if (!e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && !e.isUfoDeckGuard && !e.isIslandCitizen && !e.isSubwayCitizen && e.kind !== 'hero') {
         if (e.kind === 'civilian') aliveDowntownCitizens++;
         else aliveAmbientThreats++;
       }
@@ -12358,7 +13212,7 @@ function updateEnemies(dt) {
       if (enemy.koProgress < 1.0) {
         enemy.koProgress = Math.min(1.0, enemy.koProgress + dt * 3.2);
         enemy.rig.root.rotation.x = -Math.PI / 2 * enemy.koProgress;
-        enemy.rig.root.position.y = (enemy.deckFloorY || 0) + 0.22 * (1 - enemy.koProgress) + 0.12 * enemy.koProgress;
+        enemy.rig.root.position.y = (enemy.isUfoDeckGuard && typeof alienMothership !== 'undefined' ? alienMothership.deckY : (enemy.deckFloorY || 0)) + 0.22 * (1 - enemy.koProgress) + 0.12 * enemy.koProgress;
         enemy.rig.leftLegPivot.rotation.x = 0.35 * enemy.koProgress;
         enemy.rig.rightLegPivot.rotation.x = 0.45 * enemy.koProgress;
         enemy.rig.leftArmPivot.rotation.x = 0.5 * enemy.koProgress;
@@ -12423,7 +13277,7 @@ function updateEnemies(dt) {
 
     // Distance LOD: skip physics, collision & limb animations for distant ambient NPCs (>135m)
     // (Always keep active NPC Heroes & active emergency squads updating smoothly!)
-    if (enemy.kind !== 'hero' && !enemy.isEmergencyEnemy && !enemy.isEmergencyCitizen &&
+    if (enemy.kind !== 'hero' && !enemy.isUfoDeckGuard && !enemy.isEmergencyEnemy && !enemy.isEmergencyCitizen &&
         distToPlayer > 135 && distToTarget > 135 && Math.abs(enemy.vx) < 0.05 && Math.abs(enemy.vz) < 0.05 && !enemy.isStaggered) {
       continue;
     }
@@ -12445,8 +13299,37 @@ function updateEnemies(dt) {
       enemy.vz *= 0.86;
     }
 
-    // Keep within world bounds
-    if (enemy.isDeckEnemy && city && city.landmarks && city.landmarks.cnTower) {
+    // Keep within world bounds (including elevated Alien Spaceship Battle Deck!)
+    if (enemy.isUfoDeckGuard && typeof alienMothership !== 'undefined') {
+      enemy.deckFloorY = alienMothership.deckY;
+      ePos.y = alienMothership.deckY;
+      const udx = ePos.x - alienMothership.x;
+      const udz = ePos.z - alienMothership.z;
+      const ur = Math.hypot(udx, udz);
+      if (ur < 4.95) {
+        const ang = ur > 0.01 ? Math.atan2(udx, udz) : (idx * 2.1);
+        ePos.x = alienMothership.x + Math.sin(ang) * 4.95;
+        ePos.z = alienMothership.z + Math.cos(ang) * 4.95;
+      } else if (ur > 15.9) {
+        ePos.x = alienMothership.x + (udx / ur) * 15.9;
+        ePos.z = alienMothership.z + (udz / ur) * 15.9;
+      }
+      // Before player flies up near the ship, patrol calmly around the Command Dome instead of shooting down at streets!
+      const pDistToDeck = Math.hypot(player.pos.x - alienMothership.x, (player.pos.y - EYE_HEIGHT) - alienMothership.deckY, player.pos.z - alienMothership.z);
+      if (pDistToDeck > 28.0 && alienMothership.phase === 'patrol') {
+        enemy.guardOrbitAng = (enemy.guardOrbitAng || (idx * 2.09)) + dt * 0.42;
+        const tx = alienMothership.x + Math.cos(enemy.guardOrbitAng) * 10.2;
+        const tz = alienMothership.z + Math.sin(enemy.guardOrbitAng) * 10.2;
+        ePos.x += (tx - ePos.x) * Math.min(1, dt * 3.5);
+        ePos.z += (tz - ePos.z) * Math.min(1, dt * 3.5);
+        enemy.rig.root.rotation.y = -enemy.guardOrbitAng;
+        enemy.walkPhase = (enemy.walkPhase || 0) + dt * 3.6;
+        const ls = Math.sin(enemy.walkPhase) * 0.35;
+        enemy.rig.leftLegPivot.rotation.x = ls;
+        enemy.rig.rightLegPivot.rotation.x = -ls;
+        continue;
+      }
+    } else if (enemy.isDeckEnemy && city && city.landmarks && city.landmarks.cnTower) {
       ePos.y = enemy.deckFloorY || 342.0;
       const cx = city.landmarks.cnTower[0];
       const cz = city.landmarks.cnTower[1];
@@ -12484,7 +13367,7 @@ function updateEnemies(dt) {
 
     // Update ground NPCs vertical elevation only when moved significantly (skip while beaming down or while a Hero is flying!)
     const heroAirborne = (enemy.kind === 'hero' && (enemy.isFlying || (enemy.flightAlt || 0) > 0.05));
-    if (!enemy.isDeckEnemy && !enemy.isSubwayCitizen && !heroAirborne && !(enemy.beamDropProgress !== undefined && enemy.beamDropProgress < 1.0) && city && city.floorAt) {
+    if (!enemy.isDeckEnemy && !enemy.isUfoDeckGuard && !enemy.isSubwayCitizen && !heroAirborne && !(enemy.beamDropProgress !== undefined && enemy.beamDropProgress < 1.0) && city && city.floorAt) {
       if (enemy._lastFloorX === undefined || Math.abs(ePos.x - enemy._lastFloorX) > 0.12 || Math.abs(ePos.z - enemy._lastFloorZ) > 0.12) {
         enemy._lastFloorX = ePos.x;
         enemy._lastFloorZ = ePos.z;
@@ -13990,7 +14873,7 @@ function updateEnemies(dt) {
       const slotRingR = targetAirborne ? 7.2 : (cType === 'civilian' ? 1.80 : 1.72);
       const slotX = cPos.x + Math.sin(slotWorldAng) * slotRingR;
       const slotZ = cPos.z + Math.cos(slotWorldAng) * slotRingR;
-      const slotValid = !city || !city.canMoveTo || city.canMoveTo(slotX, slotZ, 0.46, ePos.y);
+      const slotValid = enemy.isUfoDeckGuard ? (Math.hypot(slotX - alienMothership.x, slotZ - alienMothership.z) >= 5.0 && Math.hypot(slotX - alienMothership.x, slotZ - alienMothership.z) <= 15.8) : (!city || !city.canMoveTo || city.canMoveTo(slotX, slotZ, 0.46, ePos.y));
 
       // Faction-Distinct Tactical Decision Making!
       if (enemy.enemyStateTimer <= 0 && !enemy.isPunching && enemy.windupTimer <= 0) {
@@ -14068,7 +14951,7 @@ function updateEnemies(dt) {
 
         let movedAng = null;
         let actualMoveSpd = spd;
-        if (window.NPCLocomotion) {
+        if (window.NPCLocomotion && !enemy.isUfoDeckGuard) {
           const usePursuit = (cType === 'player' && enemy.bdiAction === 'ENGAGE_CLOSE' && packSlot === 0 && cDist > 3.2);
           const aimDist = (packSlot > 0 && slotValid && cDist < 10.0 && !wantKeepRange && enemy.enemyState !== 'reposition')
             ? Math.max(0.5, slotDist)
@@ -14087,6 +14970,21 @@ function updateEnemies(dt) {
           movedAng = tr.moved ? tr.yaw : null;
           actualMoveSpd = Math.max(0.5, tr.speed || spd);
           enemy.rig.torsoPivot.rotation.z = Math.max(-0.12, Math.min(0.12, -(tr.yawRate || 0) * 0.045));
+        } else if (enemy.isUfoDeckGuard && typeof alienMothership !== 'undefined') {
+          let nx = ePos.x + Math.sin(moveAng) * spd * dt;
+          let nz = ePos.z + Math.cos(moveAng) * spd * dt;
+          const dDome = Math.hypot(nx - alienMothership.x, nz - alienMothership.z);
+          if (dDome < 5.05) {
+            // Slide tangentially around the central Command Dome!
+            const sideAng = moveAng + (enemy.enemyStrafeDir || 1) * 1.15;
+            nx = ePos.x + Math.sin(sideAng) * spd * dt;
+            nz = ePos.z + Math.cos(sideAng) * spd * dt;
+          }
+          const dRim = Math.hypot(nx - alienMothership.x, nz - alienMothership.z);
+          if (dRim >= 4.95 && dRim <= 15.9) {
+            ePos.x = nx; ePos.z = nz;
+            movedAng = moveAng;
+          }
         } else {
           movedAng = steerMoveGround(ePos, moveAng, spd, dt, {
             radius: 0.46, lookahead: 1.5, forbidPeace: true, self: enemy
@@ -14338,7 +15236,7 @@ function applyCarKnockback(dt) {
 }
 
 function damagePlayer(dmg) {
-  if (state.isDead) return;
+  if (state.isDead || state.onUfo || (typeof alienMothership !== 'undefined' && alienMothership.phase === 'beaming_down')) return;
 
   let remaining = dmg;
   if (state.armor > 0) {
@@ -14539,7 +15437,7 @@ function updateCombatTimers(dt) {
       let aliveStray = 0;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (!e.isDead && !e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && e.kind !== 'civilian' && e.kind !== 'hero' && !e.isIslandCitizen) aliveStray++;
+        if (!e.isDead && !e.isMissionGuard && !e.isEmergencyEnemy && !e.isDeckEnemy && !e.isUfoDeckGuard && e.kind !== 'civilian' && e.kind !== 'hero' && !e.isIslandCitizen) aliveStray++;
       }
       if (aliveStray < maxStray) {
         spawnSingleReinforcement();
