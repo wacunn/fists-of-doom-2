@@ -9942,9 +9942,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  // Secret Cheat Code: [Shift] + I teleports directly to the Mainland Ferry Dock (or toggles to Centre Island)
+  // Quick-Teleport Cycle: [Shift] + I -> 1) Islands Ferry Dock -> 2) CNE Race Director -> 3) Centre Island
   if (e.shiftKey && (e.code === 'KeyI' || e.key === 'I' || e.key === 'i')) {
     e.preventDefault();
+    keys['KeyI'] = false;
+    if (e.repeat) return;
     if (state.isPlayerFlying || state.isFlashSpeeding) {
       state.isPlayerFlying = false;
       state.isFlashSpeeding = false;
@@ -9952,32 +9954,32 @@ window.addEventListener('keydown', (e) => {
       updateRageBar();
     }
     if (state.telescopeActive) exitTelescope();
-    if (elevatorPanel.open) closeElevatorPanel();
+    if (elevatorPanel && elevatorPanel.open) closeElevatorPanel();
+    if (ferryPanel && ferryPanel.open) closeFerryPanel();
+    if (taxiPanel && taxiPanel.open) closeTaxiPanel();
+    if (streetcarPanel && streetcarPanel.open) closeStreetcarPanel();
     if (state.onFerry) state.onFerry = false;
+    if (state.onTaxi) arriveTaxi();
+    if (state.onStreetcar) disembarkStreetcar();
+    if (state.onSubway) disembarkSubwayTrain();
+    if (state.onCneRace && window.cneRace && window.cneRace.stopRace) {
+      window.cneRace.stopRace(false);
+    }
 
-    const onIslandWorld = (islands && islands.isInsideIslands(player.pos.x, player.pos.z)) || player.pos.z > 840;
     const dMainDock = Math.hypot(player.pos.x - 712, player.pos.z - 318);
+    const dCneDirector = Math.hypot(player.pos.x - (-1598), player.pos.z - 325);
 
-    if (onIslandWorld) {
-      // Teleport back from Islands Archipelago to Mainland Jack Layton Terminal!
-      const mainFloor = (city && city.floorAt) ? city.floorAt(712, 318) : 0.5;
-      player.pos.set(712, mainFloor + EYE_HEIGHT, 318);
-      player.yaw = -0.35; // facing the ferry slip & boarding gantry
-      player.velocity.set(0, 0, 0);
-      player.isGrounded = true;
-      camera.rotation.order = 'YXZ';
-      camera.rotation.y = -0.35;
-      camera.rotation.x = 0;
-      state.onIsland = false;
+    if (dMainDock < 28 && window.cneRace && window.cneRace.teleportToRaceDirector) {
+      // 2nd press at Islands Ferry Dock -> Jump straight to the CNE F1 Race Director!
+      window.cneRace.teleportToRaceDirector();
       syncSceneFog();
-      audio.playFerryHorn();
-      showAnnouncement("🏙️ CHEAT: TELEPORTED TO MAINLAND FERRY DOCK (JACK LAYTON TERMINAL)!", 3200);
-    } else if (dMainDock < 22) {
-      // Already at mainland dock: teleport across to Dedicated Toronto Islands Archipelago!
+    } else if (dCneDirector < 38) {
+      // 3rd press at CNE Race Director -> Jump across to Dedicated Toronto Islands Archipelago!
       ensureIslandsLoaded();
       const islFloor = islands ? islands.floorAt(0, 1200) : 0.55;
       player.pos.set(0, islFloor + EYE_HEIGHT, 1200);
       player.yaw = 0; // facing south down Avenue of the Island
+      player.pitch = 0;
       player.velocity.set(0, 0, 0);
       player.isGrounded = true;
       camera.rotation.order = 'YXZ';
@@ -9986,13 +9988,14 @@ window.addEventListener('keydown', (e) => {
       state.onIsland = true;
       syncSceneFog();
       audio.playFerryArrival();
-      showAnnouncement("🌳 CHEAT: TELEPORTED TO DEDICATED TORONTO ISLANDS ARCHIPELAGO! 🌸\nCentre Island, Olympic, Gibraltar Lighthouse, Airport & Ward's Island!", 4500);
+      showAnnouncement("🌳 TELEPORTED TO TORONTO ISLANDS ARCHIPELAGO! 🌸\n(Press [SHIFT + I] again for Islands Ferry Dock -> CNE Race)", 4000);
       ensureIslandCitizensPopulated();
     } else {
-      // Teleport to Mainland Ferry Dock (Jack Layton Ferry Terminal)
+      // 1st press (from anywhere else, including Islands) -> Mainland Islands Ferry Dock!
       const mainFloor = (city && city.floorAt) ? city.floorAt(712, 318) : 0.5;
       player.pos.set(712, mainFloor + EYE_HEIGHT, 318);
       player.yaw = -0.35; // facing the ferry slip & boarding gantry
+      player.pitch = 0;
       player.velocity.set(0, 0, 0);
       player.isGrounded = true;
       camera.rotation.order = 'YXZ';
@@ -10001,7 +10004,7 @@ window.addEventListener('keydown', (e) => {
       state.onIsland = false;
       syncSceneFog();
       audio.playFerryHorn();
-      showAnnouncement("🚢 CHEAT: TELEPORTED TO MAINLAND FERRY DOCK (JACK LAYTON TERMINAL)!", 3200);
+      showAnnouncement("🚢 TELEPORTED TO ISLANDS FERRY DOCK! (PRESS [SHIFT + I] AGAIN FOR 🏁 CNE RACE DIRECTOR)", 3500);
     }
     return;
   }

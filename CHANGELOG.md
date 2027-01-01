@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.0.1 — Shift+I Landmark Teleport Cycle (Islands Ferry Dock → CNE Race Director → Toronto Islands)
+- **Press `[Shift + I]` Twice to Reach the CNE Race Director (`game.js`, `index.html`):**
+  - Pressing **`Shift + I`** teleports you to the **Islands Ferry Dock** (Jack Layton Terminal, `[712, 318]`), pressing **`Shift + I` a second time** right from the ferry dock teleports you straight to the **CNE Grand Prix Race Director** at Princes' Gates (`[-1590.5, 324.2]`), and pressing **`Shift + I` a third time** cycles across to **Centre Island** (`[Shift + R]` also remains available for a 1-press direct jump to the CNE Race Director).
+
 ## 4.0.0 — CNE F1 Street Grand Prix (Race Director at Princes' Gates, Randomized F1 Barrier Circuits, First-Person Cockpit & Steering Wheel, Hero Rivals)
 - **CNE Race Director & Start/Finish Grand Prix Hub at Princes' Gates (`cne_race.js`, `game.js`, `index.html`):**
   - Added the permanent 3D **CNE Street Grand Prix Start/Finish Gantry** across Princes' Boulevard at the CNE (`[-1620, 320]`) with waving checkered flags, 5 F1 red start lights, checkered asphalt finish strip, and the 3D **CNE Race Director NPC** waving an animated checkered flag (`[E]` to launch a new Grand Prix).
