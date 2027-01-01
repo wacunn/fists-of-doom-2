@@ -325,6 +325,10 @@
     const renAvg = renSum / n;
     const gpuAvg = gpuCnt > 0 ? (gpuSum / gpuCnt) : 0;
     const avgFps = Math.round((1000 / Math.max(1, avgMs)) * 10) / 10;
+    // Time spent outside JS simulation + WebGL submit + non-overlapping GPU execution
+    // (e.g. ANGLE D3D11 GPU-process queue stall, Windows DWM compositor VSync wait, or Battery EcoQoS throttling)
+    const explainedMs = simAvg + Math.max(renAvg, gpuAvg);
+    const outsideJsGpuMs = Math.max(0, avgMs - explainedMs);
 
     // Automatic human-readable bottleneck classification for the Lenovo Yoga!
     const hw = window.FOD_HW || {};
@@ -333,7 +337,9 @@
       diagnosis = 'CRITICAL: SOFTWARE GPU ACTIVE (Chrome/Edge is NOT using hardware acceleration — SwiftShader / Basic Render Driver!)';
     } else if (avgFps < 45) {
       const cpuTotal = simAvg + renAvg;
-      if (gpuAvg > 18 && gpuAvg > cpuTotal * 1.15) {
+      if (outsideJsGpuMs > 16 && outsideJsGpuMs > cpuTotal * 0.65) {
+        diagnosis = 'GPU-PROCESS / D3D11 DRIVER / BATTERY THROTTLE (' + outsideJsGpuMs.toFixed(1) + 'ms/frame spent outside JS [' + cpuTotal.toFixed(1) + 'ms] & GPU [' + gpuAvg.toFixed(1) + 'ms] — ANGLE D3D11 queue / DWM VSync / Battery EcoMode)';
+      } else if (gpuAvg > 18 && gpuAvg > cpuTotal * 1.15) {
         diagnosis = 'GPU-BOUND (Integrated GPU fill-rate/shader bottleneck: ' + gpuAvg.toFixed(1) + 'ms GPU vs ' + cpuTotal.toFixed(1) + 'ms CPU)';
       } else if (simAvg > 12 && simAvg >= renAvg) {
         diagnosis = 'CPU SIMULATION-BOUND (JS game/AI/physics loop taking ' + simAvg.toFixed(1) + 'ms/frame — check Windows Power/Battery EcoMode)';
@@ -342,7 +348,7 @@
       } else if (Math.abs(avgFps - 30) < 2.5 && cpuTotal < 16) {
         diagnosis = 'DISPLAY / COMPOSITOR 30Hz CAP (CPU only uses ' + cpuTotal.toFixed(1) + 'ms, but Windows Battery Saver / DRR / iframe VSync is capping rAF at 30 FPS!)';
       } else {
-        diagnosis = 'MIXED GPU/COMPOSITOR LOAD (Avg ' + avgFps + ' FPS, CPU ' + cpuTotal.toFixed(1) + 'ms/frame, P95 ' + p95.toFixed(1) + 'ms)';
+        diagnosis = 'MIXED GPU/COMPOSITOR LOAD (Avg ' + avgFps + ' FPS, CPU ' + cpuTotal.toFixed(1) + 'ms/frame, Outside JS/GPU ' + outsideJsGpuMs.toFixed(1) + 'ms/frame)';
       }
     } else if (p99 > 55) {
       diagnosis = 'GOOD AVG FPS (' + avgFps + ' FPS) WITH INTERMITTENT FRAME SPIKES (P99 ' + p99.toFixed(1) + 'ms — see spike log)';
@@ -362,16 +368,16 @@
       cpuSimAvgMs: Math.round(simAvg * 100) / 100,
       cpuRenderSubmitAvgMs: Math.round(renAvg * 100) / 100,
       gpuHardwareAvgMs: gpuCnt > 0 ? Math.round(gpuAvg * 100) / 100 : null,
+      outsideJsAndGpuAvgMs: Math.round(outsideJsGpuMs * 100) / 100,
       framesUnder30FpsPct: Math.round((under30 / n) * 1000) / 10,
       jankSpikesOver50Ms: over50,
       bottleneckDiagnosis: diagnosis
     };
   }
 
-  // If the user clicks "Run & Email Diagnostic" directly on the Start Menu before playing,
-  // run a live 2.2-second 3D camera pan across Downtown Toronto so we capture real GPU/CPU timings!
-  async function runQuickLiveSampleIfEmpty() {
-    if (ringCount >= 45) return;
+  // Run a dedicated 2.0-second 3D camera pan with WebGL2 GPU Timer Queries ONLY when the user
+  // manually opens "🩺 PC DIAG" / F9 (zero GPU_DISJOINT_EXT IPC overhead during normal gameplay!)
+  async function runDedicatedGpuTimerProbe() {
     const br = window.FOD_DIAG_BRIDGE;
     if (!br || !br.getRenderer || !br.getScene || !br.getCamera) return;
     const renderer = br.getRenderer();
@@ -380,31 +386,48 @@
     const savedPos = camera.position.clone();
     const savedRot = camera.rotation.clone();
     const nextRaf = () => new Promise((r) => requestAnimationFrame(r));
+    const recordLiveFrames = (ringCount < 45);
 
     window._fodBenchActive = true;
     try {
-      camera.position.set(0, 8.5, 85);
-      camera.rotation.order = 'YXZ';
-      camera.rotation.set(-0.03, 0, 0);
-      // 3 warmup frames
+      if (recordLiveFrames) {
+        camera.position.set(0, 8.5, 85);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.set(-0.03, 0, 0);
+      }
       for (let w = 0; w < 3; w++) {
         renderer.render(scene, camera);
         await nextRaf();
       }
       let prev = performance.now();
-      for (let i = 0; i < 90; i++) {
+      const probeCount = recordLiveFrames ? 75 : 24;
+      for (let i = 0; i < probeCount; i++) {
         await nextRaf();
         const t0 = performance.now();
         const dtMs = t0 - prev;
         prev = t0;
-        camera.rotation.y = Math.sin(i * 0.06) * 0.65;
-        camera.position.z = 85 - i * 0.55;
+        if (recordLiveFrames) {
+          camera.rotation.y = Math.sin(i * 0.06) * 0.65;
+          camera.position.z = 85 - i * 0.55;
+        }
         const tSim = performance.now();
         beginGpuSample();
         renderer.render(scene, camera);
         endGpuSample();
+        pollFinishedGpuQueries();
         const tRen = performance.now();
-        recordFrame(dtMs, tSim - t0, tRen - tSim, 'city');
+        if (recordLiveFrames) {
+          recordFrame(dtMs, tSim - t0, tRen - tSim, 'city');
+        } else if (lastGpuMs > 0 && ringCount > 0) {
+          gpuRing[(ringIdx + RING_CAP - 1) % RING_CAP] = lastGpuMs;
+        }
+      }
+      pollFinishedGpuQueries();
+      if (lastGpuMs > 0 && ringCount > 0) {
+        for (let k = 0; k < Math.min(ringCount, 12); k++) {
+          const idx = (ringIdx + RING_CAP - 1 - k) % RING_CAP;
+          if (gpuRing[idx] <= 0) gpuRing[idx] = lastGpuMs;
+        }
       }
     } finally {
       camera.position.copy(savedPos);
@@ -467,6 +490,12 @@
       webglCaveatCheck: caveat,
       gpuAndWebgl: snap.glInfo,
       threeJsSceneLoad: Object.assign({}, snap.renderInfo, snap.sceneCounts),
+      batchOptimizer: (typeof window !== 'undefined' && window.FOD_SCENE_OPT) ? {
+        enabled: !!window.FOD_SCENE_OPT.enabled,
+        ready: !!(window.FOD_SCENE_OPT.isReady && window.FOD_SCENE_OPT.isReady()),
+        detailLevel: window.FOD_SCENE_OPT.getDetail ? window.FOD_SCENE_OPT.getDetail() : 0,
+        stats: window.FOD_SCENE_OPT.stats || null
+      } : null,
       frameTimingProfile: timing,
       fpsByGameMode: modesOut,
       worstFrameSpikes: spikes.slice(-15)
@@ -501,6 +530,7 @@
       'JS Sim CPU Time:  ' + t.cpuSimAvgMs + ' ms/frame',
       'WebGL Draw CPU:   ' + t.cpuRenderSubmitAvgMs + ' ms/frame',
       'Hardware GPU ms:  ' + (t.gpuHardwareAvgMs !== null ? (t.gpuHardwareAvgMs + ' ms/frame (WebGL2 Timer Query)') : 'N/A on this driver'),
+      'Outside JS+GPU:   ' + (t.outsideJsAndGpuAvgMs !== undefined ? (t.outsideJsAndGpuAvgMs + ' ms/frame (GPU-process / D3D11 / VSync / Battery wait)') : 'N/A'),
       'Frames <30 FPS:   ' + t.framesUnder30FpsPct + '%   (Spikes >50ms: ' + t.jankSpikesOver50Ms + ')',
       '',
       '--- 3. WEBGL & ANGLE GPU ACCELERATION TRUTH ---',
@@ -520,7 +550,8 @@
       '--- 5. 3D SCENE LOAD ---',
       'Draw Calls/Frame: ' + s.drawCallsPerFrame + ' | Triangles/Frame: ' + s.trianglesPerFrame + ' | Shaders: ' + s.compiledShaderPrograms,
       'Lights in Scene:  ' + s.pointLights + ' PointLights | ' + s.dirLights + ' DirectionalLights | Shadows: ' + !!g.shadowMapEnabled,
-      'Meshes in Scene:  ' + s.visibleMeshes + ' visible / ' + s.totalMeshes + ' total (' + s.instancedMeshes + ' InstancedMeshes)'
+      'Meshes in Scene:  ' + s.visibleMeshes + ' visible / ' + s.totalMeshes + ' total (' + s.instancedMeshes + ' InstancedMeshes)',
+      'World Batcher:    ' + (payload.batchOptimizer ? ('enabled=' + payload.batchOptimizer.enabled + ' | detail=' + payload.batchOptimizer.detailLevel + ' | city ' + ((payload.batchOptimizer.stats && payload.batchOptimizer.stats.cityOriginalMeshes) || 0) + '->' + ((payload.batchOptimizer.stats && payload.batchOptimizer.stats.cityMergedBatches) || 0) + ' batches | KD instTiles=' + ((payload.batchOptimizer.stats && payload.batchOptimizer.stats.instancedTilesCreated) || 0)) : 'N/A')
     ];
 
     if (serverOsInfo && Object.keys(serverOsInfo).length > 0) {
@@ -782,7 +813,7 @@
       : '⏳ Packaging live gameplay telemetry & querying OS GPU driver info...';
     preEl.textContent = 'Measuring WebGL / ANGLE / CPU / GPU frame times...';
 
-    await runQuickLiveSampleIfEmpty();
+    await runDedicatedGpuTimerProbe();
     const bundle = await saveDiagnosticToServer(true);
     latestBundle = bundle;
 

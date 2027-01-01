@@ -782,17 +782,19 @@
     }
 
     // Toronto-Style Cantilever Mast-Arm Signal Poles with Yellow-Bordered Backplates
+    const _perfTraffic = !!(typeof window !== 'undefined' && window.FOD_HW && window.FOD_HW.perfMode);
+    const _poleSeg = _perfTraffic ? 5 : 8;
     const poleParts = [];
-    const colGeo = new THREE.CylinderGeometry(0.14, 0.17, 6.4, 8); colGeo.translate(0, 3.2, 0);
+    const colGeo = new THREE.CylinderGeometry(0.14, 0.17, 6.4, _poleSeg); colGeo.translate(0, 3.2, 0);
     poleParts.push({ geo: colGeo, color: [0.1, 0.11, 0.13] });
-    const armGeo = new THREE.CylinderGeometry(0.09, 0.12, 5.6, 8); armGeo.rotateZ(Math.PI / 2); armGeo.translate(2.8, 5.8, 0);
+    const armGeo = new THREE.CylinderGeometry(0.09, 0.12, 5.6, _poleSeg); armGeo.rotateZ(Math.PI / 2); armGeo.translate(2.8, 5.8, 0);
     poleParts.push({ geo: armGeo, color: [0.1, 0.11, 0.13] });
     const bpGeo = new THREE.BoxGeometry(0.85, 2.15, 0.14); bpGeo.translate(5.4, 5.8, 0);
     poleParts.push({ geo: bpGeo, color: [0.06, 0.07, 0.08] });
     const ybGeo = new THREE.BoxGeometry(0.92, 2.22, 0.02); ybGeo.translate(5.4, 5.8, -0.07);
     poleParts.push({ geo: ybGeo, color: [1.0, 0.78, 0.0] }); // Ontario retroreflective yellow
     [-0.6, 0.0, 0.6].forEach(yo => {
-      const hood = new THREE.CylinderGeometry(0.24, 0.24, 0.28, 8, 1, true, 0, Math.PI);
+      const hood = new THREE.CylinderGeometry(0.24, 0.24, 0.28, _poleSeg, 1, true, 0, Math.PI);
       hood.rotateX(-Math.PI / 2); hood.translate(5.4, 5.8 + yo + 0.08, -0.16);
       poleParts.push({ geo: hood, color: [0.06, 0.07, 0.08] });
     });
@@ -807,8 +809,8 @@
     );
     polesMesh.castShadow = false; // thin poles cause sub-pixel shadow shimmer
 
-    // Instanced Lenses (Sphere with un-tonemapped bloom color — do NOT set vertexColors:true on SphereGeometry or r128 multiplies instanceColor by 0!)
-    const lensGeo = new THREE.SphereGeometry(0.17, 8, 6);
+    // Instanced Lenses (20 triangles on balanced/lite vs 80 on ultra — do NOT set vertexColors:true on SphereGeometry or r128 multiplies instanceColor by 0!)
+    const lensGeo = _perfTraffic ? new THREE.SphereGeometry(0.17, 5, 3) : new THREE.SphereGeometry(0.17, 8, 6);
     const redLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, signals.length));
     const yellowLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, signals.length));
     const greenLensMesh = new THREE.InstancedMesh(lensGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, signals.length));
@@ -1888,6 +1890,12 @@
         }
 
         placeStreetcar(sc);
+        if (sc.group && sc.mode !== 'hidden') {
+          const hw = (typeof window !== 'undefined' && window.FOD_HW) ? window.FOD_HW : null;
+          const scMaxD = (hw && hw.lite ? 180 : (hw && hw.perfMode ? 240 : 420)) + (P.y > 22 ? 130 : 0);
+          const sdx = sc.vx - P.x, sdz = sc.vz - P.z;
+          sc.group.visible = !sc.hasPlayer && ((sdx * sdx + sdz * sdz) <= scMaxD * scMaxD);
+        }
         if (writeStreetcarLights(sc, si, updateBeams)) scColorDirty = true;
         if (sc.mode === 'hidden' || isUndergroundOrIsland) continue;
 
@@ -2576,6 +2584,10 @@
     return {
       cars,
       streetcars,
+      dynamicInstanced: [
+        redLensMesh, yellowLensMesh, greenLensMesh, pedWalkMesh, pedHandMesh,
+        beams, tailGlow, blobs, scBeams, scTailGlow, scBrakeFlares
+      ].filter(Boolean),
       scRoutes,
       streetcarDots,
       placeStreetcar,

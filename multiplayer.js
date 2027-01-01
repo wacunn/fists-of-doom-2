@@ -144,10 +144,12 @@
     }
     if (savedServer) return normalizeServerUrl(savedServer);
 
-    // 3. If served directly by local server_multiplayer.py on port 8080, use local WebSocket
-    if (window.location.port === '8080') {
-      const hostname = window.location.hostname || 'localhost';
-      return `ws://${hostname}:8080/ws`;
+    // 3. If served directly by local server_multiplayer.py (e.g. port 8788 or 8080), use local LAN WebSocket
+    //    instead of connecting to public internet MQTT brokers & spawning retained remote ghost avatars!
+    const locHost = (window.location.hostname || '').toLowerCase();
+    if (locHost === 'localhost' || locHost === '127.0.0.1' || window.location.port === '8080' || window.location.port === '8788') {
+      const portPart = window.location.port ? `:${window.location.port}` : '';
+      return `ws://${window.location.hostname || 'localhost'}${portPart}/ws`;
     }
 
     // 4. Default everywhere else (GitHub Pages wacunn.github.io, etc.): use live Cloud Relay
@@ -257,9 +259,13 @@
     skyDiamond.position.set(0, 18.0, 0);
     root.add(skyDiamond);
 
-    const glowLight = new THREE.PointLight(color, 1.4, 14.0);
-    glowLight.position.set(0, 2.1, 0);
-    root.add(glowLight);
+    // Only attach remote hero PointLight on ULTRA (!perfMode); keep glowLight object returned on all tiers
+    // so balanced/lite never trigger mid-game NUM_POINT_LIGHTS D3D11 HLSL shader recompile freezes!
+    const glowLight = new THREE.PointLight(color, 1.35, 11.0, 2.0);
+    glowLight.position.set(0, 1.85, 0);
+    if (!(typeof window !== 'undefined' && window.FOD_HW && window.FOD_HW.perfMode)) {
+      root.add(glowLight);
+    }
 
     // Pelvis & Utility Belt
     const pelvis = new THREE.Group();

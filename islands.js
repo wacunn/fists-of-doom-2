@@ -6505,6 +6505,32 @@
 
     return {
       group: islandsGroup,
+      dynamicRoots: [
+        cnBeacon,
+        flightPlane,
+        ferrisWheelMesh,
+        carouselTop,
+        miniTrain,
+        fountainSpray,
+        lighthouseBeacon,
+        radelmuellerGhost,
+        radarDish,
+        windsockCone,
+        ferry,
+        marilynBell,
+        gooseNeckInst, gooseHeadInst, gooseChinInst, gooseBillInst
+      ].concat(
+        towerBeacons || [],
+        (q400Propellers || []).map(p => p && p.hub),
+        ferrisCarts || [],
+        (carouselHorses || []).map(h => h && h.mesh),
+        (miniTrainPuffs || []).map(p => p && p.mesh),
+        (miniTrainCars || []).map(c => c && c.mesh),
+        poolJets || []
+      ).filter(Boolean),
+      dynamicMaterials: [
+        waterMat, lampGlowMat, warmWinGlowMat, termGlowMat, clkMat, cabinWinMat, beaconBeamMat
+      ].filter(Boolean),
       Z_BASE,
       isInsideIslands,
       isWaterAt,

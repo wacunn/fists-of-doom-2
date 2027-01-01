@@ -1573,6 +1573,14 @@ if (typeof window !== 'undefined') window.islands = null;
 let traffic = null;
 let _initialEnemiesSpawned = false;
 
+function shouldShowDetailedIslands() {
+  // city.js already renders the lightweight merged 3D Toronto Islands skyline silhouette, beaches,
+  // Ferris wheel, lighthouse & airport across the harbour during Downtown play & Sky Flight!
+  // Only show the 2,800-mesh close-up walkable islands.js detail world when near/over the harbour (z > 520) or riding across!
+  const zThresh = IS_LITE_HW ? 600 : (IS_PERF_HW ? 520 : 340);
+  return !!(player.pos.z > zThresh || state.onFerry || state.onIsland || state.onPlane);
+}
+
 function ensureIslandsLoaded() {
   if (islands || typeof window.buildTorontoIslands !== 'function') return islands;
   islands = window.buildTorontoIslands(scene);
@@ -1580,8 +1588,14 @@ function ensureIslandsLoaded() {
   if (islands && islands.setTimeOfDay) {
     islands.setTimeOfDay(getCityTimeOfDay() === 'day');
   }
+  if (window.FOD_SCENE_OPT && window.FOD_SCENE_OPT.optimizeIslands) {
+    window.FOD_SCENE_OPT.optimizeIslands(islands);
+  }
   if (islands && islands.group) {
-    islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane || state.onUfo);
+    islands.group.visible = shouldShowDetailedIslands();
+  }
+  if (typeof renderer !== 'undefined' && renderer.compile) {
+    try { renderer.compile(scene, camera); } catch (_) {}
   }
   return islands;
 }
@@ -1591,6 +1605,9 @@ function ensureTrafficLoaded() {
   traffic = window.createTraffic(scene, city, audio, { count: IS_LITE_HW ? 16 : (IS_BALANCED_HW ? 22 : 30) });
   if (traffic && traffic.setTimeOfDay) {
     traffic.setTimeOfDay(getCityTimeOfDay() === 'day');
+  }
+  if (window.FOD_SCENE_OPT && window.FOD_SCENE_OPT.optimizeTraffic) {
+    window.FOD_SCENE_OPT.optimizeTraffic(scene, traffic);
   }
   // Pre-compile active WebGL shader programs behind the Start Screen so first camera pans never stutter!
   if (!window._fodShadersWarmed && typeof renderer !== 'undefined' && renderer.compile) {
@@ -1728,6 +1745,9 @@ if (city) {
   // Lighting, fog and sky are owned by city.js (buildTorontoCity).
   setCityTimeOfDay(city.getTimeOfDay ? city.getTimeOfDay() : 'night', true);
   upgradeSceneTextureQuality();
+  if (window.FOD_SCENE_OPT && window.FOD_SCENE_OPT.optimizeCity) {
+    window.FOD_SCENE_OPT.optimizeCity(scene, city, [camera]);
+  }
   const todBadgeEl = document.getElementById('tod-badge');
   if (todBadgeEl) {
     todBadgeEl.addEventListener('click', (e) => {
@@ -11787,7 +11807,8 @@ function animate(now) {
   initHudAnimCache();
   const hc = _hudAnimCache;
 
-  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  const _rawDtMs = Math.max(0.1, now - lastTime);
+  const dt = Math.min(_rawDtMs / 1000, 0.1);
   lastTime = now;
 
   // While the opaque Start/Pause Menu is open (and not benchmarking), throttle background city render so Hero Pedestal / UI gets 100% GPU!
@@ -11798,11 +11819,11 @@ function animate(now) {
   }
   const _diagT0 = (window.FOD_DIAG && state.inGame && !state.isPaused) ? performance.now() : 0;
 
-  // FPS Counter
+  // FPS Counter (uses true unclamped wall-clock frame time so <10 FPS is never masked by 0.1s physics clamp)
   fpsCount++;
-  fpsTimer += dt;
+  fpsTimer += (_rawDtMs > 0 && _rawDtMs < 5000) ? (_rawDtMs * 0.001) : dt;
   if (fpsTimer >= 1.0) {
-    if (hc.fpsEl) hc.fpsEl.innerText = `${fpsCount} FPS`;
+    if (hc.fpsEl) hc.fpsEl.innerText = `${Math.round(fpsCount / fpsTimer)} FPS`;
     fpsCount = 0;
     fpsTimer = 0;
   }
@@ -11860,16 +11881,19 @@ function animate(now) {
   if (state.inGame && !state.isDead && !state.isPaused && state.onSubway) {
     updateSubwayRide(simDt);
   }
-  if (!islands && IS_LITE_HW && (player.pos.z > 180 || player.pos.y > 30 || state.onFerry || state.onIsland || state.onPlane)) {
+  if (!islands && (player.pos.z > 480 || state.onFerry || state.onIsland || state.onPlane)) {
     ensureIslandsLoaded();
   }
   if (islands) {
     if (islands.group) {
-      islands.group.visible = !!(player.pos.z > (IS_LITE_HW ? 220 : 80) || player.pos.y > 28 || state.onFerry || state.onIsland || state.onPlane || state.onUfo);
+      islands.group.visible = shouldShowDetailedIslands();
     }
     if (!islands.group || islands.group.visible) {
       try { islands.update(dt, player.pos); } catch (e) { console.warn('islands.update error:', e); }
     }
+  }
+  if (window.FOD_SCENE_OPT && window.FOD_SCENE_OPT.updateDistanceCulling) {
+    window.FOD_SCENE_OPT.updateDistanceCulling(dt, player.pos, !!(state.isPlayerFlying || state.onUfo || state.onPlane || player.pos.y > 22));
   }
 
   // Draw Toronto GPS Minimap & Sanctuary Radar (Retina DPR scaled, throttled to ~15 Hz)
@@ -12092,36 +12116,47 @@ function animate(now) {
     }
   }
 
-  // Live Adaptive FPS Resolution Governor: if any laptop dips <34 FPS for 2.2s, smoothly step down pixel ratio
-  if (state.inGame && !state.isPaused && dt > 0.001 && dt < 0.25) {
-    if (!window._fodAdapt) window._fodAdapt = { t: 0, n: 0, lowStreak: 0 };
+  // Live Adaptive FPS Resolution Governor: wait 4.5s after play starts (never trigger on 1-time boot warmup!)
+  // and keep pixel ratio >= 0.90 on Laptop (crisp 1280x800 / 1152x720 instead of blurry 921x576!)
+  if (state.inGame && !state.isPaused && _rawDtMs > 1 && _rawDtMs < 2500) {
+    if (!window._fodAdapt) window._fodAdapt = { playSec: 0, t: 0, n: 0, lowStreak: 0 };
     const ad = window._fodAdapt;
-    ad.t += dt; ad.n++;
-    if (ad.t >= 2.2) {
-      const avgFps = ad.n / ad.t;
-      ad.t = 0; ad.n = 0;
-      if (avgFps < 34) {
-        ad.lowStreak++;
-        if (_adaptivePr > 0.72) {
-          _adaptivePr = Math.max(0.72, Math.round((_adaptivePr - 0.14) * 100) / 100);
-          renderer.setPixelRatio(_adaptivePr);
-          if (composer) composer.setPixelRatio(_adaptivePr);
+    ad.playSec += dt;
+    if (ad.playSec >= 4.5) {
+      ad.t += _rawDtMs * 0.001;
+      ad.n++;
+      if (ad.t >= 2.5) {
+        const avgFps = ad.n / ad.t;
+        ad.t = 0; ad.n = 0;
+        const minPr = IS_LITE_HW ? 0.75 : (IS_BALANCED_HW ? 0.90 : 0.85);
+        if (avgFps < 34) {
+          ad.lowStreak++;
+          if (ad.lowStreak >= 2) {
+            if (_adaptivePr > minPr) {
+              _adaptivePr = Math.max(minPr, Math.round((_adaptivePr - 0.10) * 100) / 100);
+              renderer.setPixelRatio(_adaptivePr);
+              if (composer) composer.setPixelRatio(_adaptivePr);
+            } else if (IS_PERF_HW && window.FOD_SCENE_OPT && window.FOD_SCENE_OPT.setDetail) {
+              window.FOD_SCENE_OPT.setDetail(window.FOD_SCENE_OPT.getDetail() + 1);
+            }
+          }
+        } else {
+          ad.lowStreak = 0;
+          if (avgFps > 53 && IS_PERF_HW && window.FOD_SCENE_OPT && window.FOD_SCENE_OPT.getDetail && window.FOD_SCENE_OPT.getDetail() > 0) {
+            window.FOD_SCENE_OPT.setDetail(window.FOD_SCENE_OPT.getDetail() - 1);
+          }
         }
-      } else {
-        ad.lowStreak = 0;
       }
     }
   }
 
   const _diagTSim = _diagT0 > 0 ? performance.now() : 0;
-  if (_diagT0 > 0 && window.FOD_DIAG.beginGpuSample) window.FOD_DIAG.beginGpuSample();
   if (composer && getCityTimeOfDay() !== 'day') composer.render(dt);
   else renderer.render(scene, camera);
   if (_diagT0 > 0) {
-    if (window.FOD_DIAG.endGpuSample) window.FOD_DIAG.endGpuSample();
     const _diagTRen = performance.now();
     const _mode = state.onCneRace ? 'cne_race' : (state.onUfo ? 'ufo' : (state.isPlayerFlying ? 'flight' : (state.onIsland ? 'island' : 'city')));
-    window.FOD_DIAG.recordFrame(dt * 1000, _diagTSim - _diagT0, _diagTRen - _diagTSim, _mode);
+    window.FOD_DIAG.recordFrame(_rawDtMs, _diagTSim - _diagT0, _diagTRen - _diagTSim, _mode);
   }
 }
 
@@ -13327,8 +13362,35 @@ function updateEnemies(dt) {
 
     // Hide underground subway platform commuters when player is on surface street/sky
     const subwayHidden = !!(enemy.isSubwayCitizen && playerY > -2.0);
-    const rootVisible = !subwayHidden && (distToPlayer < 210);
+    const npcVisCap = (IS_LITE_HW ? 105 : (IS_PERF_HW ? 125 : 210)) + (IS_PERF_HW && (state.isPlayerFlying || state.onUfo || state.onPlane || playerY > 22) ? 45 : 0);
+    const rootVisible = !subwayHidden && (distToPlayer < npcVisCap);
     enemy.rig.root.visible = rootVisible;
+    if (rootVisible && IS_PERF_HW && (!window.FOD_SCENE_OPT || window.FOD_SCENE_OPT.enabled)) {
+      if (!enemy.rig._microParts) {
+        const mp = [];
+        const maskGrp = enemy.rig.heroMaskGroup || null;
+        enemy.rig.root.traverse((ch) => {
+          if (!ch.isMesh || ch === enemy.rig.headMesh || ch === enemy.rig.shadowCaster || ch === enemy.rig.hairMesh) return;
+          if (maskGrp && (ch === maskGrp || ch.parent === maskGrp)) return;
+          if (ch.visible === false) return;
+          const g = ch.geometry;
+          if (g) {
+            if (!g.boundingSphere) g.computeBoundingSphere();
+            const r = g.boundingSphere ? g.boundingSphere.radius : 1;
+            const scMax = Math.max(ch.scale.x || 1, ch.scale.y || 1, ch.scale.z || 1);
+            if (r * scMax < 0.095) mp.push(ch);
+          }
+        });
+        enemy.rig._microParts = mp;
+        enemy.rig._microVis = true;
+      }
+      const wantMicro = distToPlayer < 26;
+      if (enemy.rig._microVis !== wantMicro) {
+        enemy.rig._microVis = wantMicro;
+        const mp = enemy.rig._microParts;
+        for (let mi = 0; mi < mp.length; mi++) mp[mi].visible = wantMicro;
+      }
+    }
     if (enemy.rig.shadowCaster) {
       enemy.rig.shadowCaster.castShadow = rootVisible && (distToPlayer < 55);
     }
@@ -16530,10 +16592,41 @@ setTimeout(() => {
     ensureTrafficLoaded();
     setTimeout(() => {
       ensureInitialEnemiesLoaded();
-      if (!IS_LITE_HW) {
+      // Pre-warm ALL D3D11/Metal shaders across 4 cardinal views behind the Start Screen so mid-turn pans have 0 shader-compile hitches!
+      setTimeout(() => {
+        try {
+          if (renderer && renderer.compile) {
+            const _hiddenForCompile = [];
+            const _islGrp = islands && islands.group ? islands.group : null;
+            scene.traverse((o) => {
+              if (!o.visible && o !== _islGrp) {
+                _hiddenForCompile.push(o);
+                o.visible = true;
+              }
+            });
+            try {
+              renderer.compile(scene, camera);
+            } finally {
+              for (let hi = 0; hi < _hiddenForCompile.length; hi++) {
+                _hiddenForCompile[hi].visible = false;
+              }
+            }
+          }
+          const savedYaw = camera.rotation.y;
+          const savedOrder = camera.rotation.order;
+          camera.rotation.order = 'YXZ';
+          for (let q = 0; q < 4; q++) {
+            camera.rotation.y = savedYaw + q * (Math.PI * 0.5);
+            renderer.render(scene, camera);
+          }
+          camera.rotation.y = savedYaw;
+          camera.rotation.order = savedOrder;
+        } catch (_) {}
+      }, 90);
+      if (!IS_PERF_HW) {
         setTimeout(() => {
           ensureIslandsLoaded();
-        }, 180);
+        }, 240);
       }
     }, IS_LITE_HW ? 180 : 60);
   }, IS_LITE_HW ? 120 : 40);

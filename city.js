@@ -24359,6 +24359,28 @@
         airportMainlandDock: { x: -1060, y: 0.55, z: 720, yaw: 0, boardX: -1060, boardZ: 702 },
         airportIslandDock: { x: -1060, y: 0.55, z: 842, yaw: Math.PI, boardX: -1060, boardZ: 870 }
       },
+      dynamicRoots: [
+        sky, stars, daySkyExtras, groundMesh,
+        warnLights, cloudInst, lampHalos, lampPools,
+        subwayUndergroundGroup, rocketTrain, subwayTunnelRunner,
+        streetcarInterior,
+        rogersCentreDome && rogersCentreDome.slidingGroup,
+        elevatorCab, cabDoorLeft, cabDoorRight, rotatingRestaurantRing,
+        cruisingFerry, airportFerryMesh,
+        islandFerrisWheel, islandCarouselCore, islandFountainSpray, lighthouseBeam, airportBeacon,
+        peaceIconGroup
+      ].concat(
+        subStairInternals.map(s => s && s.grp),
+        nphFlags.map(f => f && f.pivot),
+        bobbingBoats.map(b => b && b.mesh),
+        cruisingBoats.map(c => c && c.boat),
+        goTrains.reduce((acc, tr) => acc.concat(tr.cars || []), []),
+        (BECK_TAXI_STANDS || []).map(st => st && st.cabMesh)
+      ).filter(Boolean),
+      skipRigidMerge: [subwayUndergroundGroup, rocketTrain, subwayTunnelRunner].filter(Boolean),
+      dynamicMaterials: [
+        towerMat, taxiBeaconMat, barrierMat, lampHeadMat
+      ].concat(cnBandMats || []).filter(Boolean),
       isHarbourWater,
       islandLocations,
       centreIslandLandmarks: {

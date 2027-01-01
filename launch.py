@@ -67,7 +67,9 @@ def open_app() -> None:
                     "--enable-accelerated-2d-canvas",
                     "--enable-zero-copy",
                     "--use-angle=d3d11",
-                    "--disable-features=OverscrollHistoryNavigation",
+                    "--disable-renderer-backgrounding",
+                    "--disable-backgrounding-occluded-windows",
+                    "--disable-features=OverscrollHistoryNavigation,BatterySaverModeAvailable,UseEcoQoSForBackgroundProcess",
                 ])
                 return
         webbrowser.open(URL)

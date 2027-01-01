@@ -3748,6 +3748,14 @@
 
     function animatePermanentHub(dt) {
       if (!hub) return;
+      const pObj = bridge && (bridge.player || (bridge.getPlayer ? bridge.getPlayer() : null));
+      const pPos = pObj && pObj.pos ? pObj.pos : null;
+      if (hub.group && pPos) {
+        const dCne = Math.hypot(pPos.x - CNE_GANTRY_X, pPos.z - CNE_GANTRY_Z);
+        const showHub = race.active || dCne < 520;
+        if (hub.group.visible !== showHub) hub.group.visible = showHub;
+        if (!showHub) return;
+      }
       hubAnimTime += dt;
       // Gently wave rooftop checkered flags & Race Director's checkered hand flag!
       hub.gantry.children.forEach((ch) => {
