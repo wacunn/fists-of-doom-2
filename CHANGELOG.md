@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.1 — Permanent Disk-Saved Hero Look & Superpower + Optional Eye Band Toggle
+- **Permanent Character Look & Superpower Persistence (`hero_studio.js`, `server_multiplayer.py`):**
+  - Fixed two persistence issues: (1) changes in the Dressing Room previously only saved if `✓ SAVE & EQUIP` was clicked before exiting, and (2) Chromium `localStorage` is isolated between the standalone Desktop shortcut and Gemini Tutor's embedded `<iframe>` (`?embedded=tutor`).
+  - Every edit (paint strokes, part fills, presets, face tone, face shape, hair style/color, eye band toggle, undo, and superpower choice) now **auto-saves immediately** to **both** `localStorage` **and** `~/FistsOfDoom/data/hero_profile.json` on disk (`GET/POST /api/hero-profile`, preserved across all software updates and restarts).
+- **Optional Superhero Eye Band Toggle (`index.html`, `hero_studio.js`, `game.js`, `realism_v2.js`):**
+  - Added **`🎭 Eye Band: ON` / `👀 Eye Band: OFF`** right in the Dressing Room under **5. Face Shape & Eye Band**. Turning the eye band OFF hides the 3D superhero domino mask & glowing visor lenses on the 3D Hero (revealing sculpted 3D natural eyes & hair-matched eyebrows aligned across all 5 face shapes) and updates the live in-game bottom-HUD portrait to show expressive natural eyes.
+
 ## 4.1.0 — Windows Lenovo Yoga GPU Acceleration Overhaul + Automatic & 1-Click Save/Email PC Diagnostic Profiler
 - **Major Windows Laptop / Lenovo Yoga GPU & D3D11 Shader Optimizations (`city.js`, `game.js`, `cne_race.js`, `hero_studio.js`):**
   - **Cut Forward-Rendered `PointLight` Loop by >90% on Laptop/Lite Tiers (`36 → 3`):** Gated 33 decorative landmark, streetcar-interior, and underground-subway `THREE.PointLight`s behind `!PERF_HW` so Three.js's unculled PBR fragment shader no longer evaluates 36 GGX `PointLight` loops on every pixel across 1.77M triangles (eliminating severe Direct3D11 HLSL GPR register spilling on Intel Iris Xe / UHD / Arc / Qualcomm Adreno integrated GPUs).

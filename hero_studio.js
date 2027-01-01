@@ -93,16 +93,18 @@
     }
   };
 
-  // Current active skin state (includes label-free face tone, face shape, hair style & hair color!)
+  // Current active skin state (includes label-free face tone, face shape, hair style, hair color & optional eye band!)
   const DEFAULT_APPEARANCE = {
     skinTone: '#c68a5e',
     faceShape: 'oval',
     hairStyle: 'spiky',
-    hairColor: '#141418'
+    hairColor: '#141418',
+    showMask: true
   };
-  let skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, { textures: {} });
+  let skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, { textures: {}, updatedAt: 0 });
   let preferFreeMouse = false;
   let activeSuperpower = 'strength';
+  let hasLocalSavedSkin = false;
 
   try {
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
@@ -118,7 +120,10 @@
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
+        hasLocalSavedSkin = true;
         skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, parsed, {
+          showMask: parsed.showMask !== false,
+          updatedAt: Number(parsed.updatedAt) || 0,
           textures: (parsed.textures && typeof parsed.textures === 'object') ? parsed.textures : {}
         });
       }
@@ -217,6 +222,7 @@
       preferFreeMouse = false;
       try { localStorage.setItem(MODE_STORAGE_KEY, '0'); } catch (_) {}
       syncLookModeUI();
+      schedulePersistProfile();
     });
   }
   if (modeFreeBtn) {
@@ -224,10 +230,12 @@
       preferFreeMouse = true;
       try { localStorage.setItem(MODE_STORAGE_KEY, '1'); } catch (_) {}
       syncLookModeUI();
+      schedulePersistProfile();
     });
   }
   if (steamPlayBtn) {
     steamPlayBtn.addEventListener('click', () => {
+      flushPersistProfileNow();
       closeDrawer();
       const targetBtn = preferFreeMouse ? startFreeBtn : startMouseBtn;
       if (targetBtn) targetBtn.click();
@@ -243,7 +251,7 @@
   const powerCards = Array.from(document.querySelectorAll('.steam-power-card[data-superpower]'));
   const powerHintEl = document.getElementById('steam-power-active-hint');
 
-  function applySelectedSuperpower(pwr) {
+  function applySelectedSuperpower(pwr, skipSave) {
     const valid = (pwr === 'flight' || pwr === 'speed') ? pwr : 'strength';
     activeSuperpower = valid;
     try { localStorage.setItem(POWER_STORAGE_KEY, valid); } catch (_) {}
@@ -252,11 +260,12 @@
     if (typeof window.setPlayerSuperpower === 'function') {
       window.setPlayerSuperpower(valid);
     }
+    if (!skipSave) schedulePersistProfile();
   }
   powerCards.forEach((card) => {
-    card.addEventListener('click', () => applySelectedSuperpower(card.dataset.superpower));
+    card.addEventListener('click', () => applySelectedSuperpower(card.dataset.superpower, false));
   });
-  setTimeout(() => applySelectedSuperpower(activeSuperpower), 50);
+  setTimeout(() => applySelectedSuperpower(activeSuperpower, true), 50);
 
   // Keep quick-status chips synced with active Difficulty, Graphics Tier & Update badge
   function syncStatusChips() {
@@ -489,14 +498,23 @@
     Object.keys(hairVariantMeshes).forEach((k) => {
       hairVariantMeshes[k].visible = (k === style);
     });
-    if (heroRig && typeof heroRig.applyFaceShape === 'function') {
-      heroRig.applyFaceShape(skinState.faceShape || 'oval');
-      // Match hair variant scale to current face shape!
-      const hm = heroRig.headMesh;
-      if (hm) {
-        Object.keys(hairVariantMeshes).forEach((k) => {
-          hairVariantMeshes[k].scale.copy(hm.scale);
-        });
+    if (heroRig) {
+      if (Array.isArray(heroRig.browMeshes)) {
+        heroRig.browMeshes.forEach((bm) => { if (bm) bm.material = studioHairMat; });
+      }
+      if (typeof heroRig.setHeroMaskVisible === 'function') {
+        heroRig.setHeroMaskVisible(skinState.showMask !== false);
+      } else if (heroRig.heroMaskGroup) {
+        heroRig.heroMaskGroup.visible = (skinState.showMask !== false);
+      }
+      if (typeof heroRig.applyFaceShape === 'function') {
+        heroRig.applyFaceShape(skinState.faceShape || 'oval');
+        const hm = heroRig.headMesh;
+        if (hm) {
+          Object.keys(hairVariantMeshes).forEach((k) => {
+            hairVariantMeshes[k].scale.copy(hm.scale);
+          });
+        }
       }
     }
     syncAppearanceUI();
@@ -518,6 +536,10 @@
     const hstyle = skinState.hairStyle || 'spiky';
     document.querySelectorAll('.dr-mini-chip[data-hair-style]').forEach((b) => {
       b.classList.toggle('active', b.dataset.hairStyle === hstyle);
+    });
+    const showMask = (skinState.showMask !== false);
+    document.querySelectorAll('.dr-mini-chip[data-show-mask]').forEach((b) => {
+      b.classList.toggle('active', (b.dataset.showMask === '1') === showMask);
     });
   }
 
@@ -719,14 +741,23 @@
     });
     if (skinTitleEl) skinTitleEl.textContent = skinState.title;
     syncSkinToInGamePlayer();
+    schedulePersistProfile();
   }
 
-  function loadSavedTexturesOntoRig() {
+  function loadSavedTexturesOntoRig(onAllDecoded) {
     visorMat.color.set(skinState.visor || '#38bdf8');
+    let pendingImgs = 0;
+    const checkDone = () => {
+      if (pendingImgs <= 0) {
+        _surfacesHydrated = true;
+        if (typeof onAllDecoded === 'function') onAllDecoded();
+      }
+    };
     PAINT_PARTS.forEach((part) => {
       fillPartCanvas(part, skinState[part] || PRESETS.crimson6ix[part]);
       const dataUrl = skinState.textures && skinState.textures[part];
       if (dataUrl) {
+        pendingImgs++;
         const img = new Image();
         img.onload = () => {
           const surf = partSurfaces[part];
@@ -735,11 +766,18 @@
             surf.tex.needsUpdate = true;
             syncSkinToInGamePlayer();
           }
+          pendingImgs--;
+          checkDone();
+        };
+        img.onerror = () => {
+          pendingImgs--;
+          checkDone();
         };
         img.src = dataUrl;
       }
     });
     if (skinTitleEl) skinTitleEl.textContent = skinState.title || 'CUSTOM HERO SKIN';
+    checkDone();
   }
 
   function syncSkinToInGamePlayer() {
@@ -750,20 +788,112 @@
     }
   }
 
-  function persistSkinToStorage() {
-    const texMap = {};
-    PAINT_PARTS.forEach((part) => {
-      const surf = partSurfaces[part];
-      if (surf) {
-        try { texMap[part] = surf.canvas.toDataURL('image/png'); } catch (_) {}
-      }
-    });
+  let _persistTimer = null;
+
+  function buildProfilePayload() {
+    const texMap = Object.assign({}, skinState.textures || {});
+    // Only snapshot live 2D canvases after saved PNG textures have finished decoding onto them!
+    if (_surfacesHydrated) {
+      PAINT_PARTS.forEach((part) => {
+        const surf = partSurfaces[part];
+        if (surf) {
+          try { texMap[part] = surf.canvas.toDataURL('image/png'); } catch (_) {}
+        }
+      });
+    }
     skinState.textures = texMap;
+    skinState.updatedAt = Date.now();
+    return {
+      updatedAt: skinState.updatedAt,
+      superpower: activeSuperpower,
+      preferFreeMouse: !!preferFreeMouse,
+      skin: skinState
+    };
+  }
+
+  function persistSkinToStorage() {
+    _surfacesHydrated = true;
+    const payload = buildProfilePayload();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(skinState));
+      localStorage.setItem(POWER_STORAGE_KEY, activeSuperpower);
+      localStorage.setItem(MODE_STORAGE_KEY, preferFreeMouse ? '1' : '0');
     } catch (_) {}
     syncSkinToInGamePlayer();
+    fetch('/api/hero-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(() => {});
   }
+
+  function schedulePersistProfile() {
+    _surfacesHydrated = true;
+    if (_persistTimer) clearTimeout(_persistTimer);
+    _persistTimer = setTimeout(() => {
+      _persistTimer = null;
+      persistSkinToStorage();
+    }, 220);
+  }
+
+  function flushPersistProfileNow() {
+    if (_persistTimer) {
+      clearTimeout(_persistTimer);
+      _persistTimer = null;
+      persistSkinToStorage();
+    }
+  }
+
+  let _surfacesHydrated = !Object.keys(skinState.textures || {}).length;
+
+  // Hydrate saved Hero Profile from local Python server (`~/FistsOfDoom/data/hero_profile.json`)
+  // so his character look & superpower ALWAYS persist across standalone, Gemini Tutor iframe, restarts & updates!
+  async function syncProfileFromServerOnBoot() {
+    try {
+      const resp = await fetch('/api/hero-profile', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.exists && data.profile && data.profile.skin) {
+        const srv = data.profile;
+        const srvTs = Number(srv.updatedAt || (srv.skin && srv.skin.updatedAt) || 0);
+        const locTs = Number(skinState.updatedAt || 0);
+        if (!hasLocalSavedSkin || srvTs >= locTs) {
+          skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, srv.skin, {
+            showMask: srv.skin.showMask !== false,
+            updatedAt: srvTs || Date.now(),
+            textures: (srv.skin.textures && typeof srv.skin.textures === 'object') ? srv.skin.textures : {}
+          });
+          if (srv.superpower === 'strength' || srv.superpower === 'flight' || srv.superpower === 'speed') {
+            applySelectedSuperpower(srv.superpower, true);
+          }
+          if (typeof srv.preferFreeMouse === 'boolean') {
+            preferFreeMouse = srv.preferFreeMouse;
+            syncLookModeUI();
+          }
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(skinState));
+            localStorage.setItem(POWER_STORAGE_KEY, activeSuperpower);
+            localStorage.setItem(MODE_STORAGE_KEY, preferFreeMouse ? '1' : '0');
+          } catch (_) {}
+          _surfacesHydrated = false;
+          loadSavedTexturesOntoRig();
+          syncAppearanceOntoRig();
+          syncSkinToInGamePlayer();
+          return;
+        }
+      }
+      // If browser already had a custom saved skin in localStorage and disk didn't yet, back it up to disk!
+      if (hasLocalSavedSkin) {
+        setTimeout(() => persistSkinToStorage(), 450);
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('pagehide', flushPersistProfileNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPersistProfileNow();
+  });
 
   // ==========================================================================
   // 3. UNDO STACK & 3D RAYCAST BRUSH / FILL / STAMP INTERACTION
@@ -779,6 +909,7 @@
       faceShape: skinState.faceShape,
       hairStyle: skinState.hairStyle,
       hairColor: skinState.hairColor,
+      showMask: skinState.showMask !== false,
       pixels: {},
       colors: {}
     };
@@ -800,6 +931,7 @@
     skinState.faceShape = snap.faceShape || skinState.faceShape;
     skinState.hairStyle = snap.hairStyle || skinState.hairStyle;
     skinState.hairColor = snap.hairColor || skinState.hairColor;
+    skinState.showMask = snap.showMask !== false;
     visorMat.color.set(snap.visor);
     PAINT_PARTS.forEach((p) => {
       skinState[p] = snap.colors[p];
@@ -812,6 +944,7 @@
     if (skinTitleEl) skinTitleEl.textContent = skinState.title;
     syncAppearanceOntoRig();
     syncSkinToInGamePlayer();
+    schedulePersistProfile();
   }
 
   let activeTool = 'brush';   // 'brush' | 'fill' | 'stamp' | 'spin'
@@ -839,6 +972,7 @@
       if (isFirstPoint) {
         fillPartCanvas(part, activeColor);
         syncSkinToInGamePlayer();
+        schedulePersistProfile();
       }
       return;
     }
@@ -854,6 +988,7 @@
         drawHeroStamp(surf.ctx, activeStamp, px, py, Math.max(16, brushRadius * 1.45), activeColor);
         surf.tex.needsUpdate = true;
         syncSkinToInGamePlayer();
+        schedulePersistProfile();
       }
       return;
     }
@@ -893,7 +1028,8 @@
     studioCam.aspect = rect.width / rect.height;
     studioCam.updateProjectionMatrix();
     raycaster.setFromCamera(pointerNdc, studioCam);
-    const hits = raycaster.intersectObjects(paintableMeshes, false);
+    const activeTargets = paintableMeshes.filter((m) => m.visible && (!m.parent || m.parent.visible));
+    const hits = raycaster.intersectObjects(activeTargets, false);
     return hits.length > 0 ? hits[0] : null;
   }
 
@@ -937,7 +1073,10 @@
   });
 
   const endStudioPointer = () => {
-    if (isPaintingStroke) syncSkinToInGamePlayer();
+    if (isPaintingStroke) {
+      syncSkinToInGamePlayer();
+      schedulePersistProfile();
+    }
     isPaintingStroke = false;
     isSpinDragging = false;
     lastPaintPart = null;
@@ -1044,8 +1183,13 @@
       skinState.title = 'CUSTOM PAINTED HERO';
       if (skinTitleEl) skinTitleEl.textContent = skinState.title;
       fillPartCanvas(part, activeColor);
+      if (part === 'mask' || part === 'visor') {
+        skinState.showMask = true;
+        syncAppearanceOntoRig();
+      }
       if (part === 'cape') heroTurnYaw = Math.PI; // automatically show cape when filling cape!
       syncSkinToInGamePlayer();
+      schedulePersistProfile();
     });
   });
 
@@ -1056,7 +1200,7 @@
     });
   });
 
-  // Label-Free Face Tone, Face Shape, Hair Style & Hair Color Pickers!
+  // Label-Free Face Tone, Face Shape, Optional Eye Band, Hair Style & Hair Color Pickers!
   Array.from(document.querySelectorAll('.dr-tone-dot[data-skin-tone]')).forEach((btn) => {
     btn.addEventListener('click', () => {
       ensureHeroRigBuilt();
@@ -1064,6 +1208,7 @@
       skinState.skinTone = btn.dataset.skinTone;
       syncAppearanceOntoRig();
       syncSkinToInGamePlayer();
+      schedulePersistProfile();
     });
   });
 
@@ -1074,6 +1219,18 @@
       skinState.faceShape = btn.dataset.faceShape;
       syncAppearanceOntoRig();
       syncSkinToInGamePlayer();
+      schedulePersistProfile();
+    });
+  });
+
+  Array.from(document.querySelectorAll('.dr-mini-chip[data-show-mask]')).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ensureHeroRigBuilt();
+      pushUndoSnapshot();
+      skinState.showMask = (btn.dataset.showMask === '1');
+      syncAppearanceOntoRig();
+      syncSkinToInGamePlayer();
+      schedulePersistProfile();
     });
   });
 
@@ -1084,6 +1241,7 @@
       skinState.hairStyle = btn.dataset.hairStyle;
       syncAppearanceOntoRig();
       syncSkinToInGamePlayer();
+      schedulePersistProfile();
     });
   });
 
@@ -1094,6 +1252,7 @@
       skinState.hairColor = btn.dataset.hairColor;
       syncAppearanceOntoRig();
       syncSkinToInGamePlayer();
+      schedulePersistProfile();
     });
   });
 
@@ -1111,7 +1270,8 @@
   //    (Automatically sleeps at 0% GPU/CPU whenever #menu-overlay is hidden!)
   // ==========================================================================
   function renderHeroShowcase(nowMs) {
-    requestAnimationFrame(renderHeroShowcase);
+    syncProfileFromServerOnBoot();
+  requestAnimationFrame(renderHeroShowcase);
     if (!overlayEl || overlayEl.classList.contains('hidden')) {
       // Shrink offscreen studio WebGL framebuffer to 1x1 while playing so laptop iGPU VRAM is 100% dedicated to gameplay!
       const sz = glRenderer.getSize(new THREE.Vector2());
@@ -1221,6 +1381,7 @@
     targetCtx.drawImage(glRenderer.domElement, 0, 0, pw, ph);
   }
 
+  syncProfileFromServerOnBoot();
   requestAnimationFrame(renderHeroShowcase);
 
   window.HeroStudio = {

@@ -246,6 +246,46 @@ def api_quit():
     return {"ok": True}
 
 
+# ------------------------------------------------------------------ Persistent Hero Character Profile (Survives Restarts, Updates & Embedded Iframe)
+
+
+def _hero_profile_path() -> Path:
+    d = BASE_DIR / "data"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "hero_profile.json"
+
+
+@app.get("/api/hero-profile")
+def api_get_hero_profile():
+    p = _hero_profile_path()
+    if not p.is_file():
+        return {"exists": False}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {"exists": False}
+        return {"exists": True, "profile": data}
+    except Exception as e:
+        return {"exists": False, "error": str(e)}
+
+
+@app.post("/api/hero-profile")
+async def api_save_hero_profile(request: Request):
+    try:
+        raw = await request.body()
+        body = json.loads(raw.decode("utf-8"))
+        if not isinstance(body, dict):
+            raise ValueError("Expected JSON object")
+    except Exception:
+        raise HTTPException(400, "Invalid hero profile JSON")
+
+    p = _hero_profile_path()
+    tmp = p.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(body, indent=2), encoding="utf-8")
+    tmp.replace(p)
+    return {"ok": True, "updatedAt": body.get("updatedAt")}
+
+
 # ------------------------------------------------------------------ PC / Yoga GPU Diagnostics Save & Inspection
 
 

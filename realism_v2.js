@@ -1499,38 +1499,70 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
     ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(36, 22, hairStyle === 'afro' ? 19.2 : 15.2, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
 
-    // Iconic Winged Superhero Domino Mask!
-    ctx.fillStyle = maskCol;
-    ctx.beginPath();
-    ctx.moveTo(18, 24);
-    ctx.lineTo(31, 26); ctx.lineTo(36, 29); ctx.lineTo(41, 26);
-    ctx.lineTo(54, 24);
-    ctx.lineTo(51, 33);
-    ctx.lineTo(41, 34); ctx.lineTo(36, 32); ctx.lineTo(31, 34);
-    ctx.lineTo(21, 33);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    // Glowing Determined Superhero Mask Eyes!
+    const showMask = !skin || (skin.showMask !== false);
     const lx = lookOffset * 0.45;
-    ctx.save();
-    ctx.fillStyle = visorCol;
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 7;
-    // Left angled hero lens
-    ctx.beginPath();
-    ctx.moveTo(23.5 + lx, 28.2); ctx.lineTo(31.5 + lx, 29.8);
-    ctx.lineTo(30.5 + lx, 32.0); ctx.lineTo(24.2 + lx, 31.0);
-    ctx.closePath(); ctx.fill();
-    // Right angled hero lens
-    ctx.beginPath();
-    ctx.moveTo(48.5 + lx, 28.2); ctx.lineTo(40.5 + lx, 29.8);
-    ctx.lineTo(41.5 + lx, 32.0); ctx.lineTo(47.8 + lx, 31.0);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
+    if (showMask) {
+      // Iconic Winged Superhero Domino Mask!
+      ctx.fillStyle = maskCol;
+      ctx.beginPath();
+      ctx.moveTo(18, 24);
+      ctx.lineTo(31, 26); ctx.lineTo(36, 29); ctx.lineTo(41, 26);
+      ctx.lineTo(54, 24);
+      ctx.lineTo(51, 33);
+      ctx.lineTo(41, 34); ctx.lineTo(36, 32); ctx.lineTo(31, 34);
+      ctx.lineTo(21, 33);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Glowing Determined Superhero Mask Eyes!
+      ctx.save();
+      ctx.fillStyle = visorCol;
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 7;
+      // Left angled hero lens
+      ctx.beginPath();
+      ctx.moveTo(23.5 + lx, 28.2); ctx.lineTo(31.5 + lx, 29.8);
+      ctx.lineTo(30.5 + lx, 32.0); ctx.lineTo(24.2 + lx, 31.0);
+      ctx.closePath(); ctx.fill();
+      // Right angled hero lens
+      ctx.beginPath();
+      ctx.moveTo(48.5 + lx, 28.2); ctx.lineTo(40.5 + lx, 29.8);
+      ctx.lineTo(41.5 + lx, 32.0); ctx.lineTo(47.8 + lx, 31.0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    } else {
+      // Unmasked Hero Look: Expressive Brows + Natural Eyes (with glowing Berserk aura when enraged!)
+      ctx.strokeStyle = hairCol;
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(23.5, 26.2); ctx.quadraticCurveTo(27.5, 24.8, 31.8, 26.6);
+      ctx.moveTo(48.5, 26.2); ctx.quadraticCurveTo(44.5, 24.8, 40.2, 26.6);
+      ctx.stroke();
+
+      [27.8, 44.2].forEach((ex) => {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(ex, 29.8, 4.1, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30,20,16,0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        ctx.fillStyle = isBerserk ? '#ff3b30' : '#1e1b18';
+        ctx.beginPath();
+        ctx.arc(ex + lx * 0.7, 29.9, 1.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex + lx * 0.7 - 0.55, 29.2, 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
 
     // Sculpted nose shadow & fierce expression
     ctx.strokeStyle = 'rgba(65,34,18,0.5)';

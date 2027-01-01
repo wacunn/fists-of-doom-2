@@ -3211,33 +3211,36 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
   headPivot.add(head);
 
   let eyeLeft = null, pupilLeft = null, eyeRight = null, pupilRight = null;
+  let browLeftRef = null, browRightRef = null;
+  const baseEyeY = isSculpted ? 0.172 : 0.18;
+  const baseEyeX = isSculpted ? 0.036 : 0.07;
+  const baseEyeZ = isSculpted ? 0.095 : 0.142;
   if (!isBot || !isSculpted) {
-    const eyeY = isSculpted ? 0.172 : 0.18;
-    const eyeX = isSculpted ? 0.036 : 0.07;
-    const eyeZ = isSculpted ? 0.095 : 0.142;
     eyeLeft = new THREE.Mesh(geos.eye, staticMats.eyeWhiteMat);
-    eyeLeft.position.set(-eyeX, eyeY, eyeZ);
+    eyeLeft.position.set(-baseEyeX, baseEyeY, baseEyeZ);
     headPivot.add(eyeLeft);
     pupilLeft = new THREE.Mesh(geos.pupil, eyePupilMat);
-    pupilLeft.position.set(-eyeX, eyeY, eyeZ + 0.008);
+    pupilLeft.position.set(-baseEyeX, baseEyeY, baseEyeZ + 0.008);
     headPivot.add(pupilLeft);
 
     eyeRight = new THREE.Mesh(geos.eye, staticMats.eyeWhiteMat);
-    eyeRight.position.set(eyeX, eyeY, eyeZ);
+    eyeRight.position.set(baseEyeX, baseEyeY, baseEyeZ);
     headPivot.add(eyeRight);
     pupilRight = new THREE.Mesh(geos.pupil, eyePupilMat);
-    pupilRight.position.set(eyeX, eyeY, eyeZ + 0.008);
+    pupilRight.position.set(baseEyeX, baseEyeY, baseEyeZ + 0.008);
     headPivot.add(pupilRight);
 
     if (isSculpted) {
       const browL = new THREE.Mesh(geos.brow, staticMats.civBrowMat);
-      browL.position.set(-eyeX, eyeY + 0.024, eyeZ + 0.004);
+      browL.position.set(-baseEyeX, baseEyeY + 0.024, baseEyeZ + 0.004);
       browL.rotation.z = isSnatcher ? -0.14 : 0.04;
       headPivot.add(browL);
+      browLeftRef = browL;
       const browR = new THREE.Mesh(geos.brow, staticMats.civBrowMat);
-      browR.position.set(eyeX, eyeY + 0.024, eyeZ + 0.004);
+      browR.position.set(baseEyeX, baseEyeY + 0.024, baseEyeZ + 0.004);
       browR.rotation.z = isSnatcher ? 0.14 : -0.04;
       headPivot.add(browR);
+      browRightRef = browR;
     } else {
       const brow = new THREE.Mesh(geos.brow, isCiv ? staticMats.civBrowMat : staticMats.botBrowMat);
       brow.position.set(0, 0.21, 0.144);
@@ -3676,8 +3679,24 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
       heroMaskGroupRef.position.z = (isSculpted ? 0.114 : 0.140) * fs.hz;
       heroMaskGroupRef.position.y = (isSculpted ? 0.176 : 0.185) * fs.hy;
     }
+    const ex = baseEyeX * fs.hx, ey = baseEyeY * fs.hy, ez = baseEyeZ * fs.hz;
+    if (eyeLeft) eyeLeft.position.set(-ex, ey, ez);
+    if (eyeRight) eyeRight.position.set(ex, ey, ez);
+    if (pupilLeft) pupilLeft.position.set(-ex, ey, ez + 0.008);
+    if (pupilRight) pupilRight.position.set(ex, ey, ez + 0.008);
+    if (browLeftRef) browLeftRef.position.set(-ex, ey + 0.024 * fs.hy, ez + 0.005);
+    if (browRightRef) browRightRef.position.set(ex, ey + 0.024 * fs.hy, ez + 0.005);
     if (hairMeshRef) hairMeshRef.scale.set(fs.hx, fs.hy, fs.hz);
     if (chest) chest.scale.set(fs.tx, 1.0, 1.0);
+  }
+
+  function setHeroMaskVisible(showMask) {
+    const show = (showMask !== false);
+    if (heroMaskGroupRef) heroMaskGroupRef.visible = show;
+    if (eyeLeft) eyeLeft.visible = !show;
+    if (eyeRight) eyeRight.visible = !show;
+    if (pupilLeft) pupilLeft.visible = !show;
+    if (pupilRight) pupilRight.visible = !show;
   }
   if (!isBot && arch.faceShape) {
     applyFaceShape(arch.faceShape);
@@ -3692,8 +3711,10 @@ function create3DHumanFighter(x, z, kind = 'robot', archetypeIndex = 0, opts = n
     neckMesh: neck,
     hairMesh: hairMeshRef,
     heroMaskGroup: heroMaskGroupRef,
+    browMeshes: [browLeftRef, browRightRef].filter(Boolean),
     charGeos: geos,
     applyFaceShape,
+    setHeroMaskVisible,
     pelvisGroup,
     leftLegPivot,
     leftCalfPivot,
