@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.2.1 — Critical Hotfix: Eliminate 60Hz Hero-Profile Fetch/Decode Storm (Fixes Main Screen Power Selection, Mouse-Aimed Sky Flight & Yoga Trackpad Responsiveness)
+- **Fixed 60Hz `/api/hero-profile` Main-Thread Storm (`hero_studio.js`, `game.js`):**
+  - Removed a stray `syncProfileFromServerOnBoot()` call inside `renderHeroShowcase()` that was polling `GET /api/hero-profile` on every `requestAnimationFrame` tick (60×/sec) — which had been snapping Main Screen superpower/skin selections back to disk 16 ms after clicking, calling `setPlayerSuperpower()` every frame during gameplay (cancelling `state.isPlayerFlying` immediately after takeoff), and flooding Chrome's main/input thread with 60/sec synchronous `localStorage.setItem()` writes and 420/sec PNG `Image` decodes.
+  - Guarded `syncProfileFromServerOnBoot()` to run strictly once on initial load (never overwriting in-session user clicks), stopped `renderHeroShowcase`'s secondary `requestAnimationFrame` loop completely whenever `#menu-overlay` is hidden during gameplay, and guarded `setPlayerSuperpower()` so redundant calls never reset active flight, Flash Speed, or UFO piloting.
+- **Windows Lenovo Yoga Precision Trackpad Responsiveness & Background Stall Elimination (`game.js`, `gpu_diag.js`, `server_multiplayer.py`, `ai_copilot.js`):**
+  - Preserved native Windows 11 Precision Touchpad pointer ballistics on laptop hardware (`IS_PERF_HW`), unpacked `e.getCoalescedEvents()` high-rate touchpad packets, and raised the single-event spike filter (`160px → 480px`, clamp `65px → 240px`) so brisk trackpad flicks are never swallowed or chopped.
+  - Removed periodic every-30s mid-gameplay diagnostic saves (which previously spawned a WebGL2 caveat context + Windows PowerShell WMI subprocess mid-game; diagnostics now run strictly on-demand via `[F9]` or `🩺 PC DIAG` with cached Windows hardware metadata) and disabled background `train_status.json` polling outside RL training.
+
 ## 4.2.0 — Static & Rigid-Dynamic World Batcher, Recursive KD Spatial Splitter (~88% Fewer Draw Calls & >50% Fewer Triangles on Windows Yoga), Sky-Safe Island LOD & Zero Mid-Game D3D11 Shader Stalls
 - **Vertex-Color Mega-Batching, Rigid Dynamic Group Batching & Recursive KD Spatial Splitting (`scene_optimizer.js`, `city.js`, `islands.js`, `traffic.js`, `game.js`):**
   - Built `FOD_SCENE_OPT` / `FOD_BATCH` (`scene_optimizer.js`, active on `BALANCED` & `LITE` `perfMode` while leaving `ULTRA` 100% untouched; `?batch=0` disables for A/B testing):

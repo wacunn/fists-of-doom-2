@@ -411,6 +411,8 @@
 
     startHotReloading() {
       if (this._pollTimer) clearInterval(this._pollTimer);
+      // Only poll train_status.json during active local RL training (?dev_train=1) — zero 404 background fetches in normal gameplay!
+      if (!(typeof window !== 'undefined' && window.location && /dev_train=1/.test(window.location.search))) return;
       this._lastTrainedStep = 0;
       this._pollTimer = setInterval(async () => {
         try {

@@ -789,6 +789,8 @@
   }
 
   let _persistTimer = null;
+  let _userEditedSession = false;
+  let _bootSyncDone = false;
 
   function buildProfilePayload() {
     const texMap = Object.assign({}, skinState.textures || {});
@@ -812,6 +814,7 @@
   }
 
   function persistSkinToStorage() {
+    _userEditedSession = true;
     _surfacesHydrated = true;
     const payload = buildProfilePayload();
     try {
@@ -829,7 +832,9 @@
   }
 
   function schedulePersistProfile() {
+    _userEditedSession = true;
     _surfacesHydrated = true;
+    skinState.updatedAt = Date.now();
     if (_persistTimer) clearTimeout(_persistTimer);
     _persistTimer = setTimeout(() => {
       _persistTimer = null;
@@ -847,18 +852,21 @@
 
   let _surfacesHydrated = !Object.keys(skinState.textures || {}).length;
 
-  // Hydrate saved Hero Profile from local Python server (`~/FistsOfDoom/data/hero_profile.json`)
-  // so his character look & superpower ALWAYS persist across standalone, Gemini Tutor iframe, restarts & updates!
+  // Hydrate saved Hero Profile ONCE on boot from local Python server (`~/FistsOfDoom/data/hero_profile.json`)
+  // so character look & superpower persist across standalone, Gemini Tutor iframe, restarts & updates!
   async function syncProfileFromServerOnBoot() {
+    if (_bootSyncDone) return;
+    _bootSyncDone = true;
     try {
       const resp = await fetch('/api/hero-profile', { cache: 'no-store' });
-      if (!resp.ok) return;
+      if (!resp.ok || _userEditedSession) return;
       const data = await resp.json();
+      if (_userEditedSession) return;
       if (data && data.exists && data.profile && data.profile.skin) {
         const srv = data.profile;
         const srvTs = Number(srv.updatedAt || (srv.skin && srv.skin.updatedAt) || 0);
         const locTs = Number(skinState.updatedAt || 0);
-        if (!hasLocalSavedSkin || srvTs >= locTs) {
+        if (!hasLocalSavedSkin || srvTs > locTs) {
           skinState = Object.assign({}, DEFAULT_APPEARANCE, PRESETS.crimson6ix, srv.skin, {
             showMask: srv.skin.showMask !== false,
             updatedAt: srvTs || Date.now(),
@@ -883,9 +891,9 @@
           return;
         }
       }
-      // If browser already had a custom saved skin in localStorage and disk didn't yet, back it up to disk!
-      if (hasLocalSavedSkin) {
-        setTimeout(() => persistSkinToStorage(), 450);
+      // If browser already had a custom saved skin in localStorage and disk didn't yet, back it up ONCE to disk!
+      if (hasLocalSavedSkin && !(data && data.exists)) {
+        setTimeout(() => { if (!_persistTimer) persistSkinToStorage(); }, 450);
       }
     } catch (_) {}
   }
@@ -1267,17 +1275,39 @@
 
   // ==========================================================================
   // 5. HEROIC IDLE ANIMATION & ZERO-OVERHEAD MENU RENDER LOOP
-  //    (Automatically sleeps at 0% GPU/CPU whenever #menu-overlay is hidden!)
+  //    (Completely stops rAF & shrinks secondary WebGL context to 1x1 during gameplay!)
   // ==========================================================================
+  let _showcaseRafId = 0;
+  let _studioShrunk = false;
+  const _studioSizeVec = new THREE.Vector2();
+
+  function ensureShowcaseLoopRunning() {
+    if (!_showcaseRafId && overlayEl && !overlayEl.classList.contains('hidden')) {
+      _showcaseRafId = requestAnimationFrame(renderHeroShowcase);
+    }
+  }
+
+  if (overlayEl && typeof MutationObserver !== 'undefined') {
+    const obs = new MutationObserver(() => {
+      if (overlayEl && !overlayEl.classList.contains('hidden')) {
+        ensureShowcaseLoopRunning();
+      }
+    });
+    obs.observe(overlayEl, { attributes: true, attributeFilter: ['class'] });
+  }
+
   function renderHeroShowcase(nowMs) {
-    syncProfileFromServerOnBoot();
-  requestAnimationFrame(renderHeroShowcase);
+    _showcaseRafId = 0;
     if (!overlayEl || overlayEl.classList.contains('hidden')) {
-      // Shrink offscreen studio WebGL framebuffer to 1x1 while playing so laptop iGPU VRAM is 100% dedicated to gameplay!
-      const sz = glRenderer.getSize(new THREE.Vector2());
-      if (sz.x > 2 || sz.y > 2) glRenderer.setSize(1, 1, false);
+      // Shrink offscreen studio WebGL framebuffer to 1x1 ONCE and completely stop rAF while playing!
+      if (!_studioShrunk) {
+        glRenderer.setSize(1, 1, false);
+        _studioShrunk = true;
+      }
       return;
     }
+    _studioShrunk = false;
+    _showcaseRafId = requestAnimationFrame(renderHeroShowcase);
     if (!ensureHeroRigBuilt()) return;
 
     const t = nowMs * 0.001;
@@ -1361,7 +1391,7 @@
       targetCanvas.width = pw;
       targetCanvas.height = ph;
     }
-    const curSize = glRenderer.getSize(new THREE.Vector2());
+    const curSize = glRenderer.getSize(_studioSizeVec);
     if (curSize.x !== cw || curSize.y !== ch) {
       glRenderer.setSize(cw, ch, false);
     }
@@ -1382,7 +1412,7 @@
   }
 
   syncProfileFromServerOnBoot();
-  requestAnimationFrame(renderHeroShowcase);
+  ensureShowcaseLoopRunning();
 
   window.HeroStudio = {
     openDressingRoom,

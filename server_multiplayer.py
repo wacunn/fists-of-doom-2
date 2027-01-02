@@ -289,7 +289,11 @@ async def api_save_hero_profile(request: Request):
 # ------------------------------------------------------------------ PC / Yoga GPU Diagnostics Save & Inspection
 
 
+_CACHED_WIN_HW: dict | None = None
+
+
 def _collect_os_hardware_info() -> dict:
+    global _CACHED_WIN_HW
     import platform
     import subprocess
     import time as _t
@@ -303,6 +307,9 @@ def _collect_os_hardware_info() -> dict:
         "captured_at": _t.strftime("%Y-%m-%d %H:%M:%S %Z"),
     }
     if os.name == "nt":
+        if _CACHED_WIN_HW is not None:
+            info.update(_CACHED_WIN_HW)
+            return info
         ps_script = (
             "$ErrorActionPreference='SilentlyContinue'; "
             "$gpus = Get-CimInstance Win32_VideoController | ForEach-Object { "
@@ -328,6 +335,12 @@ def _collect_os_hardware_info() -> dict:
                 info["cpu_name"] = parsed.get("cpu") or ""
                 info["windows_power"] = parsed.get("power") or ""
                 info["browser_cmdlines"] = parsed.get("cmd") or ""
+                _CACHED_WIN_HW = {
+                    "windows_gpus": info["windows_gpus"],
+                    "cpu_name": info["cpu_name"],
+                    "windows_power": info["windows_power"],
+                    "browser_cmdlines": info["browser_cmdlines"],
+                }
         except Exception as e:
             info["windows_probe_note"] = str(e)
     return info

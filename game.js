@@ -9525,9 +9525,17 @@ try {
   if (Number.isFinite(savedSens) && savedSens >= 0.0006 && savedSens <= 0.008) mouseSensitivity = savedSens;
 } catch (_) { }
 
-// Request Pointer Lock with unadjustedMovement on Windows Chrome/Edge (bypasses erratic Windows touchpad acceleration!)
+// Request Pointer Lock cleanly: preserve native OS Precision Touchpad ballistics on laptops (IS_PERF_HW)
+// so gentle glides AND brisk trackpad flicks respond naturally without raw-HID sluggishness!
 function requestSafePointerLock(el) {
   if (!el || !el.requestPointerLock) return;
+  if (IS_PERF_HW) {
+    try {
+      const r = el.requestPointerLock();
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+      return;
+    } catch (_) { }
+  }
   try {
     const res = el.requestPointerLock({ unadjustedMovement: true });
     if (res && typeof res.catch === 'function') {
@@ -9558,14 +9566,15 @@ let _touchLastX = 0;
 let _touchLastY = 0;
 
 function applyLookDelta(dx, dy, scale = 1.0) {
-  // Reject bogus Windows 11 Precision Touchpad pointer-lock jump spikes (>160px in a single event)
-  if (Math.abs(dx) > 160 || Math.abs(dy) > 160) return;
+  if (!dx && !dy) return;
+  // Reject only genuine single-packet Windows window-center warp glitches (>480px), never brisk trackpad flicks!
+  if (Math.abs(dx) > 480 || Math.abs(dy) > 480) return;
   if (state.onCneRace && window.cneRace && window.cneRace.onLookDelta) {
     window.cneRace.onLookDelta(dx, dy, scale);
     return;
   }
-  const cx = Math.max(-65, Math.min(65, dx));
-  const cy = Math.max(-65, Math.min(65, dy));
+  const cx = Math.max(-240, Math.min(240, dx));
+  const cy = Math.max(-240, Math.min(240, dy));
   const s = mouseSensitivity * scale;
   if (state.telescopeActive) {
     const zoomRatio = (camera.fov / 78);
@@ -9701,7 +9710,7 @@ container.addEventListener('touchend', (e) => {
   }
 }, { passive: true });
 
-// Mouse wheel: zoom in telescope, or smooth 2-finger trackpad look without triggering browser back-swipe!
+// Mouse wheel: zoom in telescope, or smooth 2-finger trackpad look (yaw + pitch, immune to Windows WASD palm-rejection!)
 window.addEventListener('wheel', (e) => {
   if (state.telescopeActive) {
     e.preventDefault();
@@ -9709,33 +9718,51 @@ window.addEventListener('wheel', (e) => {
     return;
   }
   if (state.inGame && !state.isPaused && !state.isDead && !elevatorPanel.open && !ferryPanel.open && !taxiPanel.open && !streetcarPanel.open) {
-    if (Math.abs(e.deltaX) > 1.5) {
+    const isTrackpadPan = (e.deltaMode === 0) && (Math.abs(e.deltaX) > 0.8 || (Math.abs(e.deltaY) > 0.8 && Math.abs(e.deltaY) < 90));
+    if (isTrackpadPan && (Math.abs(e.deltaX) > 1.2 || state.freeMouseMode)) {
       e.preventDefault();
-      applyLookDelta(e.deltaX * 0.45, 0, 1.0);
+      applyLookDelta(e.deltaX * 0.52, state.freeMouseMode ? (e.deltaY * 0.36) : 0, 1.0);
     }
   }
 }, { passive: false });
 
-// Mouse Movement: Rotates camera or swivels telescope (Windows spike-clamped + Free Mouse 1-finger drag!)
-document.addEventListener('mousemove', (e) => {
+// Pointer/Mouse Movement: Unpacks coalesced high-rate Precision Touchpad packets so fast flicks never drop or clamp!
+let _handledPointerLookTs = -1;
+function handleLockedOrDragMove(e) {
   if (state.isDead || state.isPaused || elevatorPanel.open || ferryPanel.open || taxiPanel.open || streetcarPanel.open) return;
-  if (state.telescopeActive) {
-    applyLookDelta(e.movementX || 0, e.movementY || 0, 1.0);
+  if (state.telescopeActive || state.isPointerLocked) {
+    const coalesced = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : null;
+    if (coalesced && coalesced.length > 1) {
+      for (let i = 0; i < coalesced.length; i++) {
+        applyLookDelta(coalesced[i].movementX || 0, coalesced[i].movementY || 0, 1.0);
+      }
+    } else {
+      applyLookDelta(e.movementX || 0, e.movementY || 0, 1.0);
+    }
     return;
   }
-  if (state.isPointerLocked) {
-    applyLookDelta(e.movementX || 0, e.movementY || 0, 1.0);
-  } else if (state.freeMouseMode && (_dragLooking || e.buttons === 2 || e.buttons === 1)) {
+  if (state.freeMouseMode && (_dragLooking || e.buttons === 2 || e.buttons === 1)) {
     const dx = _dragLooking ? (e.clientX - _dragLastX) : (e.movementX || 0);
     const dy = _dragLooking ? (e.clientY - _dragLastY) : (e.movementY || 0);
     _dragLastX = e.clientX;
     _dragLastY = e.clientY;
     _dragMoved += Math.hypot(dx, dy);
-    if (_dragMoved >= 3 || e.buttons === 2) {
-      applyLookDelta(dx, dy, 1.35);
+    if (_dragMoved >= 2.5 || e.buttons === 2) {
+      applyLookDelta(dx, dy, 1.45);
     }
   }
-});
+}
+
+document.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return; // touchmove handles direct touchscreen look
+  _handledPointerLookTs = e.timeStamp;
+  handleLockedOrDragMove(e);
+}, { passive: true });
+
+document.addEventListener('mousemove', (e) => {
+  if (Math.abs((e.timeStamp || 0) - _handledPointerLookTs) < 2.0) return;
+  handleLockedOrDragMove(e);
+}, { passive: true });
 
 // Click listener on observation deck prompt pill
 const deckPromptEl = document.getElementById('deck-action-prompt');
@@ -11151,8 +11178,13 @@ function togglePlayerFlight(enable) {
 }
 
 function setPlayerSuperpower(pwr) {
-  if (state.onUfo && typeof exitUfoPilotImmediate === 'function') exitUfoPilotImmediate();
   const next = (pwr === 'flight' || pwr === 'speed') ? pwr : 'strength';
+  if (state.inGame && state.superpower === next) {
+    syncPowerFxOverlay();
+    updateRageBar();
+    return;
+  }
+  if (state.onUfo && typeof exitUfoPilotImmediate === 'function') exitUfoPilotImmediate();
   state.superpower = next;
   state.isPlayerFlying = false;
   state.isFlashSpeeding = false;
@@ -12128,7 +12160,7 @@ function animate(now) {
       if (ad.t >= 2.5) {
         const avgFps = ad.n / ad.t;
         ad.t = 0; ad.n = 0;
-        const minPr = IS_LITE_HW ? 0.75 : (IS_BALANCED_HW ? 0.90 : 0.85);
+        const minPr = IS_LITE_HW ? 0.72 : (IS_BALANCED_HW ? 0.72 : 0.85);
         if (avgFps < 34) {
           ad.lowStreak++;
           if (ad.lowStreak >= 2) {

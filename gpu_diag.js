@@ -175,14 +175,10 @@
       }
     }
 
-    // Background silent auto-save: first snapshot at 15s of gameplay, then every 30s
-    autoSaveElapsedSec += dtMs * 0.001;
-    const threshold = autoSaveDoneFirst ? 30.0 : 15.0;
-    if (autoSaveElapsedSec >= threshold && ringCount >= 90 && !autoSaveInFlight) {
-      autoSaveElapsedSec = 0;
-      autoSaveDoneFirst = true;
-      saveDiagnosticToServer(false).catch(() => {});
-    }
+    // NOTE: Never run saveDiagnosticToServer() automatically during live gameplay!
+    // Creating a WebGL2 caveat-probe context, querying gl.getParameter(), and spawning Windows
+    // PowerShell WMI probes mid-game causes severe D3D11/CPU hitches on battery laptops.
+    // Full diagnostic reports run on-demand when pressing [F9] or clicking "🩺 PC DIAG".
   }
 
   function percentile(sortedArr, p) {
