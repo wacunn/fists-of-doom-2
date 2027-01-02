@@ -1277,7 +1277,7 @@ const IS_PERF_HW = !!(IS_LITE_HW || IS_BALANCED_HW || (typeof window !== 'undefi
 const IS_WINDOWS = !!(typeof window !== 'undefined' && window.FOD_HW && window.FOD_HW.isWindows);
 
 // Keep far clip at 4500m on all tiers so the 3600m sky dome never clips!
-const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.14, 4500);
+const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.09, 4500);
 camera.position.set(0, 1.7, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: !IS_PERF_HW, powerPreference: 'high-performance' });
@@ -1835,8 +1835,8 @@ function buildArmMesh(isLeft = false) {
   const padMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.7, metalness: 0.1 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xb8432c, roughness: 0.4, metalness: 0.6 });
 
-  const bracer = new THREE.Mesh(roundedBoxGeo(0.12, 0.11, 0.36, 0.035), padMat);
-  bracer.position.z = -0.12; arm.add(bracer);
+  const bracer = new THREE.Mesh(roundedBoxGeo(0.12, 0.11, 0.68, 0.035), padMat);
+  bracer.position.z = 0.04; arm.add(bracer);
   const plate = new THREE.Mesh(roundedBoxGeo(0.13, 0.05, 0.3, 0.02), plateMat);
   plate.position.set(0, 0.045, -0.13); arm.add(plate);
   const stripe = new THREE.Mesh(roundedBoxGeo(0.022, 0.052, 0.28, 0.008), trimMat);
@@ -1868,6 +1868,7 @@ const rightArm = (window.FOD2_PBR && window.FOD2_PBR.buildRealisticArmMesh) ? wi
 armsRig.add(rightArm);
 const leftArm = (window.FOD2_PBR && window.FOD2_PBR.buildRealisticArmMesh) ? window.FOD2_PBR.buildRealisticArmMesh(true, VM_MATS) : buildArmMesh(true);
 armsRig.add(leftArm);
+armsRig.traverse((o) => { o.frustumCulled = false; });
 
 // ---------------------------------------------------------------------------
 // Kicking leg: hip pivot -> thigh -> knee pivot -> shin -> boot (sole faces
@@ -11512,15 +11513,14 @@ function updateArmsRig(dt) {
   leftArm.visible = true;
   kickLeg.visible = false;
 
-  // Idle guard: hands up, slight sprint pump (zero alloc)
-  const R = copyPose(_armR, GUARD);
-  const L = mirrorInto(_armL, GUARD);
-  if (state.isPlayerFlying && !state.isAttacking) {
-    // Aerodynamic Superman twin-fist flight posture!
-    const soar = Math.sin(vm.time * 3.2) * 0.012;
-    R.x = 0.14; R.y = -0.17 + soar; R.z = -0.22; R.rx = 0.42; R.ry = 0.08; R.rz = -0.14;
-    L.x = -0.14; L.y = -0.17 + soar; L.z = -0.22; L.rx = 0.42; L.ry = -0.08; L.rz = 0.14;
-  } else if (sprinting && player.bobTimer > 0.05) {
+  // Idle guard or full-forearm Superman Sky Flight posture (anchored cleanly to bottom-corner shoulders so arms never clip into floating hands!)
+  const soar = state.isPlayerFlying ? (Math.sin(vm.time * 3.2) * 0.010) : 0;
+  const activeGuard = state.isPlayerFlying
+    ? { x: 0.235, y: -0.335 + soar, z: -0.145, rx: 0.16, ry: 0.14, rz: -0.38 }
+    : GUARD;
+  const R = copyPose(_armR, activeGuard);
+  const L = mirrorInto(_armL, activeGuard);
+  if (!state.isPlayerFlying && sprinting && player.bobTimer > 0.05) {
     const amp = state.isFlashSpeeding ? 0.125 : 0.07;
     const pump = Math.sin(player.bobTimer * 0.5) * amp;
     R.y -= 0.05; R.z += pump; R.rx -= (state.isFlashSpeeding ? 0.30 : 0.20);
@@ -11537,13 +11537,13 @@ function updateArmsRig(dt) {
       if (prog < 0.35) { up = easeOutCubic(prog / 0.35); down = 0; }
       else if (prog < 0.55) { up = 1; down = easeOutCubic((prog - 0.35) / 0.2); }
       else { up = 1 - easeInOutSine((prog - 0.55) / 0.45); down = up; }
-      lerpPoseInto(_armTmpA, GUARD, _poseRaised, up);
+      lerpPoseInto(_armTmpA, activeGuard, _poseRaised, up);
       lerpPoseInto(R, _armTmpA, _poseSmashed, down);
       mirrorInto(L, R);
     } else if (anim === 'heavy') {
       const a = strikeCurve(prog, 0.2, 0.45, 0.55, 0.3);
       const arc = Math.max(0, a);
-      if (a < 0) lerpPoseInto(R, GUARD, _poseWound, -a / 0.3);
+      if (a < 0) lerpPoseInto(R, activeGuard, _poseWound, -a / 0.3);
       else lerpPoseInto(R, _poseWound, _poseLanded, arc);
       L.z += 0.04 * arc;
       L.x += 0.02 * arc;
@@ -11552,11 +11552,11 @@ function updateArmsRig(dt) {
     } else {
       const e = strikeCurve(prog, 0.12, 0.34, 0.44, 0.18);
       const ext = Math.max(0, e);
-      copyPose(_armTmpA, GUARD);
-      _armTmpA.z += 0.04;
-      lerpPoseInto(_armTmpB, GUARD, _armTmpA, Math.max(0, -e) / 0.18);
+      copyPose(_armTmpA, activeGuard);
+      _armTmpA.z += 0.03;
+      lerpPoseInto(_armTmpB, activeGuard, _armTmpA, Math.max(0, -e) / 0.18);
       const punch = lerpPoseInto(_armTmpA, _armTmpB, _poseJabExt, ext);
-      const guardTight = copyPose(_armTmpB, GUARD);
+      const guardTight = copyPose(_armTmpB, activeGuard);
       guardTight.x -= 0.015;
       guardTight.z += 0.035 * ext;
       if (vm.jabHand === 'right') { copyPose(R, punch); mirrorInto(L, guardTight); }
@@ -12111,7 +12111,7 @@ function animate(now) {
     state.camPunch *= Math.exp(-dt * 14);
   }
   let projChanged = false;
-  const targetNear = state.onCneRace ? 0.055 : ((player.pos.y > 40 || state.onPlane || state.telescopeActive) ? 0.5 : 0.14);
+  const targetNear = state.onCneRace ? 0.055 : ((state.onPlane || state.telescopeActive) ? 0.5 : 0.09);
   if (Math.abs(camera.near - targetNear) > 0.005) {
     camera.near = targetNear;
     projChanged = true;
@@ -12407,7 +12407,7 @@ function updatePlayer(dt) {
     player.pos.y = 385.0;
     if (player.velocity.y > 0) player.velocity.y = 0;
   }
-  const onSubwayStair = !state.isPlayerFlying && !!(city && city.subway && city.subway.getStairInfo && city.subway.getStairInfo(player.pos.x, player.pos.z));
+  const onSubwayStair = !state.isPlayerFlying && !!((city && city.subway && city.subway.getStairInfo && city.subway.getStairInfo(player.pos.x, player.pos.z)) || (city && city.isOnGardinerRamp && city.isOnGardinerRamp(player.pos.x, player.pos.z, player.pos.y)));
   if (player.pos.y <= minPlayerY) {
     if (prevVy < -3.5 && floorY < -0.5 && isWaterSurfaceAt(player.pos.x, player.pos.z)) {
       spawnDebris(player.pos.x, -0.55, player.pos.z, 0x38bdf8, 16, 6);

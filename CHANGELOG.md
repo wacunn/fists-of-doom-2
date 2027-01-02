@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.2.2 — Sky Flight Viewmodel Forearm Clipping Fix (All Altitudes & Mid-Flight Combat) + Solid Elevated Gardiner Expressway Deck & 3-Lane Highway Traffic
+- **Eliminated Sky Flight "Disappearing Arms / Floating Hands" Glitch (`game.js`, `realism_v2.js`):**
+  - Fixed the dynamic high-altitude near-plane jump in `game.js` (`player.pos.y > 40 ? 0.5 : 0.14`) that previously snapped `camera.near` to `0.50m` whenever flying above `40m` altitude — slicing off both first-person forearms (`cam_z = -0.10m..-0.49m`) and leaving only floating disembodied hands in mid-air. `camera.near` now stays at `0.09m` across all Sky Flight altitudes (`0m..450m+`).
+  - Extended `forearmGeo` in `buildRealisticArmMesh` (`realism_v2.js`) and fallback `buildArmMesh` (`game.js`) back through the elbow and upper arm (`y: +0.38`), disabled per-submesh frustum culling on `armsRig`, and anchored the Sky Flight `activeGuard` arm posture cleanly to the bottom-left and bottom-right screen edges across cruising flight, `94°` sprint-flight FOV, mouse sway, and mid-flight jabs/hooks/slams.
+- **Solid Walkable Elevated Gardiner Expressway Viaducts & Sloped Concrete Ramps (`city.js`, `game.js`):**
+  - Added spatial-hashed elevated deck collision (`elevatedDeckGrid` / `elevatedDeckHeightAt`) across all elevated Gardiner Expressway mainlines and ramp viaducts (`y = 8.5m..15.5m`) plus smooth sloped ramp elevation & downhill slope-sticking (`getGardinerRampHeightAt` / `isOnGardinerRamp`) from street level (`0.18m`) up to `15.5m`.
+  - Landing from Sky Flight, walking, sprinting, jumping, and fighting on top of the Gardiner Expressway holds solidly at `15.5m` (with `"Gardiner Expressway"` compass HUD detection), while street-level walking and driving underneath the viaducts (`y = 0.0m`) remains completely unobstructed.
+  - Added paved 3-lane highway asphalt, yellow median shoulder stripes, white dashed lane dividers, and merge-aware concrete Jersey parapet walls across the elevated Gardiner carriageways.
+- **Multi-Lane Eastbound & Westbound Gardiner Expressway Highway Traffic (`city.js`, `traffic.js`):**
+  - Stitched continuous `~3.7 km` `Gardiner Expressway WB` and `Gardiner Expressway EB` elevated highway corridors (`y = 15.56m`, `w = 14m`) and added a 3-lane instanced highway fleet (`0` extra draw calls, `74–99 km/h` lane-graded cruise speeds, active lane changing, braking, headlights/taillights, horn honks, and vertical `|feetY - carRoadY| <= 2.4m` collision separation from street traffic and pedestrians below).
+
 ## 4.2.1 — Critical Hotfix: Eliminate 60Hz Hero-Profile Fetch/Decode Storm (Fixes Main Screen Power Selection, Mouse-Aimed Sky Flight & Yoga Trackpad Responsiveness)
 - **Fixed 60Hz `/api/hero-profile` Main-Thread Storm (`hero_studio.js`, `game.js`):**
   - Removed a stray `syncProfileFromServerOnBoot()` call inside `renderHeroShowcase()` that was polling `GET /api/hero-profile` on every `requestAnimationFrame` tick (60×/sec) — which had been snapping Main Screen superpower/skin selections back to disk 16 ms after clicking, calling `setPlayerSuperpower()` every frame during gameplay (cancelling `state.isPlayerFlying` immediately after takeoff), and flooding Chrome's main/input thread with 60/sec synchronous `localStorage.setItem()` writes and 420/sec PNG `Image` decodes.

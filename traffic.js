@@ -1003,22 +1003,50 @@
 
     const perKind = {};
     const cars = [];
-    for (let i = 0; i < COUNT; i++) {
+    const hwyRoutes = ((city && city.highwayRoutes) || []).map((hr, idx) => {
+      const cum = [0];
+      for (let i = 1; i < hr.pts.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(hr.pts[i][0] - hr.pts[i - 1][0], hr.pts[i][1] - hr.pts[i - 1][1]));
+      }
+      return {
+        id: 'hwy_' + idx,
+        pts: hr.pts,
+        cum,
+        len: cum[cum.length - 1] || 1,
+        w: hr.w || 14,
+        y: hr.y || 15.54,
+        n: hr.n || 'Gardiner Expressway',
+        limit: 24.5,
+        oneWay: true,
+        isHighway: true
+      };
+    }).filter(hr => hr.len > 120);
+    const HWY_KINDS = [['sedan', 36], ['suv', 28], ['hatch', 16], ['pickup', 9], ['van', 7], ['police', 4]];
+    const HWY_COUNT = hwyRoutes.length ? (opts.highwayCount || (COUNT <= 16 ? 16 : (COUNT <= 24 ? 22 : 30))) : 0;
+    const TOTAL_CARS = COUNT + HWY_COUNT;
+
+    for (let i = 0; i < TOTAL_CARS; i++) {
+      const isHwy = (i >= COUNT);
       let kind = 'sedan';
-      if (i === 0) {
-        kind = 'sedan';
-      } else if (COUNT >= 20 && i === 14) {
-        kind = 'ttc_bus';
-      } else if (COUNT >= 20 && (i === 5 || i === 19)) {
-        kind = 'police';
-      } else if (COUNT >= 20 && (i === 8 || i === 24)) {
-        kind = 'taxi';
+      if (!isHwy) {
+        if (i === 0) {
+          kind = 'sedan';
+        } else if (COUNT >= 20 && i === 14) {
+          kind = 'ttc_bus';
+        } else if (COUNT >= 20 && (i === 5 || i === 19)) {
+          kind = 'police';
+        } else if (COUNT >= 20 && (i === 8 || i === 24)) {
+          kind = 'taxi';
+        } else {
+          let r = rnd() * 100;
+          for (const [k, w] of KINDS) { if ((r -= w) <= 0) { kind = k; break; } }
+        }
       } else {
         let r = rnd() * 100;
-        for (const [k, w] of KINDS) { if ((r -= w) <= 0) { kind = k; break; } }
+        for (const [k, w] of HWY_KINDS) { if ((r -= w) <= 0) { kind = k; break; } }
       }
       perKind[kind] = (perKind[kind] || 0) + 1;
-      cars.push({ id: i, kind, _lastBraking: null });
+      cars.push({ id: i, kind, isHighway: isHwy, _lastBraking: null });
     }
     Object.keys(perKind).forEach(kind => {
       const d = designs[kind] = buildDesign(kind);
@@ -1072,18 +1100,84 @@
     const beams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({
       map: roadGlowTex, color: 0xfff1d6, transparent: true, opacity: 0.35, depthWrite: false,
       blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6
-    }), COUNT);
+    }), TOTAL_CARS);
     const tailGlow = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({
       map: tailGlowTex, color: 0xff2020, transparent: true, depthWrite: false,
       blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6
-    }), COUNT);
+    }), TOTAL_CARS);
     const blobs = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({
       map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5
-    }), COUNT);
+    }), TOTAL_CARS);
     [beams, tailGlow, blobs].forEach(im => { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); });
     beams.visible = true;
-    for (let i = 0; i < COUNT; i++) tailGlow.setColorAt(i, new THREE.Color(0.5, 0.5, 0.5));
+    for (let i = 0; i < TOTAL_CARS; i++) tailGlow.setColorAt(i, new THREE.Color(0.5, 0.5, 0.5));
     const majorUsable = usable.filter(r => r.major && r.len > 22);
+
+    function closestArcOnHighway(rt, px, pz) {
+      let bestS = rt.len * 0.5, bestD2 = Infinity;
+      for (let i = 1; i < rt.pts.length; i++) {
+        const ax = rt.pts[i - 1][0], az = rt.pts[i - 1][1];
+        const bx = rt.pts[i][0], bz = rt.pts[i][1];
+        const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+        const qx = ax + dx * t - px, qz = az + dz * t - pz;
+        const d2 = qx * qx + qz * qz;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestS = rt.cum[i - 1] + Math.sqrt(l2) * t;
+        }
+      }
+      return bestS;
+    }
+
+    function computeHighwayLogical(c) {
+      const r = c.road;
+      const p = sample(r, c.s);
+      const off = ((c.hwyLane !== undefined ? c.hwyLane : 1) - 1) * 4.15;
+      c.lx = p.x - p.tz * off;
+      c.lz = p.z + p.tx * off;
+      c.fx = p.tx;
+      c.fz = p.tz;
+      c.lh = Math.atan2(p.tx, p.tz);
+    }
+
+    function placeHighwayCar(c, anchorPos, spawnAtBehindEdge) {
+      if (!hwyRoutes.length) return false;
+      const rt = hwyRoutes[c.id % hwyRoutes.length];
+      const nearS = anchorPos ? closestArcOnHighway(rt, anchorPos.x, anchorPos.z) : (rt.len * 0.45);
+      for (let tries = 0; tries < 24; tries++) {
+        const span = 640;
+        let s;
+        if (spawnAtBehindEdge) {
+          s = nearS - span * (0.72 + rnd() * 0.25);
+        } else {
+          s = nearS + (rnd() - 0.5) * (span * 1.85);
+        }
+        if (s < 12) s = ((s % rt.len) + rt.len) % rt.len;
+        if (s > rt.len - 12) s = 12 + (s % Math.max(20, rt.len - 24));
+        const laneIdx = Math.floor(rnd() * 3); // 0 = left fast lane, 1 = middle lane, 2 = right lane
+        c.road = rt;
+        c.dir = 1;
+        c.s = s;
+        c.hwyLane = laneIdx;
+        computeHighwayLogical(c);
+        let clear = true;
+        for (let oi = COUNT; oi < cars.length; oi++) {
+          const o = cars[oi];
+          if (o !== c && o.road === rt && o.hwyLane === laneIdx && Math.abs(o.s - s) < 16) {
+            clear = false;
+            break;
+          }
+        }
+        if (!clear && tries < 18) continue;
+        c.cruiseSpeed = 20.5 + (2 - laneIdx) * 2.4 + rnd() * 2.4; // ~74-99 km/h across 3 lanes!
+        c.speed = c.cruiseSpeed;
+        c.vx = c.lx; c.vz = c.lz; c.vh = c.lh;
+        c.honkCd = 0; c.whooshCd = 0; c.hitCd = 0; c.braking = false;
+        return true;
+      }
+      return false;
+    }
 
     // ---------- placement ----------
     function placeCar(c, near, minD, maxD) {
@@ -1205,7 +1299,11 @@
     const streetcars = [];
     for (let ci = 0; ci < cars.length; ci++) {
       const c = cars[ci];
-      if (!placeCar(c, city.start ? { x: city.start.x, z: city.start.z } : null, 25, 260)) placeCar(c, null);
+      if (c.isHighway) {
+        placeHighwayCar(c, city.start ? { x: city.start.x, z: city.start.z } : null, false);
+      } else {
+        if (!placeCar(c, city.start ? { x: city.start.x, z: city.start.z } : null, 25, 260)) placeCar(c, null);
+      }
     }
 
     const stopPoleSpots = [];
@@ -2211,6 +2309,116 @@
       if (!onIslands) {
         for (let ci = 0; ci < cars.length; ci++) {
           const c = cars[ci];
+          const carRoadY = (c.road && c.road.y) || 0.05;
+
+          // ---- Dedicated Elevated Gardiner Expressway 3-Lane Highway Fleet ----
+          if (c.isHighway) {
+            if (!c.road) { placeHighwayCar(c, P, false); if (!c.road) continue; }
+            c.honkCd -= dt; c.whooshCd -= dt; c.hitCd -= dt;
+            const nearS = closestArcOnHighway(c.road, P.x, P.z);
+            if (Math.abs(c.s - nearS) > 760) {
+              placeHighwayCar(c, P, true);
+            }
+            const L = c.design.L * c.lenScale;
+            const look = 38.0;
+            let gap = Infinity, personAhead = false;
+
+            for (let oi = COUNT; oi < cars.length; oi++) {
+              const o = cars[oi];
+              if (o === c || o.road !== c.road || o.hwyLane !== c.hwyLane) continue;
+              const ds = o.s - c.s;
+              if (ds > 0 && ds < look) {
+                const g = ds - (L + o.design.L * o.lenScale) * 0.5;
+                if (g < gap) gap = g;
+              }
+            }
+
+            // Lane change around slower highway car if adjacent lane is clear!
+            if (gap < 15 && c.speed > 8) {
+              for (const candLane of [c.hwyLane - 1, c.hwyLane + 1]) {
+                if (candLane < 0 || candLane > 2) continue;
+                let laneClear = true;
+                for (let oi = COUNT; oi < cars.length; oi++) {
+                  const o = cars[oi];
+                  if (o !== c && o.road === c.road && o.hwyLane === candLane && Math.abs(o.s - c.s) < 17) {
+                    laneClear = false;
+                    break;
+                  }
+                }
+                if (laneClear) {
+                  c.hwyLane = candLane;
+                  gap = Infinity;
+                  break;
+                }
+              }
+            }
+
+            // Check if the Hero is standing right on the elevated Gardiner deck in our lane!
+            const playerFeetY = P.y - 1.7;
+            const playerOnDeck = !isPlayerUnderground && !isPlayerOffStreet && Math.abs(playerFeetY - carRoadY) <= 2.35;
+            if (playerOnDeck) {
+              relInto(c, P.x, P.z, _relA);
+              if (_relA.f > 0 && _relA.f < 42 && Math.abs(_relA.l) < c.design.W * 0.5 + 1.15) {
+                const g = _relA.f - L * 0.5 - 0.8;
+                if (g < gap) { gap = g; personAhead = true; }
+              }
+            }
+
+            const cruise = c.cruiseSpeed || 23.0;
+            const target = gap < Infinity ? Math.min(cruise, Math.max(0, (gap - 3.2) * 1.15)) : cruise;
+            const maxDecel = personAhead ? 28.0 : 14.0;
+            c.speed += Math.max(-maxDecel * dt, Math.min(5.5 * dt, target - c.speed));
+            if (personAhead && gap <= 1.8) c.speed = 0;
+            c.speed = Math.max(0, c.speed);
+            c.braking = target < c.speed - 0.8 || (personAhead && gap < 14);
+
+            const carDist3 = Math.hypot(c.vx - P.x, carRoadY - playerFeetY, c.vz - P.z);
+            if (personAhead && gap < 18 && c.speed > 5 && c.honkCd <= 0) {
+              honk(carDist3); c.honkCd = 5.5;
+            }
+
+            c.s += c.speed * dt;
+            if (c.s >= c.road.len - 6) {
+              if (!placeHighwayCar(c, P, true)) c.s = 8;
+            } else {
+              computeHighwayLogical(c);
+              const k = 1 - Math.exp(-dt * 9);
+              c.vx += (c.lx - c.vx) * k;
+              c.vz += (c.lz - c.vz) * k;
+              let dh = c.lh - c.vh; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+              c.vh += dh * (1 - Math.exp(-dt * 8));
+            }
+
+            // Hero collision on the elevated Gardiner Expressway deck
+            if (playerOnDeck && !(city && city.isInsidePeaceZone && city.isInsidePeaceZone(P.x, P.z))) {
+              const hx = L * 0.5 + 0.18, hz = c.design.W * 0.5 + 0.18;
+              relInto(c, P.x, P.z, _relA);
+              if (Math.abs(_relA.f) <= hx + 0.45 && Math.abs(_relA.l) <= hz + 0.45 && (playerFeetY - carRoadY) <= c.design.H - 0.1) {
+                if (c.speed > 4.2 && c.hitCd <= 0) {
+                  const side = _relA.l >= 0 ? 1 : -1;
+                  const kx = c.fx * c.speed * 0.85 + -c.fz * side * 3.5;
+                  const kz = c.fz * c.speed * 0.85 + c.fx * side * 3.5;
+                  const dmg = Math.round(10 + c.speed * 1.8);
+                  ctx.onHitPlayer(dmg, kx, kz, c);
+                  crunch(carDist3);
+                  if (c.honkCd <= 0) { honk(carDist3); c.honkCd = 5.5; }
+                  c.hitCd = 0.85;
+                  c.speed *= 0.25;
+                } else {
+                  const pf = hx + 0.45 - Math.abs(_relA.f), pl = hz + 0.45 - Math.abs(_relA.l);
+                  const pDummy = { isPlayer: true, x: P.x, z: P.z, y: P.y };
+                  if (pl < pf) { const s = (_relA.l >= 0 ? 1 : -1) * (pl + 0.22); ctx.pushOut(pDummy, -c.fz * s, c.fx * s); }
+                  else { const s = (_relA.f >= 0 ? 1 : -1) * (pf + 0.22); ctx.pushOut(pDummy, c.fx * s, c.fz * s); }
+                }
+              }
+            }
+
+            if (carDist3 < 7.5 && c.speed > 10 && c.whooshCd <= 0) { whoosh(carDist3, c.speed); c.whooshCd = 1.8; }
+            if (carDist3 < nearest) { nearest = carDist3; nearestSpeed = c.speed; }
+            if (writeCar(c, updateBeams)) anyTailDirty = true;
+            continue;
+          }
+
           // traffic bubble: recycle cars that drift far from the player (never recycle a hailed or ridden cab!)
           const cdx = c.vx - P.x, cdz = c.vz - P.z;
           if (!c.hailed && !c.hiddenForRide && cdx * cdx + cdz * cdz > 280 * 280) placeCar(c, P, 90, 220);
@@ -2302,6 +2510,7 @@
           }
           for (let pi = 0; pi < peopleLen; pi++) {
             const p = peoplePool[pi];
+            if (p.y !== undefined && Math.abs((p.y - (p.isPlayer ? 1.7 : 0)) - carRoadY) > 2.4) continue;
             if (c.ghost > 0 && !p.isPlayer) continue;
             relInto(c, p.x, p.z, _relA);
             if (_relA.f > 0 && _relA.f < look && Math.abs(_relA.l) < c.design.W * 0.5 + 1.05) {
@@ -2398,7 +2607,7 @@
           const hx = L * 0.5 + 0.15, hz = c.design.W * 0.5 + 0.15;
           for (let pi = 0; pi < peopleLen; pi++) {
             const p = peoplePool[pi];
-            if (p.y !== undefined && (p.y < -1.5 || p.y > 15.0)) continue;
+            if (p.y !== undefined && Math.abs((p.y - (p.isPlayer ? 1.7 : 0)) - carRoadY) > 2.4) continue;
             if (!p.isPlayer && p.y !== undefined && p.y > 2.5) continue; // flying heroes pass cleanly above street traffic!
             if (p.isPlayer && isPlayerUnderground) continue;
             relInto(c, p.x, p.z, _relA);
@@ -2527,7 +2736,7 @@
       let bestD = 999;
       for (let i = 0; i < cars.length; i++) {
         const c = cars[i];
-        if (!c || !c.road) continue;
+        if (!c || !c.road || c.isHighway || (c.road.y || 0) > 3.5) continue;
         const dx = px - c.vx, dz = pz - c.vz;
         if (Math.abs(dx) > 34 || Math.abs(dz) > 34) continue;
         const fwd = dx * c.fx + dz * c.fz;

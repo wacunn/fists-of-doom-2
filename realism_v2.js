@@ -1241,11 +1241,13 @@ transformed.z += cos(wPhase * 0.82) * 0.10 * wMask;`
       envMapIntensity: 0.8
     });
 
-    // Tapered anatomical forearm sleeve extending back toward shoulder
+    // Tapered anatomical forearm + upper-arm sleeve extending all the way back to shoulder
+    // so wide-FOV / outstretched Sky Flight poses never clip into floating disembodied hands!
     const forearmGeo = buildLoftGeo([
       { y: -0.32, rx: 0.044, rz: 0.040 }, // wrist
       { y: -0.14, rx: 0.058, rz: 0.054 }, // mid forearm
-      { y: 0.06, rx: 0.068, rz: 0.064 }   // upper forearm
+      { y: 0.06, rx: 0.068, rz: 0.064 },  // elbow
+      { y: 0.38, rx: 0.076, rz: 0.072 }   // upper arm / shoulder anchor
     ], 14, 2, 2);
     forearmGeo.rotateX(Math.PI / 2);
     const forearmMesh = new THREE.Mesh(forearmGeo, sleeveMat);

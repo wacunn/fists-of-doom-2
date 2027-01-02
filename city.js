@@ -1649,11 +1649,19 @@
         return 342.0;
       }
 
-      // Skyscraper & Building Rooftop Support for Sky Flight Landing / Perching!
+      // Sloped Gardiner Expressway On/Off-Ramps (walkable from street level 0.18m all the way up to 15.5m deck!)
+      if (y !== undefined && y > 0.8) {
+        const rampY = getGardinerRampHeightAt(x, z, y - 1.7);
+        if (rampY > 0.1) return rampY;
+      }
+
+      // Elevated Gardiner Expressway Viaduct Deck (8.5m..15.5m) & Skyscraper Rooftop Support for Sky Flight Landing!
       if (y !== undefined && y > 4.0) {
         const feetAlt = y - 1.7;
+        const elevY = elevatedDeckHeightAt(x, z, feetAlt);
         const roofY = roofHeightAt(x, z, feetAlt + 1.8);
-        if (roofY > 2.5) return roofY;
+        const bestHighY = Math.max(elevY, roofY);
+        if (bestHighY > 2.5) return bestHighY;
       }
 
       // Ground Level & Sunken Rail Trench:
@@ -2448,6 +2456,65 @@
     const pillarSpots = [];
     const treeSpots = [];
     const groundRoads = []; // non-elevated roads, used for curbs / lane dashes / clearance tests
+    const elevatedRoadsForMarks = [];
+    const elevatedMotorwaySegs = [];
+    const gardinerSlopedRamps = [];
+    const ELEV_CELL = 24;
+    const elevatedDeckGrid = new Map();
+
+    function addElevatedDeckSeg(ax, az, bx, bz, halfW, deckY, roadName, roadId) {
+      const seg = { ax, az, bx, bz, halfW, y: deckY, roadName: roadName || "Gardiner Expressway", roadId: roadId !== undefined ? roadId : -1 };
+      const pad = halfW + 1.5;
+      const x0 = Math.floor((Math.min(ax, bx) - pad) / ELEV_CELL);
+      const x1 = Math.floor((Math.max(ax, bx) + pad) / ELEV_CELL);
+      const z0 = Math.floor((Math.min(az, bz) - pad) / ELEV_CELL);
+      const z1 = Math.floor((Math.max(az, bz) + pad) / ELEV_CELL);
+      for (let cx = x0; cx <= x1; cx++) {
+        for (let cz = z0; cz <= z1; cz++) {
+          const k = cx + "," + cz;
+          let arr = elevatedDeckGrid.get(k);
+          if (!arr) { arr = []; elevatedDeckGrid.set(k, arr); }
+          arr.push(seg);
+        }
+      }
+    }
+
+    function getGardinerRampHeightAt(x, z, feetAlt) {
+      let best = -Infinity;
+      for (let i = 0; i < gardinerSlopedRamps.length; i++) {
+        const rm = gardinerSlopedRamps[i];
+        const dx = rm.x1 - rm.x0, dz = rm.z1 - rm.z0;
+        const len2 = dx * dx + dz * dz || 1;
+        const tRaw = ((x - rm.x0) * dx + (z - rm.z0) * dz) / len2;
+        if (tRaw < -0.02 || tRaw > 1.02) continue;
+        const t = Math.max(0, Math.min(1, tRaw));
+        const qx = rm.x0 + dx * t, qz = rm.z0 + dz * t;
+        if ((x - qx) * (x - qx) + (z - qz) * (z - qz) > rm.halfW * rm.halfW) continue;
+        const ry = rm.y0 + (rm.y1 - rm.y0) * t;
+        if (feetAlt === undefined) continue;
+        // Near ground entrance (ry < 3m): snap smoothly when walking up from street; high span: require being at/above ramp slab
+        const valid = (ry < 3.0) ? (Math.abs(feetAlt - ry) <= 2.35 || feetAlt >= ry) : (feetAlt >= ry - 2.15);
+        if (valid && ry > best) best = ry;
+      }
+      return best;
+    }
+
+    function elevatedDeckHeightAt(x, z, feetAlt) {
+      let best = getGardinerRampHeightAt(x, z, feetAlt);
+      if (feetAlt !== undefined && feetAlt < 5.5 && best < -100) return -Infinity;
+      const cx = Math.floor(x / ELEV_CELL), cz = Math.floor(z / ELEV_CELL);
+      const list = elevatedDeckGrid.get(cx + "," + cz);
+      if (list) {
+        for (let i = 0; i < list.length; i++) {
+          const s = list[i];
+          if (feetAlt !== undefined && feetAlt < s.y - 2.15) continue;
+          if (distToSegSq(x, z, s.ax, s.az, s.bx, s.bz) <= s.halfW * s.halfW) {
+            if (s.y > best) best = s.y;
+          }
+        }
+      }
+      return best;
+    }
 
     // Spatial grid of road segments so we can ask "is this point on some road?"
     const RCELL = 24;
@@ -2690,15 +2757,29 @@
     MAP.roads.forEach((r, ri) => {
       const pts = toPairs(r.p);
       if (pts.length < 2) return;
-      // Skip legacy OSM Gardiner segments west of Spadina that drifted south into Bathurst Quay / Lake Ontario
-      if (!r._realignedGardiner && /Gardiner/i.test(r.n || '') && pts.some(pt => pt[0] < -350)) return;
+      // Skip legacy OSM Gardiner & orphaned western ramp segments west of Spadina that drifted south into Bathurst Quay / Lake Ontario
+      if (!r._realignedGardiner && ((/Gardiner/i.test(r.n || '') && pts.some(pt => pt[0] < -350)) || (r.l && LEVEL_Y[r.t] && pts.some(pt => pt[0] < -380)))) return;
       const elevated = r.l && LEVEL_Y[r.t];
       if (elevated) {
         const y = 5 + r.l * 3.5;
         ribbon(deckGB, pts, r.w + 2, y, 8);
         ribbon(deckGB, pts, r.w + 2, y - 1.4, 8);
-        wallStrip(deckGB, pts, (r.w + 2) / 2, y - 1.4, y + 1.1);
-        wallStrip(deckGB, pts, -(r.w + 2) / 2, y - 1.4, y + 1.1);
+        // Under-deck structural box-girder side walls (strictly <= y so they never poke through merging asphalt)
+        wallStrip(deckGB, pts, (r.w + 2) / 2, y - 1.4, y);
+        wallStrip(deckGB, pts, -(r.w + 2) / 2, y - 1.4, y);
+        // Paved expressway asphalt surface & yellow median edge stripe on top of concrete viaduct deck
+        ribbon(roadGB, pts, r.w, y + 0.055, r.w);
+        if (r.w >= 11) {
+          ribbon(lineGB, offsetLine(pts, -r.w * 0.43), 0.16, y + 0.082, 6);
+        }
+        elevatedRoadsForMarks.push({ pts, w: r.w, y, t: r.t, l: r.l, ri, n: r.n || "Gardiner Expressway" });
+        if (r.t === "motorway" && r.l === 3) {
+          elevatedMotorwaySegs.push({ pts: pts.map(p => [p[0], p[1]]), w: r.w || 14, y: y + 0.06, n: r.n || "Gardiner Expressway" });
+        }
+        const deckHalfW = (r.w + 2) * 0.5 - 0.12;
+        for (let si = 0; si < pts.length - 1; si++) {
+          addElevatedDeckSeg(pts[si][0], pts[si][1], pts[si + 1][0], pts[si + 1][1], deckHalfW, y, r.n || "Gardiner Expressway", ri);
+        }
         // pillars every ~28 m with tangent yaw for T-bent flared pier caps & MTO gantries
         let carry = 0;
         for (let i = 0; i < pts.length - 1; i++) {
@@ -2839,11 +2920,56 @@
     lineMesh.receiveShadow = true;
     scene.add(lineMesh);
 
-    // White dashed lane dividers on wide roads
+    // White dashed lane dividers on wide ground roads & 3-lane elevated Gardiner Expressway decks
     const dashGB = new GeoBuilder();
     groundRoads.forEach(r => {
       if (!MAJOR[r.t] || r.w < 11) return;
       [-1, 1].forEach(sd => ribbon(dashGB, offsetLine(r.pts, sd * r.w / 4), 0.14, r.y + 0.012, 6));
+    });
+    // Build merge-aware above-deck 1.1m concrete Jersey parapet walls so ramps & adjacent carriageways never slice walls across active lanes!
+    function isInsideOtherElevatedRoadway(wx, wz, wy, selfRoadId) {
+      const cx = Math.floor(wx / ELEV_CELL), cz = Math.floor(wz / ELEV_CELL);
+      const list = elevatedDeckGrid.get(cx + "," + cz);
+      if (!list) return false;
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        if (s.roadId === selfRoadId || Math.abs(s.y - wy) > 1.1) continue;
+        const clearHalfW = Math.max(2.5, s.halfW - 0.35);
+        if (distToSegSq(wx, wz, s.ax, s.az, s.bx, s.bz) < clearHalfW * clearHalfW) return true;
+      }
+      return false;
+    }
+    elevatedRoadsForMarks.forEach(r => {
+      const halfDeck = (r.w + 2) * 0.5;
+      for (const side of [1, -1]) {
+        const offset = side * halfDeck;
+        for (let i = 0; i < r.pts.length - 1; i++) {
+          const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1];
+          const dx = bx - ax, dz = bz - az;
+          const segLen = Math.hypot(dx, dz);
+          if (segLen < 0.05) continue;
+          const nx = -dz / segLen, nz = dx / segLen;
+          const ox = nx * offset, oz = nz * offset;
+          const steps = Math.max(1, Math.ceil(segLen / 3.5));
+          for (let k = 0; k < steps; k++) {
+            const t0 = k / steps, t1 = (k + 1) / steps, tm = 0.5 * (t0 + t1);
+            const mx = ax + dx * tm + ox, mz = az + dz * tm + oz;
+            if (isInsideOtherElevatedRoadway(mx, mz, r.y, r.ri)) continue;
+            const x0 = ax + dx * t0 + ox, z0 = az + dz * t0 + oz;
+            const x1 = ax + dx * t1 + ox, z1 = az + dz * t1 + oz;
+            const subLen = segLen / steps;
+            const va = deckGB.vert(x0, r.y, z0, nx * side, 0, nz * side, 0, 0);
+            const vb = deckGB.vert(x1, r.y, z1, nx * side, 0, nz * side, subLen / 8, 0);
+            const vc = deckGB.vert(x1, r.y + 1.1, z1, nx * side, 0, nz * side, subLen / 8, 1);
+            const vd = deckGB.vert(x0, r.y + 1.1, z0, nx * side, 0, nz * side, 0, 1);
+            if (side > 0) deckGB.quad(va, vb, vc, vd);
+            else deckGB.quad(vb, va, vd, vc);
+          }
+        }
+      }
+      if (r.w >= 11) {
+        [-r.w / 6, r.w / 6].forEach(off => ribbon(dashGB, offsetLine(r.pts, off), 0.16, r.y + 0.085, 6));
+      }
     });
     if (dashGB.pos.length) {
       scene.add(new THREE.Mesh(dashGB.build(), new THREE.MeshStandardMaterial({ map: makeDashTexture(), alphaTest: 0.5, roughness: 0.55 })));
@@ -15124,8 +15250,12 @@
             addBoxH(px, py * 0.5, pz, 2.2, py, 2.2, concreteMat);
           }
         };
-        addRamp(-1515, 412, 15.1, -1420, 434, 0.18, 5.2);
-        addRamp(-2365, 402, 15.1, -2252, 385, 0.18, 5.2);
+        addRamp(-1515, 412, 15.5, -1420, 434, 0.18, 5.2);
+        addRamp(-2365, 402, 15.5, -2252, 385, 0.18, 5.2);
+        gardinerSlopedRamps.push(
+          { x0: -1515, z0: 412, y0: 15.5, x1: -1420, z1: 434, y1: 0.18, halfW: 5.2 },
+          { x0: -2365, z0: 402, y0: 15.5, x1: -2252, z1: 385, y1: 0.18, halfW: 5.2 }
+        );
         const rampMesh = new THREE.Mesh(rampGB.build(), concreteMat);
         westHeritage.add(rampMesh);
 
@@ -23742,7 +23872,11 @@
         const deck = y > 345.5 ? 'CN Tower 348m Lookout' : 'CN Tower Glass Floor';
         return { place: deck, heading, text: `${deck} - ${heading}` };
       }
-      const skyTag = (y !== undefined && y > 18) ? ` (${Math.round(y)}m Sky)` : '';
+      const skyTag = (y !== undefined && y > 22) ? ` (${Math.round(y)}m Sky)` : '';
+      if (y !== undefined && y >= 12.0 && elevatedDeckHeightAt(x, z, y - 1.7) >= 8.0) {
+        const gLabel = (y <= 21.0) ? "Gardiner Expressway" : `Gardiner Expressway${skyTag}`;
+        return { place: "Gardiner Expressway", heading, text: `${gLabel} - ${heading}` };
+      }
       const { directStreet, directTrail, closestStreet } = getRoadAt(x, z, 75.0);
       if (directStreet) {
         return { place: directStreet, heading, text: `${directStreet}${skyTag} - ${heading}` };
@@ -24145,6 +24279,47 @@
           z: LM.cnTower[1] + 4.5
         }
       },
+      elevatedDeckHeightAt,
+      isOnGardinerRamp: (x, z, y) => (y !== undefined && getGardinerRampHeightAt(x, z, y - 1.7) > 0.1),
+      // Continuous stitched multi-lane Gardiner Expressway WB & EB highway corridors (y = 15.54m) for traffic.js
+      highwayRoutes: (() => {
+        const chains = elevatedMotorwaySegs.map(s => ({
+          pts: s.pts.map(p => [p[0], p[1]]),
+          w: s.w || 14,
+          y: s.y || 15.54,
+          n: s.n || "Gardiner Expressway"
+        }));
+        let merged = true;
+        while (merged) {
+          merged = false;
+          for (let i = 0; i < chains.length && !merged; i++) {
+            const a = chains[i];
+            const aEnd = a.pts[a.pts.length - 1];
+            for (let j = 0; j < chains.length; j++) {
+              if (i === j) continue;
+              const b = chains[j];
+              const bStart = b.pts[0];
+              if (Math.hypot(aEnd[0] - bStart[0], aEnd[1] - bStart[1]) < 1.2) {
+                a.pts = a.pts.concat(b.pts.slice(1));
+                chains.splice(j, 1);
+                merged = true;
+                break;
+              }
+            }
+          }
+        }
+        return chains.filter(c => c.pts.length >= 3).map(c => {
+          const isEb = (c.pts[c.pts.length - 1][0] - c.pts[0][0]) > 0;
+          return {
+            pts: c.pts,
+            w: c.w,
+            y: c.y,
+            n: isEb ? "Gardiner Expressway EB" : "Gardiner Expressway WB",
+            oneWay: true,
+            isHighway: true
+          };
+        });
+      })(),
       // Drivable streets for traffic.js (no service lanes / pedestrian ways, and
       // nothing that cuts through the CN Tower peace sanctuary)
       trafficRoads: (() => {
